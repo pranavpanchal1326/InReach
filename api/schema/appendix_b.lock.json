@@ -146,7 +146,7 @@
     "checks": [
       [
         "ck_audit_log_action",
-        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text])"
+        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text, 'profile_correction'::text])"
       ]
     ],
     "columns": [
@@ -501,6 +501,10 @@
   "draft": {
     "checks": [
       [
+        "ck_draft_regenerations_range",
+        "regenerations >= 0 AND regenerations <= 2"
+      ],
+      [
         "ck_draft_state",
         "state = ANY (ARRAY['generating'::text, 'gating'::text, 'review'::text, 'approved'::text, 'held'::text, 'rejected'::text, 'sent'::text])"
       ]
@@ -547,6 +551,24 @@
         "name": "created_at",
         "nullable": false,
         "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "subject",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "evidence",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "0",
+        "name": "regenerations",
+        "nullable": false,
+        "type": "smallint"
       }
     ],
     "foreign_keys": [
@@ -582,6 +604,14 @@
       ]
     ],
     "indexes": [
+      [
+        "ix_draft_user_id_profile_id",
+        [
+          "profile_id",
+          "user_id"
+        ],
+        false
+      ],
       [
         "ix_draft_user_id_state",
         [
@@ -1365,6 +1395,12 @@
         "name": "duration_ms",
         "nullable": false,
         "type": "integer"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "detail",
+        "nullable": false,
+        "type": "jsonb"
       }
     ],
     "foreign_keys": [

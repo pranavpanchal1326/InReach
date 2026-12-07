@@ -1,0 +1,130 @@
+{
+  "_about": [
+    "E5's labelled set. Eight synthetic resumes, one object each: `text` is what",
+    "a person would paste into S1, and `labels` is what a careful reader would",
+    "say the document contains. Written as data rather than inline in e5_profile.py",
+    "so that the set can be read, criticised and extended without touching the",
+    "scorer, and so that the honest limitation stated in that file's header --",
+    "the labeller and the extractor's author are the same person -- is at least",
+    "inspectable by somebody else.",
+    "",
+    "Labels are (kind, value) pairs in the extractor's canonical form: skills",
+    "casefolded and aliased (postgresql -> postgres), employers and institutions",
+    "verbatim from the document. `employment_period` and `degree` are labelled",
+    "where the document states them unambiguously and omitted where it does not,",
+    "because a label nobody could agree on measures the labeller.",
+    "",
+    "Each document carries one deliberate difficulty, named in `difficulty`, so a",
+    "regression says which shape broke rather than only that the mean fell."
+  ],
+  "resumes": [
+    {
+      "id": "r01-clean",
+      "difficulty": "none - the easy case, so a failure here is a real regression",
+      "text": "Rohan Mehta\nrohan.mehta@example.invalid | +91 90000 11111 | github.com/rohanm\n\nEXPERIENCE\n\nSenior Backend Engineer | Razorpay | Jan 2021 - Present\n- Owned the payouts ledger and its reconciliation job.\n- Go, Postgres, Kafka.\n\nBackend Engineer | Freshworks | Jul 2018 - Dec 2020\n- Built the billing webhook pipeline.\n\nEDUCATION\n\nB.E. in Information Technology, Vellore Institute of Technology, 2014 - 2018\n\nSKILLS\nLanguages: Go, Java, Python\nInfra: Kafka, Postgres, Docker\n",
+      "labels": {
+        "name": ["Rohan Mehta"],
+        "email": ["rohan.mehta@example.invalid"],
+        "phone": ["+91 90000 11111"],
+        "employer": ["Razorpay", "Freshworks"],
+        "role": ["Senior Backend Engineer", "Backend Engineer"],
+        "institution": ["Vellore Institute of Technology"],
+        "skill": ["go", "java", "python", "kafka", "postgres", "docker"]
+      }
+    },
+    {
+      "id": "r02-no-skills-section",
+      "difficulty": "no skills heading at all - every skill must be mined from bullets",
+      "text": "Sneha Iyer\nsneha@example.invalid\n\nEXPERIENCE\n\nData Engineer | Dunzo | Mar 2022 - Present\n- Rewrote the delivery ETA pipeline in Python and Spark.\n- Moved the warehouse from Redshift to Snowflake.\n\nAnalyst | Swiggy | Aug 2020 - Feb 2022\n- SQL and dbt for the growth team.\n\nEDUCATION\n\nM.Sc in Statistics, University of Hyderabad, 2018 - 2020\n",
+      "labels": {
+        "name": ["Sneha Iyer"],
+        "email": ["sneha@example.invalid"],
+        "employer": ["Dunzo", "Swiggy"],
+        "role": ["Data Engineer", "Analyst"],
+        "institution": ["University of Hyderabad"],
+        "skill": ["python", "spark", "redshift", "snowflake", "sql", "dbt"]
+      }
+    },
+    {
+      "id": "r03-lowercase-headings",
+      "difficulty": "lowercase section headings, and a role line with no employer",
+      "text": "Vikram Shah\nvikram.shah@example.invalid | linkedin-free, portfolio at vikramshah.invalid\n\nwork\n\nStaff Engineer | CleverTap | Feb 2020 - Present\n- Led the push-notification delivery rewrite.\n- Rust, Postgres, Redis.\n\nEngineering Manager\n- Interim, for two quarters, with no separate dates recorded.\n\neducation\n\nB.Tech in Computer Science, National Institute of Technology Trichy, 2012 - 2016\n\nskills\nRust, Postgres, Redis, Terraform\n",
+      "labels": {
+        "name": ["Vikram Shah"],
+        "email": ["vikram.shah@example.invalid"],
+        "employer": ["CleverTap"],
+        "role": ["Staff Engineer", "Engineering Manager"],
+        "institution": ["National Institute of Technology Trichy"],
+        "skill": ["rust", "postgres", "redis", "terraform"]
+      }
+    },
+    {
+      "id": "r04-alias-heavy",
+      "difficulty": "every skill written in a non-canonical form the alias table must fold",
+      "text": "Priya Nair\npriya.nair@example.invalid | +91 98111 22222\n\nEXPERIENCE\n\nFull Stack Developer | Zoho | Jun 2019 - Present\n- Shipped the reporting module end to end.\n\nEDUCATION\n\nB.Sc in Computer Applications, Madras Christian College, 2016 - 2019\n\nTECHNICAL SKILLS\nLanguages: Golang, JS, TS, Py\nDatabases: PostgreSQL, Mongo\nCloud: Amazon Web Services, K8s\n",
+      "labels": {
+        "name": ["Priya Nair"],
+        "email": ["priya.nair@example.invalid"],
+        "phone": ["+91 98111 22222"],
+        "employer": ["Zoho"],
+        "role": ["Full Stack Developer"],
+        "institution": ["Madras Christian College"],
+        "skill": ["go", "javascript", "typescript", "python", "postgres", "mongodb", "aws", "kubernetes"]
+      }
+    },
+    {
+      "id": "r05-projects-and-links",
+      "difficulty": "a projects section whose entries carry URLs beside prose",
+      "text": "Arjun Rao\narjun@example.invalid | github.com/arjunrao\n\nEXPERIENCE\n\nInfrastructure Engineer | Hasura | Sep 2021 - Present\n- Ran the Postgres fleet and its failover drills.\n\nEDUCATION\n\nB.Tech in Electrical Engineering, Indian Institute of Technology Madras, 2017 - 2021\n\nPROJECTS\n- pgbouncer-exporter - github.com/arjunrao/pgbouncer-exporter - Prometheus metrics for pgbouncer\n- litestream-notes - a write-up of SQLite replication in production\n\nSKILLS\nPostgres, Prometheus, Kubernetes, Bash\n",
+      "labels": {
+        "name": ["Arjun Rao"],
+        "email": ["arjun@example.invalid"],
+        "employer": ["Hasura"],
+        "role": ["Infrastructure Engineer"],
+        "institution": ["Indian Institute of Technology Madras"],
+        "skill": ["postgres", "prometheus", "kubernetes", "bash"],
+        "artefact": ["pgbouncer-exporter", "litestream-notes"]
+      }
+    },
+    {
+      "id": "r06-single-job-career-changer",
+      "difficulty": "one short job and a long education block - the sparse case",
+      "text": "Meera Krishnan\nmeera.k@example.invalid\n\nEXPERIENCE\n\nSoftware Engineer | Postman | Nov 2023 - Present\n- Wrote the OpenAPI diffing service in TypeScript.\n\nEDUCATION\n\nM.Tech in Computer Science, Indian Institute of Science, 2021 - 2023\nB.Tech in Electronics, PES University, 2017 - 2021\n\nSKILLS\nTypeScript, Node, Postgres\n",
+      "labels": {
+        "name": ["Meera Krishnan"],
+        "email": ["meera.k@example.invalid"],
+        "employer": ["Postman"],
+        "role": ["Software Engineer"],
+        "institution": ["Indian Institute of Science", "PES University"],
+        "skill": ["typescript", "node", "postgres"]
+      }
+    },
+    {
+      "id": "r07-dates-on-their-own-line",
+      "difficulty": "the date range sits on the line below the role, which the extractor anchors on and must abstain over",
+      "text": "Kabir Desai\nkabir@example.invalid | +91 97000 33333\n\nEXPERIENCE\n\nPlatform Engineer, Chargebee\nApr 2022 - Present\n- Owned the subscription billing migration.\n\nSite Reliability Engineer, Udaan\nJan 2020 - Mar 2022\n- On-call for the catalogue service.\n\nEDUCATION\n\nB.E. in Computer Science, Birla Institute of Technology and Science Pilani, 2016 - 2020\n\nSKILLS\nPython, Terraform, AWS, Postgres\n",
+      "labels": {
+        "name": ["Kabir Desai"],
+        "email": ["kabir@example.invalid"],
+        "phone": ["+91 97000 33333"],
+        "employer": ["Chargebee", "Udaan"],
+        "role": ["Platform Engineer", "Site Reliability Engineer"],
+        "institution": ["Birla Institute of Technology and Science Pilani"],
+        "skill": ["python", "terraform", "aws", "postgres"]
+      }
+    },
+    {
+      "id": "r08-long-bullets",
+      "difficulty": "long prose bullets with company names inside them, which must not become employers",
+      "text": "Ananya Bose\nananya.bose@example.invalid\n\nEXPERIENCE\n\nBackend Engineer | Setu | Aug 2021 - Present\n- Integrated with HDFC and ICICI for the account-aggregator flow, which meant owning two bank sandboxes and their quirks.\n- Replaced a Celery queue with Temporal after it lost tasks under retry storms.\n\nEDUCATION\n\nB.Tech in Information Technology, Jadavpur University, 2017 - 2021\n\nSKILLS\nPython, Temporal, Postgres, Redis\n",
+      "labels": {
+        "name": ["Ananya Bose"],
+        "email": ["ananya.bose@example.invalid"],
+        "employer": ["Setu"],
+        "role": ["Backend Engineer"],
+        "institution": ["Jadavpur University"],
+        "skill": ["python", "temporal", "postgres", "redis"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,4789 @@
+{
+ "run": {
+  "eval": "E3",
+  "what": "40 golden drafts; the bindings are what must not drift",
+  "seed": 20261207,
+  "today": "2026-06-01",
+  "companies": 40,
+  "composer": "template@1",
+  "gate_providers": {
+   "G6": {
+    "provider": "coverage@1",
+    "caveat": "word coverage, not NLI: catches invented specifics, misses a reversal built from the premise's own words. Set ENTAILMENT_PROVIDER=nli for §7.9's gate.",
+    "floor": 0.7
+   },
+   "G8": {
+    "provider": null,
+    "abstains": true
+   },
+   "gates": [
+    "G1",
+    "G2",
+    "G5",
+    "G6",
+    "G7",
+    "G8"
+   ],
+   "telemetry_only": [
+    "G3",
+    "G4"
+   ],
+   "blocklist": "blocklist@v7"
+  },
+  "summary": {
+   "sendable": 19,
+   "refused_by_dont_send": 21,
+   "passed_all_gates": 19,
+   "failed_a_gate": [],
+   "total_bindings": 57
+  },
+  "drafts": [
+   {
+    "id": "c00",
+    "company": "Company 00",
+    "facts_known": 2,
+    "axes": {
+     "fit": null,
+     "warrant": 0.0,
+     "receptivity": null,
+     "abstentions": [
+      "fit",
+      "receptivity"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "63d8003d7f88a2f63bf25da755543343e3117259f0b4be10a42e40cb0f5b53cf",
+      "ea8b94180aab43be753552a80af0e61c8dd1f73452844364556a231116cffc3d"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c01",
+    "company": "Company 01",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.375,
+     "warrant": 0.0,
+     "receptivity": 0.599861,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "64f19e8e492c6a3fc9c460b31ee01acf9d795d81042d09cb4e58ccaea35833a7",
+      "3ebf87070433389d73c5bb94c99ef339bc18e73e4cb33129d2072f2ac2467eeb",
+      "f928f4853e7e9aa07fea28372591ae49ad6e9780b881f5a32217c43d1daae949",
+      "a9ee672a688afbc6596a1104e8c7280cd6fd13ea1959ca382cab703f6b482977"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c02",
+    "company": "Company 02",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.4,
+     "warrant": 0.25,
+     "receptivity": null,
+     "abstentions": [
+      "receptivity"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.340); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "f04f41f0a1ac6df07168394d3ea1495281fdd4b132b1b3a86436bc0a679a33c4",
+      "5ef2287b4afb0bb781955840a5624cf0bf864a4d42cbab9024c2513fd3900d2b",
+      "18bd5d19f26459815a5cee060dcd8336a9082ebdae32815c025f31af929873c8",
+      "0a6108d4527e16b74a27ccac6a9e75c82c2368cc89f77c462a83505088535589"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c03",
+    "company": "Company 03",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.3333333333333333,
+     "warrant": 0.0,
+     "receptivity": 0.747412,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "dc62340a9864de42cfeec1b8e1a1ff4e10e4270adf48f13d7ceb0577815a176d",
+      "ce60f772ae57f099b8add0528f3880abc6195fb682163466679e203621ffb24d",
+      "1eecff53eb580130bb27afb21ebcfaf060487ee4950a1e83368aaf112e4f4bfc",
+      "1543cac96ce08db0ca5c5bffdfb954511bd8ed270dd21b85fac0f1669a9461d3"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "careers page lists backend engineer role",
+     "words": 42,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: The directory lists the company as hiring.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "dc62340a9864de42cfeec1b8e1a1ff4e10e4270adf48f13d7ceb0577815a176d",
+       "span": [
+        14,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "ce60f772ae57f099b8add0528f3880abc6195fb682163466679e203621ffb24d",
+       "span": [
+        6,
+        82
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "1eecff53eb580130bb27afb21ebcfaf060487ee4950a1e83368aaf112e4f4bfc",
+       "span": [
+        6,
+        47
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6905
+    }
+   },
+   {
+    "id": "c04",
+    "company": "Company 04",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.6,
+     "warrant": 0.25,
+     "receptivity": 0.485101,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "66b1c3b4a7760bd6e04b25a09e13cc4111942b18298a751a534e49ea6b1abb79",
+      "7c2875399ccc69c135ec9aed834048a9391ba2a82c5e262881e917ff9c09bc94",
+      "9e8983317edbca9c903e686a1234154390f34d8c0ad80c67ca5e67212256c058",
+      "883b8135fbb1548751f3c49b69c126072e3b71d25949f387386913d1871619b3",
+      "ffec84f2357c535c7c93c7580ef7bece9b5218ca0514b63196a04e22715a3e4e"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "commit pgbouncer-exporter came company github org.",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the commits: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Also: YourStory reported the company was named in a state procurement list.",
+      "Also: The careers page lists a data engineer role, Python and Snowflake.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "66b1c3b4a7760bd6e04b25a09e13cc4111942b18298a751a534e49ea6b1abb79",
+       "span": [
+        17,
+        82
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "7c2875399ccc69c135ec9aed834048a9391ba2a82c5e262881e917ff9c09bc94",
+       "span": [
+        6,
+        74
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "9e8983317edbca9c903e686a1234154390f34d8c0ad80c67ca5e67212256c058",
+       "span": [
+        6,
+        71
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c05",
+    "company": "Company 05",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.75,
+     "warrant": 0.25,
+     "receptivity": 0.711087,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "803ea7323d1106c3a710e6705e909329e240ba7fad431210a63ec0047ba4f8c2",
+      "dcf11895236bfc853d2b93376de4e22da85f56bc9a2abf32cae8547cd744811d",
+      "63c42d15fada8303cb23b0fe6bb3ac0202e84c47bf39ef3079a2f6fd6d29a2b9",
+      "e79e649183550cdc507a15b2685caded4a03a606b3c003eb0fb9e043225bb11e"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "engineering blog ledger postgres kafka.",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+      "Also: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "803ea7323d1106c3a710e6705e909329e240ba7fad431210a63ec0047ba4f8c2",
+       "span": [
+        15,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "dcf11895236bfc853d2b93376de4e22da85f56bc9a2abf32cae8547cd744811d",
+       "span": [
+        6,
+        69
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "63c42d15fada8303cb23b0fe6bb3ac0202e84c47bf39ef3079a2f6fd6d29a2b9",
+       "span": [
+        6,
+        71
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c06",
+    "company": "Company 06",
+    "facts_known": 7,
+    "axes": {
+     "fit": 0.6666666666666666,
+     "warrant": 0.0,
+     "receptivity": 0.694635,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 3,
+     "chosen": [
+      "ec34c77fcd817863f6e95fdd1d03724311c7a7b68a74c4a829ed672d842e27bf",
+      "cfe66d7120b83d89da637cc136b6606f723d4f6cacc78200626c9c96946e61e2",
+      "cd7d0809464fb4fafb6aad835270d73a5a9bba0f6ea3e55437cdb1508deec954",
+      "a75ba239b00385082fe1bc8cb0f392b0b1e7d03661f763b4f3b17c2f8fb5f080",
+      "b249329710a7b4f0f20c81976318384cc1b35581ac297ba9efaf05db3eed94e0",
+      "564b36ff2f67e636202f3cdca2d5565fe4ce7545433b12bf7f8389204294f37f",
+      "929c8e956702d5877603058e1c29e83fb2883f7689e304de8884b307ed2c5200"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "engineering blog ledger postgres kafka.",
+     "words": 43,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+      "Also: The careers page lists a data engineer role, Python and Snowflake.",
+      "Also: Entrackr reported a Series A of forty crore.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "ec34c77fcd817863f6e95fdd1d03724311c7a7b68a74c4a829ed672d842e27bf",
+       "span": [
+        15,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "cfe66d7120b83d89da637cc136b6606f723d4f6cacc78200626c9c96946e61e2",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "cd7d0809464fb4fafb6aad835270d73a5a9bba0f6ea3e55437cdb1508deec954",
+       "span": [
+        6,
+        49
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6977
+    }
+   },
+   {
+    "id": "c07",
+    "company": "Company 07",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.5,
+     "warrant": 0.25,
+     "receptivity": 0.626182,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "4ad45a09de5ba6253002762b9875fc081c2c34c65712ebe4d524ba7f6cec7c1d",
+      "02731c3e6d55781cc5ac64a16910321270386f7532bfd78776262170238dfa7e",
+      "1c66111994928064d4fcb40ea6cccccf705d9e957eba3018e6f525433a891d3b",
+      "8f2f0b8065ba379ffe4977d40b7cd7240f7ee1dace1d2e5536f9af975b9c21b5",
+      "799e48b086f7c30954fcb21914605f4145452087570b36cf0c958749be09f0d1",
+      "fec0c75b189ab3d2e1a4df361b5637efcab770cf48221bae1f5121402220299b"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "changelog billing moved stripe razorpay march.",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Also: The careers page lists a data engineer role, Python and Snowflake.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "4ad45a09de5ba6253002762b9875fc081c2c34c65712ebe4d524ba7f6cec7c1d",
+       "span": [
+        15,
+        80
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "02731c3e6d55781cc5ac64a16910321270386f7532bfd78776262170238dfa7e",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "1c66111994928064d4fcb40ea6cccccf705d9e957eba3018e6f525433a891d3b",
+       "span": [
+        6,
+        71
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c08",
+    "company": "Company 08",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.5,
+     "warrant": 0.25,
+     "receptivity": 0.48055,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "f35d2bb5b1c1c848fc923203025655ed706650a7505744800f64a5009806f6df",
+      "e50f9d5c9e48edb91f77bbcafd95d7276fe64f0866b99ee5d434603a0df7159a",
+      "e3a45ad3280b8d60dc9d5e20a652853e9b35bf8373edc288e6925d48d58b803e",
+      "1078235cea65ba8c14d80b931b597aa60f55139ff2aaeffb0103e61dca7f5708",
+      "4b8cabea6922e41138842647b3e45786f968204a5a3ce8a9f820ced552723a51"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "careers page lists backend engineer role",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Also: The changelog says billing moved from Stripe to Razorpay in March.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "f35d2bb5b1c1c848fc923203025655ed706650a7505744800f64a5009806f6df",
+       "span": [
+        14,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "e50f9d5c9e48edb91f77bbcafd95d7276fe64f0866b99ee5d434603a0df7159a",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "e3a45ad3280b8d60dc9d5e20a652853e9b35bf8373edc288e6925d48d58b803e",
+       "span": [
+        6,
+        71
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c09",
+    "company": "Company 09",
+    "facts_known": 4,
+    "axes": {
+     "fit": null,
+     "warrant": 0.0,
+     "receptivity": 0.183178,
+     "abstentions": [
+      "fit"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "66250e6ce3f2e706415e05a25a965af835af321118c293537999b6dfc3052635",
+      "6a38146cd4838e5cff1c6256f5d26e77210367406552194481effc00d64bdf50",
+      "ca10cb212837e44b3a78fd4207fe1ebe84d01b88f867187e5c4d766e9a7e2ae5",
+      "bae27ef850d758042c3757c015c99a96885bf19dc476667a4900870371638632"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c10",
+    "company": "Company 10",
+    "facts_known": 3,
+    "axes": {
+     "fit": 0.375,
+     "warrant": 0.0,
+     "receptivity": 0.673158,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "e202ee261382cf036d1845793cb32d104ae91f805e69abf74a7c5d1cf54f4bb4",
+      "d23d175e1fd3b43a6bdb01391f6e6634ba5a54ebe6630170bcf71ed1b0b4a1f8",
+      "f6a2f0fc43b632f09d99a38c33618f211f894444dd5736c6c0cbcae7ba85430a"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "job description lists platform engineer kubernetes",
+     "words": 42,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: The careers page lists a data engineer role, Python and Snowflake.",
+      "Also: The directory lists the company as hiring.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "e202ee261382cf036d1845793cb32d104ae91f805e69abf74a7c5d1cf54f4bb4",
+       "span": [
+        14,
+        90
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "d23d175e1fd3b43a6bdb01391f6e6634ba5a54ebe6630170bcf71ed1b0b4a1f8",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "f6a2f0fc43b632f09d99a38c33618f211f894444dd5736c6c0cbcae7ba85430a",
+       "span": [
+        6,
+        47
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6905
+    }
+   },
+   {
+    "id": "c11",
+    "company": "Company 11",
+    "facts_known": 3,
+    "axes": {
+     "fit": 0.375,
+     "warrant": 0.0,
+     "receptivity": 0.404691,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.376); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "b4cd89aa309046c97307f1aaadebd277ebbdd0726dda5538f0efa84e178df602",
+      "8766f9d34a409159b12587d1fa668c4418e7bce2938bba99934cc0a127ac7caf",
+      "8fdb04eed005db29815901a8a0f06fb582092c09fce42da42386dd0dcadec69b"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c12",
+    "company": "Company 12",
+    "facts_known": 4,
+    "axes": {
+     "fit": null,
+     "warrant": 0.0,
+     "receptivity": 0.443811,
+     "abstentions": [
+      "fit"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "487c59fb929e137729b09028067dbf00d4492014305005062b103cbeb0439472",
+      "4ed6a683da5113e290dbce73fc5cc5e32a8e0a5c9f24b976faf3cd0cc594941f",
+      "c0319aece7967b09e30f85d8d1d5d59c89c2c6bce63e9ed715012e682572ae55",
+      "1479f4ea27f1be639a8cf84667659023631537df802f773b55a1fc02a2e3b804"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c13",
+    "company": "Company 13",
+    "facts_known": 2,
+    "axes": {
+     "fit": null,
+     "warrant": 0.0,
+     "receptivity": null,
+     "abstentions": [
+      "fit",
+      "receptivity"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "759cb5ab12f3478e3027fb13e6e6c1b45c1ec5e7cee89040f272c7267eb547a9",
+      "99307063bddf60a64bb404cfc9673d254df61b7615f45d77b69fe15f2cf38893"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c14",
+    "company": "Company 14",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.375,
+     "warrant": 0.25,
+     "receptivity": 0.693498,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "9912f2651dba90e3701c75f33078804f666dfac9e0fedab63dc239cfe7093e24",
+      "225b79ffe5f3238995b4300fc842c8801c613957580bfd5d27b6cb9835a29b60",
+      "9a9deb51666ed444a486e45333a454a22fdf470f8949e7d7f97f64f836517348",
+      "686e1afd9441d80a263ce2b0962ac365764a27a7a8ed503be2eb76fcfbfbb790",
+      "2fd32d93f6c40fd4929e7a4d6c2e0ba9b476c5d16739d4e7689fb13530095f20",
+      "584f8563409f7f7b50f16977f33947fd1c615b2e8c99895fe906b8a9b9f5f317"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "job description lists platform engineer kubernetes",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Also: YourStory reported the company was named in a state procurement list.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "9912f2651dba90e3701c75f33078804f666dfac9e0fedab63dc239cfe7093e24",
+       "span": [
+        14,
+        90
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "225b79ffe5f3238995b4300fc842c8801c613957580bfd5d27b6cb9835a29b60",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "9a9deb51666ed444a486e45333a454a22fdf470f8949e7d7f97f64f836517348",
+       "span": [
+        6,
+        74
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c15",
+    "company": "Company 15",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.4,
+     "warrant": 0.0,
+     "receptivity": 0.480587,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "53b120611bbed652a7ffadaa4298b0153271b5028ce31bca67e4f63da036093d",
+      "f476099f820f2ba636dbec76336c8b7fd0f866cefb18a920a81da07fd0ab9267",
+      "6153d17ff2e29610f685253ecc24a0eb52941a033e2b89e105c161780bf11eba",
+      "6ff047797b45ebd1835d7b891b5b48f0c73603881f67c743985dd8d7c21c53a0",
+      "984d78316ee930704859fac379fab84f91127b32bccf37d50cda90526f033cd8"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c16",
+    "company": "Company 16",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.3333333333333333,
+     "warrant": 0.0,
+     "receptivity": 0.830222,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "592fbbf134c8861cafc85781bf7bdc78e8e88f1766c59eade99d9614ad40474c",
+      "726cb00912a7157ad4bc31604770a2b89c62cc79af30da79d9e459f93e387397",
+      "5a7f94d3e9a06420f6394c58082aac9cdf15def9d9d4500dfcd6f48f6a793d39",
+      "d13623c0228a66540d401d8e7644b6548153932875e4cfd98298ca98357b45aa",
+      "b2927c78457bcfd2c9e7b9ea477d5d5564225e197ee9daba5554f4e98e1449e9"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "careers page lists backend engineer role",
+     "words": 42,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: The directory lists the company as hiring.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "592fbbf134c8861cafc85781bf7bdc78e8e88f1766c59eade99d9614ad40474c",
+       "span": [
+        14,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "726cb00912a7157ad4bc31604770a2b89c62cc79af30da79d9e459f93e387397",
+       "span": [
+        6,
+        82
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "5a7f94d3e9a06420f6394c58082aac9cdf15def9d9d4500dfcd6f48f6a793d39",
+       "span": [
+        6,
+        47
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6905
+    }
+   },
+   {
+    "id": "c17",
+    "company": "Company 17",
+    "facts_known": 5,
+    "axes": {
+     "fit": 1.0,
+     "warrant": 0.25,
+     "receptivity": 0.374279,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 4,
+     "chosen": [
+      "34c7768f22ec4e1d6244b393a5c0be3e3cb8e752dcaec27dff53549d0a38441a",
+      "4743147573114e29b606ca26bd3b0d26e533c7be705654ee72292087829086ee",
+      "b95de617ce6ecb349bce5ee75fb695cd91fbf9a01f25c1be56547aad5450d0da",
+      "b69acc5af0bfc436c4030aa88082dfa9bef9911057789ee26322c8c649226186",
+      "ee35a441c4e584e35ff638c94221f9190aa92a16eda9a7dc7839d5c56ac38371"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "engineering blog ledger postgres kafka.",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Also: YourStory reported the company was named in a state procurement list.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "34c7768f22ec4e1d6244b393a5c0be3e3cb8e752dcaec27dff53549d0a38441a",
+       "span": [
+        15,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "4743147573114e29b606ca26bd3b0d26e533c7be705654ee72292087829086ee",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "b95de617ce6ecb349bce5ee75fb695cd91fbf9a01f25c1be56547aad5450d0da",
+       "span": [
+        6,
+        74
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c18",
+    "company": "Company 18",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.16666666666666666,
+     "warrant": 0.0,
+     "receptivity": 0.599861,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "3de3883adf6b24ab09a3364463214c16c6c1fb0ed3854778e44287d2021f89ab",
+      "d9755ae58b8d9c4c565468b19428215f1d729b144d52f9b1608eb4c606c0efad",
+      "036e79537b75e71caf793906d973675b9a15dcf94461257c7e29493332441e7e",
+      "64ac558e7f83199627003316cee79cca1bdcbb2481795ed3996cdf7ee0ab4fe5",
+      "95b7e468951a79cd24d1c05ec6d4dfbcb99984925b327ff74d677f9f27e1fbb4",
+      "bdbf378c874985686f7ffdb97a70b4583df8ef768c2075711d54e46a4e4d6b3e"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c19",
+    "company": "Company 19",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.3333333333333333,
+     "warrant": 0.25,
+     "receptivity": 0.668896,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 3,
+     "chosen": [
+      "536b1bf3d16f86e64a5c2a8530009ac5c813d817f418c61af87dde68efffe57f",
+      "20828a84823581ae6fd633d66458c1c04f782bd5540c5a6a1f482bad44c82f12",
+      "8b62c15d7fafd3937e2083d5c871904ff5b6b9e5997a3493b7b8702156ddc904",
+      "f488bfea8bd99ae81e44142a3228c2185a1914cd31750a0a28768690976cefe1",
+      "3ebedc1db000226f4f200f897ce41c737c41c7252ec5d9709f74b6463d235a1b"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "changelog billing moved stripe razorpay march.",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+      "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "536b1bf3d16f86e64a5c2a8530009ac5c813d817f418c61af87dde68efffe57f",
+       "span": [
+        15,
+        80
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "20828a84823581ae6fd633d66458c1c04f782bd5540c5a6a1f482bad44c82f12",
+       "span": [
+        6,
+        82
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "8b62c15d7fafd3937e2083d5c871904ff5b6b9e5997a3493b7b8702156ddc904",
+       "span": [
+        6,
+        71
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c20",
+    "company": "Company 20",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.375,
+     "warrant": 0.0,
+     "receptivity": 0.818214,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "2cb94e9facd2f4513f4fa716a1f9e836ea1a52a5e558ac5c683f9c815bfb1432",
+      "57b446020bc6503b72b3e10dab96b204bb49b3a0372759c72746c1348e218bb4",
+      "4d4765723703d9004dc40eac5f0e5b1311f169abb8f811a3f4bf43816497ab55",
+      "dd3f7252f8d999557f0eb6290e84bec438480abc800741245fc164cd6ee18f11"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "job description lists platform engineer kubernetes",
+     "words": 43,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: The careers page lists a data engineer role, Python and Snowflake.",
+      "Also: Entrackr reported a Series A of forty crore.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "2cb94e9facd2f4513f4fa716a1f9e836ea1a52a5e558ac5c683f9c815bfb1432",
+       "span": [
+        14,
+        90
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "57b446020bc6503b72b3e10dab96b204bb49b3a0372759c72746c1348e218bb4",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "4d4765723703d9004dc40eac5f0e5b1311f169abb8f811a3f4bf43816497ab55",
+       "span": [
+        6,
+        49
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6977
+    }
+   },
+   {
+    "id": "c21",
+    "company": "Company 21",
+    "facts_known": 7,
+    "axes": {
+     "fit": 0.375,
+     "warrant": 0.0,
+     "receptivity": 0.714826,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.305); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "11063211a132fef54e7dca7737a2655686131799f7e8079ac8f31e1897d7bafb",
+      "0b25d11e6e3e11498486a026aacb9aef794c3063c0635d3feda6937ef7ce59f3",
+      "5efbe3142775326b8bf42c26036c23a79a698175620e774416066eadbac98d70",
+      "e68559c87b975c86436026fc24613e4f366d0ee10b75132dd449c847c4b67faa",
+      "77ccaeea02e9198979c9e7410a78843c7e686ed893cf14df2c27e77367a2cf17",
+      "3086172341218e059098cc2b5d5dc1d4db0ee6b2d528bf75eeb09797f0c80f1b",
+      "325423cf001a2e9d3e07aa36798ce661f8ba82b70e18b473624f41f84d1e1578"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c22",
+    "company": "Company 22",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.6666666666666666,
+     "warrant": 0.25,
+     "receptivity": 0.48055,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "6dfef484a2be4a55234fe5f1b32cfd3480af6b0bf3e137aad68d66e28bdef8cb",
+      "da46af3601e61681ae8527e653752c32ce6970c4bbd0bb68788d7deccab5d593",
+      "2a62f1eb9b4404e21db8cd3b7b0ddbfea3d2f0ce50e488f3f1aaeff35c7841ae",
+      "af1bb36fc891b4c4b6866f7d087f5edbe374b0dca1c04cfa3ce5f348f4521d8d"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c23",
+    "company": "Company 23",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.5,
+     "warrant": 0.0,
+     "receptivity": 0.732536,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "cb65bb9ce944b54d07d09a8d9741617095863b48b351860bb0fdc364901bd811",
+      "ed81934db7a23b047ebffea3bbb316841672f6033aa46d08b5d6fcf5f0188185",
+      "96fcad2f2d162bc348d2a076aec8a22bbfb80335b1e62894984d6e689496ef05",
+      "61e40735c5f26a65e942ca1302836ca1b91c05d7988f910b4bd316d787506431"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c24",
+    "company": "Company 24",
+    "facts_known": 7,
+    "axes": {
+     "fit": 0.5714285714285714,
+     "warrant": 0.0,
+     "receptivity": 0.579419,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 4,
+     "chosen": [
+      "ff17f02393a321374b498aa7f28a06ff2a6772ea307b858d4146fcfa43cdd960",
+      "b39deb34e2c8ea103245eb744c725c5a336b071dae7620719f862e10cbe722f8",
+      "df1840ee6ad5fd1a9dbecf98f2dbf545f312070f6a148919b15d3ddb5b1ddf85",
+      "835a82475c11717d05520ec5c89e19eca517c7daee849e5dbebe2c634df1e242",
+      "43341cae0f5d8326e6a0cdc318924db2e7b3feb27489202d91839f6a4a8ae5ed",
+      "e082e8822c4c79a07b51663efb7fe898b248ae4f0999654c2ab41ddab1b06442",
+      "d94c3d7e49134b69ece57bacd5a8608345dd6d84d21a93dd38935033f3ff00aa"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "changelog billing moved stripe razorpay march.",
+     "words": 46,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+      "Also: The engineering blog says the ledger is Go, Postgres and Kafka.",
+      "Also: YourStory reported the company was named in a state procurement list.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "ff17f02393a321374b498aa7f28a06ff2a6772ea307b858d4146fcfa43cdd960",
+       "span": [
+        15,
+        80
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "b39deb34e2c8ea103245eb744c725c5a336b071dae7620719f862e10cbe722f8",
+       "span": [
+        6,
+        68
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "df1840ee6ad5fd1a9dbecf98f2dbf545f312070f6a148919b15d3ddb5b1ddf85",
+       "span": [
+        6,
+        74
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7174
+    }
+   },
+   {
+    "id": "c25",
+    "company": "Company 25",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.4,
+     "warrant": 0.25,
+     "receptivity": 0.575702,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "88056c318d66eb673236261c58029e5d4f967a51018f98f917ae475c75335f9c",
+      "ab08d4df9f2f15ef0633fd160957f81922e1fd179ffdf67432d2456a473e9f6f",
+      "1885732e8287870ab1f96d8aeb9861e1ff19af29537ef1b4091359964a651e40",
+      "eb03fc58a8866a11ea16375845091253c66df8dc60392e3e7afec412f6300b78",
+      "3e026be053c3ee71a37444cb47e8ed1ee78a5a15f484e0ffe609d02898f45fbf"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "careers page lists backend engineer role",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+      "Also: The release notes mention the TypeScript rewrite of the Node.js API.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "88056c318d66eb673236261c58029e5d4f967a51018f98f917ae475c75335f9c",
+       "span": [
+        14,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "ab08d4df9f2f15ef0633fd160957f81922e1fd179ffdf67432d2456a473e9f6f",
+       "span": [
+        6,
+        71
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "1885732e8287870ab1f96d8aeb9861e1ff19af29537ef1b4091359964a651e40",
+       "span": [
+        6,
+        73
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c26",
+    "company": "Company 26",
+    "facts_known": 2,
+    "axes": {
+     "fit": null,
+     "warrant": 0.0,
+     "receptivity": null,
+     "abstentions": [
+      "fit",
+      "receptivity"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "2888ed95ecb2d5c370118bf222a7d1723c830854cbdc8cda0599e390b9564cff",
+      "c7bb673e7f198077e76be16695efae532f8ad4d0bc7a1f04ef1ddaf899b871b6"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c27",
+    "company": "Company 27",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.2,
+     "warrant": 0.0,
+     "receptivity": 0.626155,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.308); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "17dd7d2fe60e981fda37afee8b41a544fee99dcd419d615cba04ebb6d3ab5334",
+      "914a95ec1fff67d073b07561e8f3e0a67e9f2ef9ca85657c199e22636cb714ed",
+      "7d35544fe307087798d6fab8107bd241e4107611c3187b897e9e28ee6cad037f",
+      "1766fa6e5af611a456518342dbb9b239d0fcd551ad4bc7feca3e008fc44d89bc",
+      "313e993f2b6ab9a71d69d4365d789fdf8c8bb44d639587302e83fc56b15b9d1c",
+      "af55803e9242c1f5c427a83148afb76055ee56ea88329eb4a4990afdd354c594"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c28",
+    "company": "Company 28",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.4,
+     "warrant": 0.0,
+     "receptivity": 0.575732,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "1f79fa3b11aa9d793fca553a8ae2a050e46542cfc60b82318437b35d21d6513d",
+      "794f45a2773aa5b255741595eed4c869d0325fb3a9daf13a2e39e63a7d915bff",
+      "05f87c65490c46ec680610de56f82d21063e2ccf47e1ffbfd4de3b5e2557e38b",
+      "693a79a78c7058fc74c8e71697e59891d5694e6bdf370fb9584afedda90d9c32",
+      "6a023e95ecc7c3439e6d33416b19c4c8119d0ee2b45ab8add3fea6669b4388af",
+      "4c8862f06bce4375cdae80491c9b17cb2bcdd928687bd842204a23a035c7c41c"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c29",
+    "company": "Company 29",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.42857142857142855,
+     "warrant": 0.25,
+     "receptivity": 0.690767,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "85f6a82295babc8fd3475f0d6f502a931d7d6559eceb2126b8735d1419f11c50",
+      "e137005d8f963e61e62745c89291d01e4a483d49aa7f6cc82e2b8ec00b0bb57b",
+      "079ac7cf97c5c7eae8ec4161c1083f859f645ba1644defccd53cc254efdf05fc",
+      "99e5bca919cf91a90f0960f4abfe39b32f1ddda7fa52dd1d7ee87632755785da"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "engineering blog ledger postgres kafka.",
+     "words": 46,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+      "Also: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "85f6a82295babc8fd3475f0d6f502a931d7d6559eceb2126b8735d1419f11c50",
+       "span": [
+        15,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "e137005d8f963e61e62745c89291d01e4a483d49aa7f6cc82e2b8ec00b0bb57b",
+       "span": [
+        6,
+        69
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "079ac7cf97c5c7eae8ec4161c1083f859f645ba1644defccd53cc254efdf05fc",
+       "span": [
+        6,
+        82
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7174
+    }
+   },
+   {
+    "id": "c30",
+    "company": "Company 30",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.5,
+     "warrant": 0.0,
+     "receptivity": 0.234011,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "102a52b592ca5baa1d0b3d745f97a3defb501d5c58b29dd91b2991fc94dc7fda",
+      "3a8dda2be606adff97144995a242774c87f94ee25bf53f2716501b28495d6389",
+      "4474e34b7bf7b0b69c14f209c64f936fa896c9cc1b890d9da4761509a6909dd3",
+      "08b4db868e209e969e50d773bd9d5ff3e2a5de9c1c848777446e5b51ca1e3a6e",
+      "f19c3482d6cfd9d6186b82730e5d8dd9ca861b7ed38af2b1c2b6704b743b3983",
+      "4a8174e41a04c2b1de85b2b46d65ac3d0d86df010d90134ede5b5935d322c06a"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "changelog billing moved stripe razorpay march.",
+     "words": 45,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+      "Also: YourStory reported the company was named in a state procurement list.",
+      "Also: The YC directory lists the company in the W23 batch.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "102a52b592ca5baa1d0b3d745f97a3defb501d5c58b29dd91b2991fc94dc7fda",
+       "span": [
+        15,
+        80
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "3a8dda2be606adff97144995a242774c87f94ee25bf53f2716501b28495d6389",
+       "span": [
+        6,
+        74
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "4474e34b7bf7b0b69c14f209c64f936fa896c9cc1b890d9da4761509a6909dd3",
+       "span": [
+        6,
+        57
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7111
+    }
+   },
+   {
+    "id": "c31",
+    "company": "Company 31",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.6,
+     "warrant": 0.0,
+     "receptivity": 0.626182,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "e19c3febfc07ec0b47f663765d238c6c60371adf140d21af100f7983661687cc",
+      "fde19ada159fd770da7602bdbe42bfebbf9f02539afbe62147b6f02db9b03ec6",
+      "9733a3dfc00c251c8ff8d481edb19da497e52aedf3eb4e4da5e2c8bdb69a85cd",
+      "9f7fcb2d92eee6d5747c0f306b603fb0ec8acbc6a7f9db740ed25b2481ee903e",
+      "5a48d5eb5fe608b1970ab6e10d5a4c2a362f54bb4850089afe867e755abb7535",
+      "2336c25b412fe04cd62c00b6bcdc5a4036899bd94d986aff5919b4d41f8b9241"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c32",
+    "company": "Company 32",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.75,
+     "warrant": 0.25,
+     "receptivity": 0.575732,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "ab25dbbb75b88a777aae5cd62b661866f14cfa45c786692d2a0129e0239df6a8",
+      "b555a29e2b868dfde71971f1610af4fae6617b2e1669ca58bac3e45aa13d389d",
+      "d52e6fec865c3b323b77eb230bb88a5158f244065cdc41c4892790ab28c53f9f",
+      "139e82c95dbf96786fe757bcfa0a4d99b712447c7cd005767928c72872d65596",
+      "99466b505ac285d2729d92a1def5953001585be93652664ab7ee32a7b2fcb3e3",
+      "240ab61c971b75246ba84f898f33fdd2ab2b8a290f00da43932a79e7e19d90fa"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c33",
+    "company": "Company 33",
+    "facts_known": 4,
+    "axes": {
+     "fit": 1.0,
+     "warrant": 0.0,
+     "receptivity": 0.183178,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "3dc422b0600f1de15be3828bb3fb6861eb201e6f8d53f40846a23eaeecea40b6",
+      "aa291b9b9b24d9da42d429515eb2051a2a787522566b428e1d680bacf1b27e41",
+      "6df6d81f76ae01e9d6e9e135223830137c3930b62d0dd75d9117cd4228b264e9",
+      "aedabc9b38802085ac1bb1704b83406c209a94d2b38245d91dd8a1b521830624"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c34",
+    "company": "Company 34",
+    "facts_known": 4,
+    "axes": {
+     "fit": 0.6666666666666666,
+     "warrant": 0.0,
+     "receptivity": 0.77868,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "af97407569b328ce30b2a333521db4fc2b84d3a39c0c700953b72c6f10e3c7f8",
+      "096e9ae8473380e2b8fe96f275cb44abf5fb241ecdd6d1a9b06bc0d653b8305f",
+      "9d947086407ad23c2c598631704bc17e351665cc6322f9539b9d84361920e12e",
+      "f11f205af83239a308594a308042cd98e9c6115a777aeb69d2f6bcf231b5b2bb"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "careers page lists backend engineer role",
+     "words": 43,
+     "prose": [
+      "Hi Founder —",
+      "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+      "Also: YourStory reported the company was named in a state procurement list.",
+      "Also: Entrackr reported a Series A of forty crore.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "af97407569b328ce30b2a333521db4fc2b84d3a39c0c700953b72c6f10e3c7f8",
+       "span": [
+        14,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "096e9ae8473380e2b8fe96f275cb44abf5fb241ecdd6d1a9b06bc0d653b8305f",
+       "span": [
+        6,
+        74
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "9d947086407ad23c2c598631704bc17e351665cc6322f9539b9d84361920e12e",
+       "span": [
+        6,
+        49
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6977
+    }
+   },
+   {
+    "id": "c35",
+    "company": "Company 35",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.36363636363636365,
+     "warrant": 0.0,
+     "receptivity": 0.599861,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "6dad88b87668a989debe4334dd3903ec8933b2f66d2916958cad876527796d5e",
+      "c7ccccfbf5541ccaedaa7c0e73d3dfdd54fbb32d394c8ff7069094d24c6e8dad",
+      "0d6f8f5c1e35795c94121c10085854f5578f85019eb1690641431163b8fe09aa",
+      "ba0943fc22f8e513c0f5484d5807cd5b78a18ea4ccfd868463ae0df112c84c0d",
+      "5c6f7ebb978fb4265d452ee45f51ada9b0b0a48c13b422c5989550e60092395c"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "engineering blog ledger postgres kafka.",
+     "words": 46,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+      "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+      "Also: The careers page lists a data engineer role, Python and Snowflake.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "6dad88b87668a989debe4334dd3903ec8933b2f66d2916958cad876527796d5e",
+       "span": [
+        15,
+        77
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "c7ccccfbf5541ccaedaa7c0e73d3dfdd54fbb32d394c8ff7069094d24c6e8dad",
+       "span": [
+        6,
+        82
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "0d6f8f5c1e35795c94121c10085854f5578f85019eb1690641431163b8fe09aa",
+       "span": [
+        6,
+        71
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.7174
+    }
+   },
+   {
+    "id": "c36",
+    "company": "Company 36",
+    "facts_known": 6,
+    "axes": {
+     "fit": 0.3333333333333333,
+     "warrant": 0.25,
+     "receptivity": 0.48055,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "ecf939f6104e7017367e240e05184c1902a377837057eb273d7ca6e079ac8761",
+      "f96830f419b8bd666746467a79727db7aa35a1039d8566775ccc6588e13364d0",
+      "94a52fcc928caeff91bbf040de65128d00eefa4f5c086f384dd0efa45cf4a8e8",
+      "fb46e762b14b9cb5592a8c1123a7719b49786319aed8a8b2e113b51a7867c30e",
+      "2c7e2c308f6fafc16321ee140ce28ba3ecbea8b7bbe16e1200b5030ad015bb83",
+      "572f473213686feadff68e4a82575638f077dd8fc9c723165da0084564d70d1a"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c37",
+    "company": "Company 37",
+    "facts_known": 5,
+    "axes": {
+     "fit": 0.4,
+     "warrant": 0.0,
+     "receptivity": null,
+     "abstentions": [
+      "receptivity"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "6bbaa45f5ac03ac2015b8b56cef3c3b505d87313ba8e2de707e37549d2193f1c",
+      "1efaf9f864c100b7886fb491e258e11a7c12949698acffe8a0e8eb231b951027",
+      "73a5eba172ee4ac9232d85940da872ae411120e389bbfe0d23c75e4ae22a271e",
+      "6a132ee3920c54fc98f05e0b39170ff4cc47f24a41b9bf9c6465e4f306012c4f",
+      "e914b5a193f0bec3d2806779aed1f1bb6c5f004490d0abe593c8a05fcf8ec452"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   },
+   {
+    "id": "c38",
+    "company": "Company 38",
+    "facts_known": 3,
+    "axes": {
+     "fit": 0.6666666666666666,
+     "warrant": 0.0,
+     "receptivity": 0.443811,
+     "abstentions": []
+    },
+    "selection": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "8ba14fdcf073e68a195fe9a9a2a9e7abcc00b4b97dfa32c290abfb1f18f2f0a6",
+      "f639f33d78a240bd27bb5c9b6ea5ffd9528338908a241fcd4172b494f377bd81",
+      "033bb3ca1bc254717a6fc4574fc4df6278210d35fe3fa8b8f39fc5c2c5320e96"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": {
+     "model": "template@1",
+     "subject": "changelog billing moved stripe razorpay march.",
+     "words": 42,
+     "prose": [
+      "Hi Founder —",
+      "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+      "Also: Entrackr reported a Series A of forty crore.",
+      "Also: The YC directory lists the company in the W23 batch.",
+      "Worth fifteen minutes this week?"
+     ],
+     "bindings": [
+      {
+       "sentence": 1,
+       "fact_id": "8ba14fdcf073e68a195fe9a9a2a9e7abcc00b4b97dfa32c290abfb1f18f2f0a6",
+       "span": [
+        15,
+        80
+       ]
+      },
+      {
+       "sentence": 2,
+       "fact_id": "f639f33d78a240bd27bb5c9b6ea5ffd9528338908a241fcd4172b494f377bd81",
+       "span": [
+        6,
+        49
+       ]
+      },
+      {
+       "sentence": 3,
+       "fact_id": "033bb3ca1bc254717a6fc4574fc4df6278210d35fe3fa8b8f39fc5c2c5320e96",
+       "span": [
+        6,
+        57
+       ]
+      }
+     ],
+     "gates": [
+      {
+       "gate": "G1",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G2",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G5",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G6",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G7",
+       "outcome": "pass",
+       "why": null
+      },
+      {
+       "gate": "G8",
+       "outcome": "abstain",
+       "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+      },
+      {
+       "gate": "G3",
+       "outcome": "abstain",
+       "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+      },
+      {
+       "gate": "G4",
+       "outcome": "abstain",
+       "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+      }
+     ],
+     "passed": true,
+     "failed_gate": null,
+     "only_for_them": 0.6905
+    }
+   },
+   {
+    "id": "c39",
+    "company": "Company 39",
+    "facts_known": 2,
+    "axes": {
+     "fit": null,
+     "warrant": 0.0,
+     "receptivity": null,
+     "abstentions": [
+      "fit",
+      "receptivity"
+     ]
+    },
+    "selection": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "0f909a951092fb1a49ed7d1d69427b8d0b37b427a5aaa5370d910201e5612044",
+      "c060c585f2a2cbe16ff759f11cfebece7bed69552488e5579b09f18a34105f75"
+     ],
+     "specificity_measurable": true
+    },
+    "draft": null
+   }
+  ]
+ },
+ "diff": {
+  "bindings": [
+   {
+    "id": "c03",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "dc62340a9864de42cfeec1b8e1a1ff4e10e4270adf48f13d7ceb0577815a176d",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "ce60f772ae57f099b8add0528f3880abc6195fb682163466679e203621ffb24d",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "1eecff53eb580130bb27afb21ebcfaf060487ee4950a1e83368aaf112e4f4bfc",
+      "span": [
+       6,
+       47
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "f808adfdaa29d2210d55fdc15a84dbba049d0e9519f3774b2b53641bf4feb857",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "7f8e758fd8a41095c35edbb02d3c5adffdaa17dd1d21775fe5ed4703eb94b68d",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "d1648dfcdb0ccd7b3c89e4f2c621b554ca133bfced3e116529632009594ef9ab",
+      "span": [
+       6,
+       47
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c04",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "66b1c3b4a7760bd6e04b25a09e13cc4111942b18298a751a534e49ea6b1abb79",
+      "span": [
+       17,
+       82
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "7c2875399ccc69c135ec9aed834048a9391ba2a82c5e262881e917ff9c09bc94",
+      "span": [
+       6,
+       74
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "9e8983317edbca9c903e686a1234154390f34d8c0ad80c67ca5e67212256c058",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "569c2545e8e35f3498aa2de04f36b3745ee427663f91b67a89399131dfebb49a",
+      "span": [
+       17,
+       82
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "66184ddd157ff089b7259535b34ebc9a3e67436e8eb6c10c51767a863046fa6a",
+      "span": [
+       6,
+       74
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "1d5bc9ed6b92fff69fa195afbbc7dbeef4fb71c6400be995f53fefd0357d36c8",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c05",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "803ea7323d1106c3a710e6705e909329e240ba7fad431210a63ec0047ba4f8c2",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "dcf11895236bfc853d2b93376de4e22da85f56bc9a2abf32cae8547cd744811d",
+      "span": [
+       6,
+       69
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "63c42d15fada8303cb23b0fe6bb3ac0202e84c47bf39ef3079a2f6fd6d29a2b9",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "6893c60552cb95240a66adb2733a54bb91a9ec150e57992bf905234204a521a0",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "f9ad94789ff46c8b497e535ef6e3f805a4a6ac59d353c98c0f10a8ac521588bd",
+      "span": [
+       6,
+       69
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "fa1a4e1c86b198503e811560e05bf6d198e9ce229f3dfa2041f170c21aac41fe",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c06",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "ec34c77fcd817863f6e95fdd1d03724311c7a7b68a74c4a829ed672d842e27bf",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "cfe66d7120b83d89da637cc136b6606f723d4f6cacc78200626c9c96946e61e2",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "cd7d0809464fb4fafb6aad835270d73a5a9bba0f6ea3e55437cdb1508deec954",
+      "span": [
+       6,
+       49
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "3ab2690eb1e576810fee40b2bf481f43f2f41e73a1112d98d139049ef391fcdc",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "f768e2a3840c0039f3c2df81f5e050880c3b31a20d3fbdb60ba610be7d9dde5c",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "fd3da13edb69b5e915e6ce7e5a6c3004803a00cba51efdd943bd7bd4133350cf",
+      "span": [
+       6,
+       49
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c07",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "4ad45a09de5ba6253002762b9875fc081c2c34c65712ebe4d524ba7f6cec7c1d",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "02731c3e6d55781cc5ac64a16910321270386f7532bfd78776262170238dfa7e",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "1c66111994928064d4fcb40ea6cccccf705d9e957eba3018e6f525433a891d3b",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "b39eafca67be9c6478793cef657c489b5edb363fe70b1c5b3191a4bae142d34d",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "a947e24e735f7e449ecfdc16908afd987e12ee356f799d501d73e2e4ad2812ac",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "c99a2a2a44ed0b024814885ef8e166a205c0d3870da2f8e2dfd503416af88a47",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c08",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "f35d2bb5b1c1c848fc923203025655ed706650a7505744800f64a5009806f6df",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "e50f9d5c9e48edb91f77bbcafd95d7276fe64f0866b99ee5d434603a0df7159a",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "e3a45ad3280b8d60dc9d5e20a652853e9b35bf8373edc288e6925d48d58b803e",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "6912457e500a87b2a4226c10975f6b7bee6be926787c5fc5c465ef8a1e9b66ee",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "d6c240f518b5261c93f5b743c244c6016e859becd1bfe6f2b0332ab23c24498d",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "1755dcc30ee2a1a4b26645b9b2756017ea06e9e2fb641c321f3db59f16f53310",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c10",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "e202ee261382cf036d1845793cb32d104ae91f805e69abf74a7c5d1cf54f4bb4",
+      "span": [
+       14,
+       90
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "d23d175e1fd3b43a6bdb01391f6e6634ba5a54ebe6630170bcf71ed1b0b4a1f8",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "f6a2f0fc43b632f09d99a38c33618f211f894444dd5736c6c0cbcae7ba85430a",
+      "span": [
+       6,
+       47
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "bc63c07f4758ca8451d33226743af6d245dfbf6dd4e128a7fe5dea30c465f79a",
+      "span": [
+       14,
+       90
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "1252712c08b446e4a2a94fb71473b50850f72a8ec269ef5fc8c8e5d353a226c7",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "cf857178f002737d887ec1759433652ce7f8d9d08374b1ca85eda19048b8c515",
+      "span": [
+       6,
+       47
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c14",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "9912f2651dba90e3701c75f33078804f666dfac9e0fedab63dc239cfe7093e24",
+      "span": [
+       14,
+       90
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "225b79ffe5f3238995b4300fc842c8801c613957580bfd5d27b6cb9835a29b60",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "9a9deb51666ed444a486e45333a454a22fdf470f8949e7d7f97f64f836517348",
+      "span": [
+       6,
+       74
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "2c88368271b240d5bb02104d9ffd329a296f005e6cde2d58dd8f5514915bd657",
+      "span": [
+       14,
+       90
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "4f2a160eb8395cd56e2155422b2424a3bce5065690e85f8c387511d680eefd56",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "9b7f05dbc9ebbfa1306b3df1374b2c10d2fb492b33c288d520d9836e8dfc3462",
+      "span": [
+       6,
+       74
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c16",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "592fbbf134c8861cafc85781bf7bdc78e8e88f1766c59eade99d9614ad40474c",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "726cb00912a7157ad4bc31604770a2b89c62cc79af30da79d9e459f93e387397",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "5a7f94d3e9a06420f6394c58082aac9cdf15def9d9d4500dfcd6f48f6a793d39",
+      "span": [
+       6,
+       47
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "53c30f0962d0b1351e051f059a0f4ff3d8d1ad75a9f387653c344576ea105ffe",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "f06dda7cc1d96fa32481fe3eb2c528bdcf8b1592dd0771e7126ece9949e669be",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "927fc2333e56a180e70a1322b7a08e98ceafc309ee94e6f59a25d0be92b3e76a",
+      "span": [
+       6,
+       47
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c17",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "34c7768f22ec4e1d6244b393a5c0be3e3cb8e752dcaec27dff53549d0a38441a",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "4743147573114e29b606ca26bd3b0d26e533c7be705654ee72292087829086ee",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "b95de617ce6ecb349bce5ee75fb695cd91fbf9a01f25c1be56547aad5450d0da",
+      "span": [
+       6,
+       74
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "47e489ec2145675f06bba511e3fcb6a677b94ab529f58881dd565a37c437ae4f",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "b2a5d05383207fc02ccb3016158835f6b96e06440b07e0d5f4558ea30d0fc36b",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "5fa144a127cd9aaf2ad52cfbcca64956882bfc7ca7eb8978192ecfec39ba7330",
+      "span": [
+       6,
+       74
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c19",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "536b1bf3d16f86e64a5c2a8530009ac5c813d817f418c61af87dde68efffe57f",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "20828a84823581ae6fd633d66458c1c04f782bd5540c5a6a1f482bad44c82f12",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "8b62c15d7fafd3937e2083d5c871904ff5b6b9e5997a3493b7b8702156ddc904",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "3a133876ff664cc54e109b7a16f0cf0b3b40a07fc42a6cb05cf92a0ec3138df4",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "92f7133f9286448784266e808c1fb3964ea115927c5f484976465ba87ba72db3",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "7dff0624abf131f84c08a29b83f887446ffc387451d01fe130695cb9ad12a2c5",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c20",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "2cb94e9facd2f4513f4fa716a1f9e836ea1a52a5e558ac5c683f9c815bfb1432",
+      "span": [
+       14,
+       90
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "57b446020bc6503b72b3e10dab96b204bb49b3a0372759c72746c1348e218bb4",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "4d4765723703d9004dc40eac5f0e5b1311f169abb8f811a3f4bf43816497ab55",
+      "span": [
+       6,
+       49
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "d984a5843c10f46a513ba624d366e26d16297cb3d3d81d0b45db24239d169f80",
+      "span": [
+       14,
+       90
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "f093d5b361b7f016c9d7822c93bbb487a2012c4f0b5a11e500fa275d2de85d2c",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "77a5dc0b4ecb2a99a1fd6c43d762d389deb9524e29a19eca44458976dd53bbad",
+      "span": [
+       6,
+       49
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c24",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "ff17f02393a321374b498aa7f28a06ff2a6772ea307b858d4146fcfa43cdd960",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "b39deb34e2c8ea103245eb744c725c5a336b071dae7620719f862e10cbe722f8",
+      "span": [
+       6,
+       68
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "df1840ee6ad5fd1a9dbecf98f2dbf545f312070f6a148919b15d3ddb5b1ddf85",
+      "span": [
+       6,
+       74
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "37a37bef91bb4372aa16bb1b949a9bf11c7ae34c1a9b02a8e66684534db4b62f",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "d37dd8151a50dfcb98c1c9d9c63fdf84ca02671c6c94cfe8df01706ae4f571e7",
+      "span": [
+       6,
+       68
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "168a506086bb48d1238d95fe32b1de8e60546b1f484306b3d181e991c899c1fe",
+      "span": [
+       6,
+       74
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c25",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "88056c318d66eb673236261c58029e5d4f967a51018f98f917ae475c75335f9c",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "ab08d4df9f2f15ef0633fd160957f81922e1fd179ffdf67432d2456a473e9f6f",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "1885732e8287870ab1f96d8aeb9861e1ff19af29537ef1b4091359964a651e40",
+      "span": [
+       6,
+       73
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "7340a83ca98b76e58f7f86024ffc8cd6ef211bce3dafc594b2bc73f98707c7bd",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "46923c0b2291f2852742e5ebb86974361e024811904a79b09605d47170cc0106",
+      "span": [
+       6,
+       71
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "649596ec5ea34d91cbc8d0edc636cdb22ad8fceaf5ac1e51084a89b0344a8335",
+      "span": [
+       6,
+       73
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c29",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "85f6a82295babc8fd3475f0d6f502a931d7d6559eceb2126b8735d1419f11c50",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "e137005d8f963e61e62745c89291d01e4a483d49aa7f6cc82e2b8ec00b0bb57b",
+      "span": [
+       6,
+       69
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "079ac7cf97c5c7eae8ec4161c1083f859f645ba1644defccd53cc254efdf05fc",
+      "span": [
+       6,
+       82
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "7b4cbcf5bc21015a88a461520d539346d3e72223fdd11fe9d57854be41de0a43",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "d6094a10b87c341939ce41c8071f766f9d5f6b140e8b4168a2ef75fc21da369b",
+      "span": [
+       6,
+       69
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "a489093165917255fc3646626240357228716748b9ca47d93356bc804efa3460",
+      "span": [
+       6,
+       82
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c30",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "102a52b592ca5baa1d0b3d745f97a3defb501d5c58b29dd91b2991fc94dc7fda",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "3a8dda2be606adff97144995a242774c87f94ee25bf53f2716501b28495d6389",
+      "span": [
+       6,
+       74
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "4474e34b7bf7b0b69c14f209c64f936fa896c9cc1b890d9da4761509a6909dd3",
+      "span": [
+       6,
+       57
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "939919351c491f0781f2a72b2047f6a451154597bdaeca173d09a22d64978498",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "b0163e714630c0db0907a34909b552a3ed59aac2371a26734bdfcbb8874eaecd",
+      "span": [
+       6,
+       74
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "c52be8e6ad374adf3a4530ba508f18d0e24201d12de0ad4cd593d8926983fba8",
+      "span": [
+       6,
+       57
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c34",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "af97407569b328ce30b2a333521db4fc2b84d3a39c0c700953b72c6f10e3c7f8",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "096e9ae8473380e2b8fe96f275cb44abf5fb241ecdd6d1a9b06bc0d653b8305f",
+      "span": [
+       6,
+       74
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "9d947086407ad23c2c598631704bc17e351665cc6322f9539b9d84361920e12e",
+      "span": [
+       6,
+       49
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "488fb1fedf96975caff32f16f1ea9467ab091f197b88539bdf047ef347b2a00b",
+      "span": [
+       14,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "5f51c0e8a90ff5497e305878c466dbf263810ba8dec5f4f8e743987cf755ee91",
+      "span": [
+       6,
+       74
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "6922c7a0610ff978eb648b99138801d88965a2285b4e6fa9c1e2a77bc8afd3f0",
+      "span": [
+       6,
+       49
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c35",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "6dad88b87668a989debe4334dd3903ec8933b2f66d2916958cad876527796d5e",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "c7ccccfbf5541ccaedaa7c0e73d3dfdd54fbb32d394c8ff7069094d24c6e8dad",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "0d6f8f5c1e35795c94121c10085854f5578f85019eb1690641431163b8fe09aa",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "6d4ca124fd2c68edf00cb144f99da5708304da48bec6b8b320bb42b147c87bc4",
+      "span": [
+       15,
+       77
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "9bc3860095f166eca474fdef5759775ec5993f86bab524df3a4e52586b688ce6",
+      "span": [
+       6,
+       82
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "e598f0918cd6275c24829d08740c67e196a23b861980156e18012b547ca277b8",
+      "span": [
+       6,
+       71
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c38",
+    "now": [
+     {
+      "sentence": 1,
+      "fact_id": "8ba14fdcf073e68a195fe9a9a2a9e7abcc00b4b97dfa32c290abfb1f18f2f0a6",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "f639f33d78a240bd27bb5c9b6ea5ffd9528338908a241fcd4172b494f377bd81",
+      "span": [
+       6,
+       49
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "033bb3ca1bc254717a6fc4574fc4df6278210d35fe3fa8b8f39fc5c2c5320e96",
+      "span": [
+       6,
+       57
+      ]
+     }
+    ],
+    "golden": [
+     {
+      "sentence": 1,
+      "fact_id": "b1438c824ac6bb025e705fe0907e3a70c62aadcff1aeecf59fc5241a85286f0b",
+      "span": [
+       15,
+       80
+      ]
+     },
+     {
+      "sentence": 2,
+      "fact_id": "7a47b5905244313171016cfce111362e6318bd9cc24e0c3e3a400d52fd2cca53",
+      "span": [
+       6,
+       49
+      ]
+     },
+     {
+      "sentence": 3,
+      "fact_id": "10f5ad1806bce9e93fc0cfd6a5cd91d5a1e741dfcb58f7d33859cadb478b6b50",
+      "span": [
+       6,
+       57
+      ]
+     }
+    ]
+   }
+  ],
+  "selection": [
+   {
+    "id": "c00",
+    "now": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "63d8003d7f88a2f63bf25da755543343e3117259f0b4be10a42e40cb0f5b53cf",
+      "ea8b94180aab43be753552a80af0e61c8dd1f73452844364556a231116cffc3d"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "ac8044c6d680bf3d6192774b7cdb0fc065d1b3a121be823e6d27f8fa5e0594b8",
+      "d295aee6cd601606b8e1fadea29be48cceced36487d880e8083aa6baa2df2ebd"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c01",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "64f19e8e492c6a3fc9c460b31ee01acf9d795d81042d09cb4e58ccaea35833a7",
+      "3ebf87070433389d73c5bb94c99ef339bc18e73e4cb33129d2072f2ac2467eeb",
+      "f928f4853e7e9aa07fea28372591ae49ad6e9780b881f5a32217c43d1daae949",
+      "a9ee672a688afbc6596a1104e8c7280cd6fd13ea1959ca382cab703f6b482977"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "6cc5386e44ae6673cd94761c189d874abfb8aba8b77feb515d6c82e5ec9328fe",
+      "f0ca0236ed04df3da05de6f905dd6bd598f223aa4c4dfc936139c7ecdfc1cc7f",
+      "153ecc0f4d6a69d0e74369b609281bb554759d353be450efacbdd8b5dbd03ac1",
+      "f3c5566e4f09309d0cbf3d208d941b15d5bed64fa4414830eb56d999a478249b"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c02",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.340); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "f04f41f0a1ac6df07168394d3ea1495281fdd4b132b1b3a86436bc0a679a33c4",
+      "5ef2287b4afb0bb781955840a5624cf0bf864a4d42cbab9024c2513fd3900d2b",
+      "18bd5d19f26459815a5cee060dcd8336a9082ebdae32815c025f31af929873c8",
+      "0a6108d4527e16b74a27ccac6a9e75c82c2368cc89f77c462a83505088535589"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.340); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "f9cbb0a89d917d880632e06eafaeb90753ac5c9779b8861dd70d673c528095f0",
+      "b2ccc0ed461fe3f6984c10fb90ed67146916ba1c835ab10ae05e60b20b816ddb",
+      "47546c3f9756dc28f92d866665ef2ebf4062fafb861b90d42051934c0df671a9",
+      "69307f6559d71160be562fa2714722deb56fa783a9572bf449d32a6eb613e288"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c03",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "dc62340a9864de42cfeec1b8e1a1ff4e10e4270adf48f13d7ceb0577815a176d",
+      "ce60f772ae57f099b8add0528f3880abc6195fb682163466679e203621ffb24d",
+      "1eecff53eb580130bb27afb21ebcfaf060487ee4950a1e83368aaf112e4f4bfc",
+      "1543cac96ce08db0ca5c5bffdfb954511bd8ed270dd21b85fac0f1669a9461d3"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "f808adfdaa29d2210d55fdc15a84dbba049d0e9519f3774b2b53641bf4feb857",
+      "7f8e758fd8a41095c35edbb02d3c5adffdaa17dd1d21775fe5ed4703eb94b68d",
+      "d1648dfcdb0ccd7b3c89e4f2c621b554ca133bfced3e116529632009594ef9ab",
+      "1dd364df5cc68163f08d322893087db15c41e3b6ecf0973c7d8b6f9c043cfa79"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c04",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "66b1c3b4a7760bd6e04b25a09e13cc4111942b18298a751a534e49ea6b1abb79",
+      "7c2875399ccc69c135ec9aed834048a9391ba2a82c5e262881e917ff9c09bc94",
+      "9e8983317edbca9c903e686a1234154390f34d8c0ad80c67ca5e67212256c058",
+      "883b8135fbb1548751f3c49b69c126072e3b71d25949f387386913d1871619b3",
+      "ffec84f2357c535c7c93c7580ef7bece9b5218ca0514b63196a04e22715a3e4e"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "569c2545e8e35f3498aa2de04f36b3745ee427663f91b67a89399131dfebb49a",
+      "66184ddd157ff089b7259535b34ebc9a3e67436e8eb6c10c51767a863046fa6a",
+      "1d5bc9ed6b92fff69fa195afbbc7dbeef4fb71c6400be995f53fefd0357d36c8",
+      "2b8647c81e3a8df42ace0654f01deae8c9743fbe86b55d98cd58cba8bc6559ab",
+      "0031c357cf9a96e96ada8e7c0cd05e3db49e3af1a9e0eabf04a18fdf32936a19"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c05",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "803ea7323d1106c3a710e6705e909329e240ba7fad431210a63ec0047ba4f8c2",
+      "dcf11895236bfc853d2b93376de4e22da85f56bc9a2abf32cae8547cd744811d",
+      "63c42d15fada8303cb23b0fe6bb3ac0202e84c47bf39ef3079a2f6fd6d29a2b9",
+      "e79e649183550cdc507a15b2685caded4a03a606b3c003eb0fb9e043225bb11e"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "6893c60552cb95240a66adb2733a54bb91a9ec150e57992bf905234204a521a0",
+      "f9ad94789ff46c8b497e535ef6e3f805a4a6ac59d353c98c0f10a8ac521588bd",
+      "fa1a4e1c86b198503e811560e05bf6d198e9ce229f3dfa2041f170c21aac41fe",
+      "a27b55d729a3e113cfb0000e78e62a5123baed3c3edb7f4f595b587522b19791"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c06",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 3,
+     "chosen": [
+      "ec34c77fcd817863f6e95fdd1d03724311c7a7b68a74c4a829ed672d842e27bf",
+      "cfe66d7120b83d89da637cc136b6606f723d4f6cacc78200626c9c96946e61e2",
+      "cd7d0809464fb4fafb6aad835270d73a5a9bba0f6ea3e55437cdb1508deec954",
+      "a75ba239b00385082fe1bc8cb0f392b0b1e7d03661f763b4f3b17c2f8fb5f080",
+      "b249329710a7b4f0f20c81976318384cc1b35581ac297ba9efaf05db3eed94e0",
+      "564b36ff2f67e636202f3cdca2d5565fe4ce7545433b12bf7f8389204294f37f",
+      "929c8e956702d5877603058e1c29e83fb2883f7689e304de8884b307ed2c5200"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 3,
+     "chosen": [
+      "3ab2690eb1e576810fee40b2bf481f43f2f41e73a1112d98d139049ef391fcdc",
+      "f768e2a3840c0039f3c2df81f5e050880c3b31a20d3fbdb60ba610be7d9dde5c",
+      "fd3da13edb69b5e915e6ce7e5a6c3004803a00cba51efdd943bd7bd4133350cf",
+      "37cf691c66281a6a56e6fa4af779d8ffbbd8f1e48a191edf3140a551d1115bcb",
+      "699f4923b766c2e82fc2b9d55ed3782a3b30f689a3dd013212a1716ef4f4a905",
+      "8e19b060271ae930fe9a7b3f5cfd244684a66d5c811e8027b91780470ceb8af9",
+      "739a50b173d3ff23c643af72b07312a7a8c1871288ec566c60f9b31a7d58be91"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c07",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "4ad45a09de5ba6253002762b9875fc081c2c34c65712ebe4d524ba7f6cec7c1d",
+      "02731c3e6d55781cc5ac64a16910321270386f7532bfd78776262170238dfa7e",
+      "1c66111994928064d4fcb40ea6cccccf705d9e957eba3018e6f525433a891d3b",
+      "8f2f0b8065ba379ffe4977d40b7cd7240f7ee1dace1d2e5536f9af975b9c21b5",
+      "799e48b086f7c30954fcb21914605f4145452087570b36cf0c958749be09f0d1",
+      "fec0c75b189ab3d2e1a4df361b5637efcab770cf48221bae1f5121402220299b"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "b39eafca67be9c6478793cef657c489b5edb363fe70b1c5b3191a4bae142d34d",
+      "a947e24e735f7e449ecfdc16908afd987e12ee356f799d501d73e2e4ad2812ac",
+      "c99a2a2a44ed0b024814885ef8e166a205c0d3870da2f8e2dfd503416af88a47",
+      "7680601fd1a444495474797a740e10ff0dbe0a1cc3c9a8a2ff8ca402ff07abfd",
+      "8ad9c49edfd17fbd876f6aeb0b2773ac0c639345f13e9b5bc372398d91d97238",
+      "0449b6243a30f2426454573dbda1e3d99bfe11555dc186f3faded8be84c92c24"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c08",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "f35d2bb5b1c1c848fc923203025655ed706650a7505744800f64a5009806f6df",
+      "e50f9d5c9e48edb91f77bbcafd95d7276fe64f0866b99ee5d434603a0df7159a",
+      "e3a45ad3280b8d60dc9d5e20a652853e9b35bf8373edc288e6925d48d58b803e",
+      "1078235cea65ba8c14d80b931b597aa60f55139ff2aaeffb0103e61dca7f5708",
+      "4b8cabea6922e41138842647b3e45786f968204a5a3ce8a9f820ced552723a51"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "6912457e500a87b2a4226c10975f6b7bee6be926787c5fc5c465ef8a1e9b66ee",
+      "d6c240f518b5261c93f5b743c244c6016e859becd1bfe6f2b0332ab23c24498d",
+      "1755dcc30ee2a1a4b26645b9b2756017ea06e9e2fb641c321f3db59f16f53310",
+      "bca13842c8c530be8720b01b2cb97f1d7d4b79bdc08c8a6fda55e07d51656d74",
+      "61085ac96f51c623e0b5c426ed8ac6595762ac1034f473d21a202f3077dbe570"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c09",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "66250e6ce3f2e706415e05a25a965af835af321118c293537999b6dfc3052635",
+      "6a38146cd4838e5cff1c6256f5d26e77210367406552194481effc00d64bdf50",
+      "ca10cb212837e44b3a78fd4207fe1ebe84d01b88f867187e5c4d766e9a7e2ae5",
+      "bae27ef850d758042c3757c015c99a96885bf19dc476667a4900870371638632"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "b8a9f3596c0c3fb9373a7e49017202ca154cd4e4caaf6e5b11bb8418348902cf",
+      "678433f4e4a9f17bae463e27da2a1cbb629f4e5c5f6f2b6d3aec82e69c715cad",
+      "382a90fb32043e4aa8ce3959e4f9ef228bb8b810018c0d55a8f4c1ee4e6b0c11",
+      "110eac0aaa8f0015db772d5ff6a8d5f1f7c40282701de48f1bf421b664acb90d"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c10",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "e202ee261382cf036d1845793cb32d104ae91f805e69abf74a7c5d1cf54f4bb4",
+      "d23d175e1fd3b43a6bdb01391f6e6634ba5a54ebe6630170bcf71ed1b0b4a1f8",
+      "f6a2f0fc43b632f09d99a38c33618f211f894444dd5736c6c0cbcae7ba85430a"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "bc63c07f4758ca8451d33226743af6d245dfbf6dd4e128a7fe5dea30c465f79a",
+      "1252712c08b446e4a2a94fb71473b50850f72a8ec269ef5fc8c8e5d353a226c7",
+      "cf857178f002737d887ec1759433652ce7f8d9d08374b1ca85eda19048b8c515"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c11",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.376); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "b4cd89aa309046c97307f1aaadebd277ebbdd0726dda5538f0efa84e178df602",
+      "8766f9d34a409159b12587d1fa668c4418e7bce2938bba99934cc0a127ac7caf",
+      "8fdb04eed005db29815901a8a0f06fb582092c09fce42da42386dd0dcadec69b"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.376); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "bb003e6f4c0a310827d539c53c9dd532c4cfbde798043c9070746c0f59ab28b3",
+      "f75077ebf2a0d9496560c0de0181c02036aa6ba966d79c9ced2ea6a31b42fca7",
+      "fdcbb38df17847d8d22da4e670ee6cf2d304aa3122aa592961acd551934fc0dc"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c12",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "487c59fb929e137729b09028067dbf00d4492014305005062b103cbeb0439472",
+      "4ed6a683da5113e290dbce73fc5cc5e32a8e0a5c9f24b976faf3cd0cc594941f",
+      "c0319aece7967b09e30f85d8d1d5d59c89c2c6bce63e9ed715012e682572ae55",
+      "1479f4ea27f1be639a8cf84667659023631537df802f773b55a1fc02a2e3b804"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "09611296a772e87651491f44454e224bca939884e2d289fbf83220253f95a354",
+      "5878f5879462bd5f97f22920358e8395d0ffff448fb73948ff755dc35e3b9a92",
+      "fdea296c71fa5e1235b4ec7e6ccb6a494ccaad6dc3cca2879eb380a5b60b4291",
+      "6fd7c0a9a33a018df76c8cee98c7de957cd66785acf519a35f1b6114e602882e"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c13",
+    "now": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "759cb5ab12f3478e3027fb13e6e6c1b45c1ec5e7cee89040f272c7267eb547a9",
+      "99307063bddf60a64bb404cfc9673d254df61b7615f45d77b69fe15f2cf38893"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "271fbd3dbcccb61b48fb5b09259da934e41d2fc0ae6f157e3b29e201eef10c47",
+      "162409a885e3f5e168ec89edea9483c478cf6cfd56fd1d02bf05ec6bf3ca22d7"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c14",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "9912f2651dba90e3701c75f33078804f666dfac9e0fedab63dc239cfe7093e24",
+      "225b79ffe5f3238995b4300fc842c8801c613957580bfd5d27b6cb9835a29b60",
+      "9a9deb51666ed444a486e45333a454a22fdf470f8949e7d7f97f64f836517348",
+      "686e1afd9441d80a263ce2b0962ac365764a27a7a8ed503be2eb76fcfbfbb790",
+      "2fd32d93f6c40fd4929e7a4d6c2e0ba9b476c5d16739d4e7689fb13530095f20",
+      "584f8563409f7f7b50f16977f33947fd1c615b2e8c99895fe906b8a9b9f5f317"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "2c88368271b240d5bb02104d9ffd329a296f005e6cde2d58dd8f5514915bd657",
+      "4f2a160eb8395cd56e2155422b2424a3bce5065690e85f8c387511d680eefd56",
+      "9b7f05dbc9ebbfa1306b3df1374b2c10d2fb492b33c288d520d9836e8dfc3462",
+      "b3375018f9c913cdcd8e6cbd4d3d2d7aca70c59a0bdf1d525c235dfa39086600",
+      "4e6fff630dd39dd09cc9935048b7154bd49e124c6df46ac42a1985b875a82595",
+      "053f61db79a393f636ea3b04541b2000226829db484123100553dc5d1e504a55"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c15",
+    "now": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "53b120611bbed652a7ffadaa4298b0153271b5028ce31bca67e4f63da036093d",
+      "f476099f820f2ba636dbec76336c8b7fd0f866cefb18a920a81da07fd0ab9267",
+      "6153d17ff2e29610f685253ecc24a0eb52941a033e2b89e105c161780bf11eba",
+      "6ff047797b45ebd1835d7b891b5b48f0c73603881f67c743985dd8d7c21c53a0",
+      "984d78316ee930704859fac379fab84f91127b32bccf37d50cda90526f033cd8"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "7c6e1d78c0320f69e80497009974dc617771bb8d93b186b799adc63dde930c2a",
+      "7a20cacb6e88c0d328427aedc36519e174130f3eb911f62e3f75d5714f8075c6",
+      "7402ee2caf4b007206428fc584dd881bb2df4dbf80a3872a8aa88e5a2af5c47c",
+      "6d3f68f8af7097b270eb6127f3149bfa64659b52cadeffb53f004cdbd7a714b1",
+      "9acc99c831f92601397d24e1196eb973f244226a988271f88c838ae1855cfdf4"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c16",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "592fbbf134c8861cafc85781bf7bdc78e8e88f1766c59eade99d9614ad40474c",
+      "726cb00912a7157ad4bc31604770a2b89c62cc79af30da79d9e459f93e387397",
+      "5a7f94d3e9a06420f6394c58082aac9cdf15def9d9d4500dfcd6f48f6a793d39",
+      "d13623c0228a66540d401d8e7644b6548153932875e4cfd98298ca98357b45aa",
+      "b2927c78457bcfd2c9e7b9ea477d5d5564225e197ee9daba5554f4e98e1449e9"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "53c30f0962d0b1351e051f059a0f4ff3d8d1ad75a9f387653c344576ea105ffe",
+      "f06dda7cc1d96fa32481fe3eb2c528bdcf8b1592dd0771e7126ece9949e669be",
+      "927fc2333e56a180e70a1322b7a08e98ceafc309ee94e6f59a25d0be92b3e76a",
+      "85bd6af269972f19e2b37838c884314028100079558459e4eec3cb4adc301748",
+      "46d4c310fac5a4abd21c6d72b5167b8db1757919e67d92737851350abd2882f6"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c17",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 4,
+     "chosen": [
+      "34c7768f22ec4e1d6244b393a5c0be3e3cb8e752dcaec27dff53549d0a38441a",
+      "4743147573114e29b606ca26bd3b0d26e533c7be705654ee72292087829086ee",
+      "b95de617ce6ecb349bce5ee75fb695cd91fbf9a01f25c1be56547aad5450d0da",
+      "b69acc5af0bfc436c4030aa88082dfa9bef9911057789ee26322c8c649226186",
+      "ee35a441c4e584e35ff638c94221f9190aa92a16eda9a7dc7839d5c56ac38371"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 4,
+     "chosen": [
+      "47e489ec2145675f06bba511e3fcb6a677b94ab529f58881dd565a37c437ae4f",
+      "b2a5d05383207fc02ccb3016158835f6b96e06440b07e0d5f4558ea30d0fc36b",
+      "5fa144a127cd9aaf2ad52cfbcca64956882bfc7ca7eb8978192ecfec39ba7330",
+      "60662476152b6836b8434f3eedf17814c688aa7e07327ed2f960e73dc494661a",
+      "b6aad820c7f474c6967d7c4ebaa858437f643e22a9a1ebd85d76ee01106438a9"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c18",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "3de3883adf6b24ab09a3364463214c16c6c1fb0ed3854778e44287d2021f89ab",
+      "d9755ae58b8d9c4c565468b19428215f1d729b144d52f9b1608eb4c606c0efad",
+      "036e79537b75e71caf793906d973675b9a15dcf94461257c7e29493332441e7e",
+      "64ac558e7f83199627003316cee79cca1bdcbb2481795ed3996cdf7ee0ab4fe5",
+      "95b7e468951a79cd24d1c05ec6d4dfbcb99984925b327ff74d677f9f27e1fbb4",
+      "bdbf378c874985686f7ffdb97a70b4583df8ef768c2075711d54e46a4e4d6b3e"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "de1907d21f32612cbc6c5cc08510a132d2498f78469ec9fc746a3ae56efea540",
+      "961ffd4178e49e39ba02c4e9e74e5d69998bda653ab1771040367ff9fe7a6e98",
+      "5b86e7febdc86a90b4d7f901f6ff186bdca94ba1e863211bd54b7f35ffba4bb6",
+      "9417acc5df15c268912b78923f4bcce0db2b2edfffa4406423d4b084edff483f",
+      "b36afc8471b996b5cc3ea53752303a20be4af5883f421d9717a535a0c043ba56",
+      "1cd353372e486cad0d812593f71e17764a5d62e7337dee2aea72c91e831812e0"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c19",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 3,
+     "chosen": [
+      "536b1bf3d16f86e64a5c2a8530009ac5c813d817f418c61af87dde68efffe57f",
+      "20828a84823581ae6fd633d66458c1c04f782bd5540c5a6a1f482bad44c82f12",
+      "8b62c15d7fafd3937e2083d5c871904ff5b6b9e5997a3493b7b8702156ddc904",
+      "f488bfea8bd99ae81e44142a3228c2185a1914cd31750a0a28768690976cefe1",
+      "3ebedc1db000226f4f200f897ce41c737c41c7252ec5d9709f74b6463d235a1b"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 3,
+     "chosen": [
+      "3a133876ff664cc54e109b7a16f0cf0b3b40a07fc42a6cb05cf92a0ec3138df4",
+      "92f7133f9286448784266e808c1fb3964ea115927c5f484976465ba87ba72db3",
+      "7dff0624abf131f84c08a29b83f887446ffc387451d01fe130695cb9ad12a2c5",
+      "70e78fea832b61ed37bb7ff9bfac45b35b87ee25b229ae20b1ae9407ad2764c2",
+      "a252a5a7ae2cf9c1e854d6f8adab31ec1cac0abb54e0683c9b6fc2995d4afd7a"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c20",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "2cb94e9facd2f4513f4fa716a1f9e836ea1a52a5e558ac5c683f9c815bfb1432",
+      "57b446020bc6503b72b3e10dab96b204bb49b3a0372759c72746c1348e218bb4",
+      "4d4765723703d9004dc40eac5f0e5b1311f169abb8f811a3f4bf43816497ab55",
+      "dd3f7252f8d999557f0eb6290e84bec438480abc800741245fc164cd6ee18f11"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "d984a5843c10f46a513ba624d366e26d16297cb3d3d81d0b45db24239d169f80",
+      "f093d5b361b7f016c9d7822c93bbb487a2012c4f0b5a11e500fa275d2de85d2c",
+      "77a5dc0b4ecb2a99a1fd6c43d762d389deb9524e29a19eca44458976dd53bbad",
+      "1285c793f30c3f2b38c778f59895efdc0ebfbdeefcf0452985ac54a11a2a18d0"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c21",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.305); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "11063211a132fef54e7dca7737a2655686131799f7e8079ac8f31e1897d7bafb",
+      "0b25d11e6e3e11498486a026aacb9aef794c3063c0635d3feda6937ef7ce59f3",
+      "5efbe3142775326b8bf42c26036c23a79a698175620e774416066eadbac98d70",
+      "e68559c87b975c86436026fc24613e4f366d0ee10b75132dd449c847c4b67faa",
+      "77ccaeea02e9198979c9e7410a78843c7e686ed893cf14df2c27e77367a2cf17",
+      "3086172341218e059098cc2b5d5dc1d4db0ee6b2d528bf75eeb09797f0c80f1b",
+      "325423cf001a2e9d3e07aa36798ce661f8ba82b70e18b473624f41f84d1e1578"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.305); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "757a68eaaa72471658bdcd61b3159ef1c0232ee2097978ddebba852618eb7f56",
+      "380d6ca21e6f79c82215015825b490201ff8060cbf04f9041abf7e8137beaead",
+      "aa6feafad7f54866b002b580bc1179f0cc60032762c1758ed6f7d49bc2c9ad82",
+      "a6961d27b77383f166fd318ac29fbcd32779b7008ed39c3642f84fb9ecd07dd2",
+      "9e8f1200189492ad9dd79f28cfa68fd15213060aa764dd1e016ecee6106e0d04",
+      "6773c35af8f226d2b86d6aa986d64cb3e0aa0a0ffc284527718b1f2b612e42b9",
+      "5c75276d1bcde3933f5c09199e990a92a140387983668e1bb02448332f571865"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c22",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "6dfef484a2be4a55234fe5f1b32cfd3480af6b0bf3e137aad68d66e28bdef8cb",
+      "da46af3601e61681ae8527e653752c32ce6970c4bbd0bb68788d7deccab5d593",
+      "2a62f1eb9b4404e21db8cd3b7b0ddbfea3d2f0ce50e488f3f1aaeff35c7841ae",
+      "af1bb36fc891b4c4b6866f7d087f5edbe374b0dca1c04cfa3ce5f348f4521d8d"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "9272e21deb465e8c3f8656d360b4c2e698465b6dce382d434fb9223e45eda522",
+      "3e8519998107fb0a100d51134db71273fcf8888d0d68b17070e3adf4f4fc04da",
+      "9370dc4410688513f5b96bb18e7b41f49dee935636771596706d95c0af62dfd1",
+      "0a685487d1d2ed2ec7cfed2bb7b28f587dc722b6995556aa8cd3ad520f020bae"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c23",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "cb65bb9ce944b54d07d09a8d9741617095863b48b351860bb0fdc364901bd811",
+      "ed81934db7a23b047ebffea3bbb316841672f6033aa46d08b5d6fcf5f0188185",
+      "96fcad2f2d162bc348d2a076aec8a22bbfb80335b1e62894984d6e689496ef05",
+      "61e40735c5f26a65e942ca1302836ca1b91c05d7988f910b4bd316d787506431"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "9b399e714e8e0aff1fc800faaa26118d0f844573aa76314810a687243e43655a",
+      "44b1f72aceb84743f2a8847215b8df4f6c1b82dac4c2d4528579f1fd01eccf66",
+      "399ebbb0839bbb54501b2b516b522b7cf04fee5ea45e3a867ee5cda970a5e88f",
+      "9d6608b30f44e499c0316c8bc9a59e79a977b3a77fea3c345b221ac3c4affea9"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c24",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 4,
+     "chosen": [
+      "ff17f02393a321374b498aa7f28a06ff2a6772ea307b858d4146fcfa43cdd960",
+      "b39deb34e2c8ea103245eb744c725c5a336b071dae7620719f862e10cbe722f8",
+      "df1840ee6ad5fd1a9dbecf98f2dbf545f312070f6a148919b15d3ddb5b1ddf85",
+      "835a82475c11717d05520ec5c89e19eca517c7daee849e5dbebe2c634df1e242",
+      "43341cae0f5d8326e6a0cdc318924db2e7b3feb27489202d91839f6a4a8ae5ed",
+      "e082e8822c4c79a07b51663efb7fe898b248ae4f0999654c2ab41ddab1b06442",
+      "d94c3d7e49134b69ece57bacd5a8608345dd6d84d21a93dd38935033f3ff00aa"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 4,
+     "chosen": [
+      "37a37bef91bb4372aa16bb1b949a9bf11c7ae34c1a9b02a8e66684534db4b62f",
+      "d37dd8151a50dfcb98c1c9d9c63fdf84ca02671c6c94cfe8df01706ae4f571e7",
+      "168a506086bb48d1238d95fe32b1de8e60546b1f484306b3d181e991c899c1fe",
+      "cf2fe9e5b355e0b9cacffe4de5e1bec54bcc496eb7b658fca9bb839ef4f28fc6",
+      "bba2d21bcfefe5a318b82c0f6350359924dc3d9939e1bb743910b2381d8607d1",
+      "ae34dbb42b59abc4afdc29c3298df2cefb53a94e12885653e5001620e5960daa",
+      "95031eba45617009d8af705a1011060cd1524f5069d3648da3c6bd8bd0a879e1"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c25",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "88056c318d66eb673236261c58029e5d4f967a51018f98f917ae475c75335f9c",
+      "ab08d4df9f2f15ef0633fd160957f81922e1fd179ffdf67432d2456a473e9f6f",
+      "1885732e8287870ab1f96d8aeb9861e1ff19af29537ef1b4091359964a651e40",
+      "eb03fc58a8866a11ea16375845091253c66df8dc60392e3e7afec412f6300b78",
+      "3e026be053c3ee71a37444cb47e8ed1ee78a5a15f484e0ffe609d02898f45fbf"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "7340a83ca98b76e58f7f86024ffc8cd6ef211bce3dafc594b2bc73f98707c7bd",
+      "46923c0b2291f2852742e5ebb86974361e024811904a79b09605d47170cc0106",
+      "649596ec5ea34d91cbc8d0edc636cdb22ad8fceaf5ac1e51084a89b0344a8335",
+      "c66e45271912f3761f065209e81cf5d99f56af83d623e659b53f8305ebf5ab98",
+      "4832ac99b8d3488c0281902d5d4e77e991a917fa14a8221aa7f3e670e3f00298"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c26",
+    "now": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "2888ed95ecb2d5c370118bf222a7d1723c830854cbdc8cda0599e390b9564cff",
+      "c7bb673e7f198077e76be16695efae532f8ad4d0bc7a1f04ef1ddaf899b871b6"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "ec4dc2cd23d375d2e4a6e4dcf00f95249ce0eaf9b03394b661769108c447c2bc",
+      "b622fe26fb9b33739815c89b56211f119ae9e878b22361f9b4e000e2eeaf2ad1"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c27",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.308); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "17dd7d2fe60e981fda37afee8b41a544fee99dcd419d615cba04ebb6d3ab5334",
+      "914a95ec1fff67d073b07561e8f3e0a67e9f2ef9ca85657c199e22636cb714ed",
+      "7d35544fe307087798d6fab8107bd241e4107611c3187b897e9e28ee6cad037f",
+      "1766fa6e5af611a456518342dbb9b239d0fcd551ad4bc7feca3e008fc44d89bc",
+      "313e993f2b6ab9a71d69d4365d789fdf8c8bb44d639587302e83fc56b15b9d1c",
+      "af55803e9242c1f5c427a83148afb76055ee56ea88329eb4a4990afdd354c594"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.308); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "5b6c356d880d03f9ffb4c972432a7b3912de06bbdf1eb8f1db7eee4edf9e0401",
+      "bbd4bea98e8153db4f291d026e31b5036e262cf4290bc80a5aa23f7aba6c8136",
+      "b9616f958a7fede9e2768990d0886f0da68bfeb009d6f5632b230516c7fbdc96",
+      "1dff34b88eb4bbe03d99866af47c5ca3f362477a86fc9a8fcc1d57eefae89eb7",
+      "61f8012acfe6d582a11c8348bf7ff4098318b0917de019b978027ea2c122dbe7",
+      "1662ec9778c0f6db95cacc95014a3ffd07d361da53662c2a798337ff74ad0eea"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c28",
+    "now": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "1f79fa3b11aa9d793fca553a8ae2a050e46542cfc60b82318437b35d21d6513d",
+      "794f45a2773aa5b255741595eed4c869d0325fb3a9daf13a2e39e63a7d915bff",
+      "05f87c65490c46ec680610de56f82d21063e2ccf47e1ffbfd4de3b5e2557e38b",
+      "693a79a78c7058fc74c8e71697e59891d5694e6bdf370fb9584afedda90d9c32",
+      "6a023e95ecc7c3439e6d33416b19c4c8119d0ee2b45ab8add3fea6669b4388af",
+      "4c8862f06bce4375cdae80491c9b17cb2bcdd928687bd842204a23a035c7c41c"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "6fb32d3ba286c3f48f85f4ad90d24a96a777bb89ee422b4d1e01da2cfd8d3215",
+      "ebed93f7bbed7a8432d27d712dc0e7504655089073529314574511caacee5e09",
+      "19b728e31674da73ca1241ab6121068804e4e113ff29defc0875d4f2cfc1f619",
+      "a1fd921e8f4d5a0f8e2d62567816c2a26d25fbe127d466d97091ba470ebabaaa",
+      "6dadb63c0b72c9e2128a7b243bb7d48c7ec801b9108d5efc2b8769c9957cea3c",
+      "3df736ca706c17d46691ba06f70301c26a0684c80b0962afb7b7615b24dd03cd"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c29",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "85f6a82295babc8fd3475f0d6f502a931d7d6559eceb2126b8735d1419f11c50",
+      "e137005d8f963e61e62745c89291d01e4a483d49aa7f6cc82e2b8ec00b0bb57b",
+      "079ac7cf97c5c7eae8ec4161c1083f859f645ba1644defccd53cc254efdf05fc",
+      "99e5bca919cf91a90f0960f4abfe39b32f1ddda7fa52dd1d7ee87632755785da"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "7b4cbcf5bc21015a88a461520d539346d3e72223fdd11fe9d57854be41de0a43",
+      "d6094a10b87c341939ce41c8071f766f9d5f6b140e8b4168a2ef75fc21da369b",
+      "a489093165917255fc3646626240357228716748b9ca47d93356bc804efa3460",
+      "c9a4d483b0236db9d69969f68c7ba5c579aa9fa75e42a7c2db8d2ed1d68a9aad"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c30",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "102a52b592ca5baa1d0b3d745f97a3defb501d5c58b29dd91b2991fc94dc7fda",
+      "3a8dda2be606adff97144995a242774c87f94ee25bf53f2716501b28495d6389",
+      "4474e34b7bf7b0b69c14f209c64f936fa896c9cc1b890d9da4761509a6909dd3",
+      "08b4db868e209e969e50d773bd9d5ff3e2a5de9c1c848777446e5b51ca1e3a6e",
+      "f19c3482d6cfd9d6186b82730e5d8dd9ca861b7ed38af2b1c2b6704b743b3983",
+      "4a8174e41a04c2b1de85b2b46d65ac3d0d86df010d90134ede5b5935d322c06a"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "939919351c491f0781f2a72b2047f6a451154597bdaeca173d09a22d64978498",
+      "b0163e714630c0db0907a34909b552a3ed59aac2371a26734bdfcbb8874eaecd",
+      "c52be8e6ad374adf3a4530ba508f18d0e24201d12de0ad4cd593d8926983fba8",
+      "cfe96c127d7e128b8b38c2f15611ea86b4d06e317f65f7fe680f2a4168d50baa",
+      "4f347630d8e023aab69b92f9ceba8c5a9e2756e9eb6c406101409d96b218d9f2",
+      "0b17fa8ba703df738f1b109dbb29bb72004ce251855d0c09a989cc9c89bba101"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c31",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "e19c3febfc07ec0b47f663765d238c6c60371adf140d21af100f7983661687cc",
+      "fde19ada159fd770da7602bdbe42bfebbf9f02539afbe62147b6f02db9b03ec6",
+      "9733a3dfc00c251c8ff8d481edb19da497e52aedf3eb4e4da5e2c8bdb69a85cd",
+      "9f7fcb2d92eee6d5747c0f306b603fb0ec8acbc6a7f9db740ed25b2481ee903e",
+      "5a48d5eb5fe608b1970ab6e10d5a4c2a362f54bb4850089afe867e755abb7535",
+      "2336c25b412fe04cd62c00b6bcdc5a4036899bd94d986aff5919b4d41f8b9241"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "ea753600167e357f49c47cd83d6477547d33d9c56308656baaff3c57b0dac0cb",
+      "7126bf5abb1bacaad658adec2fb872c735ea74e8cdb6a0f6370e2ddba5e31c5a",
+      "f3efd22a75464798f74de0669bb2f82e6d95120c293ae47b98ee6196afb148de",
+      "67025492ea46e4bfa9b7a2df7f0b4b4c7dfc337779a21ff4fdad5e4c74d91804",
+      "11108988295f2af81e88bbbd06ed2f63dc1f1033d649f15e679eb549cb25a26a",
+      "e78c478b7ea352e1a7886a15ce45c98778822d2ffedc69bcda85b69dc5900b1a"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c32",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "ab25dbbb75b88a777aae5cd62b661866f14cfa45c786692d2a0129e0239df6a8",
+      "b555a29e2b868dfde71971f1610af4fae6617b2e1669ca58bac3e45aa13d389d",
+      "d52e6fec865c3b323b77eb230bb88a5158f244065cdc41c4892790ab28c53f9f",
+      "139e82c95dbf96786fe757bcfa0a4d99b712447c7cd005767928c72872d65596",
+      "99466b505ac285d2729d92a1def5953001585be93652664ab7ee32a7b2fcb3e3",
+      "240ab61c971b75246ba84f898f33fdd2ab2b8a290f00da43932a79e7e19d90fa"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "9412b1b148588d882ba9dafe2d9c244122e609c2541a75345ef1a464f8d61284",
+      "8cd64eb247482e8a09b0a2980cd92ae7bdbe290456552eaae017cc04640a2344",
+      "b55663701295090fee0bfa9f91aa9169241f9d2e7fba9564364753386969b81b",
+      "e7f80bada3dda3bc7c9a0c9308fc9f948e946c9badb8661dab876b9887d77034",
+      "483171f64d7f5b55a5d36be881d459d762425b3f89a0910a00297b3169b65c34",
+      "e52d66476759113bdb3ab1cfa1d29498b2578cdef1c00b253e653ef065a2f277"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c33",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "3dc422b0600f1de15be3828bb3fb6861eb201e6f8d53f40846a23eaeecea40b6",
+      "aa291b9b9b24d9da42d429515eb2051a2a787522566b428e1d680bacf1b27e41",
+      "6df6d81f76ae01e9d6e9e135223830137c3930b62d0dd75d9117cd4228b264e9",
+      "aedabc9b38802085ac1bb1704b83406c209a94d2b38245d91dd8a1b521830624"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "ea1b1d0009382876fde2c8f32597061b102db8821138282c9dce03aad13c3fe5",
+      "41f00c75703d6a5d52a67805a6530f932f95a2930f149084d59459d5bebeeabb",
+      "0719548ce52c3b6d63c93f095428280b29ab3011ea31d285a69361e730c0340c",
+      "d60ee8056b439f767277c585dd01ad7573426736ba9fa8f61bf6efaa02e7d8f7"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c34",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "af97407569b328ce30b2a333521db4fc2b84d3a39c0c700953b72c6f10e3c7f8",
+      "096e9ae8473380e2b8fe96f275cb44abf5fb241ecdd6d1a9b06bc0d653b8305f",
+      "9d947086407ad23c2c598631704bc17e351665cc6322f9539b9d84361920e12e",
+      "f11f205af83239a308594a308042cd98e9c6115a777aeb69d2f6bcf231b5b2bb"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "488fb1fedf96975caff32f16f1ea9467ab091f197b88539bdf047ef347b2a00b",
+      "5f51c0e8a90ff5497e305878c466dbf263810ba8dec5f4f8e743987cf755ee91",
+      "6922c7a0610ff978eb648b99138801d88965a2285b4e6fa9c1e2a77bc8afd3f0",
+      "0af4800ebac8e12d7a38be47dec4ba8856c444ad994c4bd612d37cef7a23974d"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c35",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "6dad88b87668a989debe4334dd3903ec8933b2f66d2916958cad876527796d5e",
+      "c7ccccfbf5541ccaedaa7c0e73d3dfdd54fbb32d394c8ff7069094d24c6e8dad",
+      "0d6f8f5c1e35795c94121c10085854f5578f85019eb1690641431163b8fe09aa",
+      "ba0943fc22f8e513c0f5484d5807cd5b78a18ea4ccfd868463ae0df112c84c0d",
+      "5c6f7ebb978fb4265d452ee45f51ada9b0b0a48c13b422c5989550e60092395c"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "6d4ca124fd2c68edf00cb144f99da5708304da48bec6b8b320bb42b147c87bc4",
+      "9bc3860095f166eca474fdef5759775ec5993f86bab524df3a4e52586b688ce6",
+      "e598f0918cd6275c24829d08740c67e196a23b861980156e18012b547ca277b8",
+      "f0ba0e1dd20b89417fbad4bc5dcdbb7d4666c5b7400021968e5cc3374e10db67",
+      "9700ddbbda4507449e74bd5e1d4024372403a7348d0d97d5a1576d911c65342c"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c36",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "ecf939f6104e7017367e240e05184c1902a377837057eb273d7ca6e079ac8761",
+      "f96830f419b8bd666746467a79727db7aa35a1039d8566775ccc6588e13364d0",
+      "94a52fcc928caeff91bbf040de65128d00eefa4f5c086f384dd0efa45cf4a8e8",
+      "fb46e762b14b9cb5592a8c1123a7719b49786319aed8a8b2e113b51a7867c30e",
+      "2c7e2c308f6fafc16321ee140ce28ba3ecbea8b7bbe16e1200b5030ad015bb83",
+      "572f473213686feadff68e4a82575638f077dd8fc9c723165da0084564d70d1a"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "5ed9d00a5934e01c98318a49d5148e7c7527d62427121f66f9cd556e91efb97a",
+      "fb16a794ce8b4b1235e024cad97e352fd4bbd7b4bf766e2a602302ec6a8fae84",
+      "163808daec3c602a01e708f4910bc11505cd2386cb3054aca098ab9944dad3ea",
+      "cbea85fe01d072accc26a9e16e0a10c8c908792df93a8c72aba9a1a58932ae82",
+      "1d07ff2a73aaf516f2c6fd232c2713cfee1b1ccb56de38fb52e24146978725af",
+      "fb3f209bd343f5b1d80c630af06fbb545e6b7cdfb58f74b5c76cd28f3d823298"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c37",
+    "now": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "6bbaa45f5ac03ac2015b8b56cef3c3b505d87313ba8e2de707e37549d2193f1c",
+      "1efaf9f864c100b7886fb491e258e11a7c12949698acffe8a0e8eb231b951027",
+      "73a5eba172ee4ac9232d85940da872ae411120e389bbfe0d23c75e4ae22a271e",
+      "6a132ee3920c54fc98f05e0b39170ff4cc47f24a41b9bf9c6465e4f306012c4f",
+      "e914b5a193f0bec3d2806779aed1f1bb6c5f004490d0abe593c8a05fcf8ec452"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 1,
+     "chosen": [
+      "0ae28e1f3990cfdd489a423599b3e2d204a332bcc7e291bc7be36d250660b217",
+      "adcd006da82c99c8b1669618e0352b29d886a77453dc8563f41c5f970440e3b2",
+      "8ae066953a4befec1e99d6082afb695bea8f9efced53daab7a3be1928755bedc",
+      "911606f85cc69b94a785f2aa5d7f5cf6ad7c3f44eb334d99c03ef663811b547c",
+      "31f28132b0f243158339720550aea0280b111ccb6cb092cc53e3902b0e6926ea"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c38",
+    "now": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "8ba14fdcf073e68a195fe9a9a2a9e7abcc00b4b97dfa32c290abfb1f18f2f0a6",
+      "f639f33d78a240bd27bb5c9b6ea5ffd9528338908a241fcd4172b494f377bd81",
+      "033bb3ca1bc254717a6fc4574fc4df6278210d35fe3fa8b8f39fc5c2c5320e96"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": true,
+     "refusal": null,
+     "strong": 2,
+     "chosen": [
+      "b1438c824ac6bb025e705fe0907e3a70c62aadcff1aeecf59fc5241a85286f0b",
+      "7a47b5905244313171016cfce111362e6318bd9cc24e0c3e3a400d52fd2cca53",
+      "10f5ad1806bce9e93fc0cfd6a5cd91d5a1e741dfcb58f7d33859cadb478b6b50"
+     ],
+     "specificity_measurable": true
+    }
+   },
+   {
+    "id": "c39",
+    "now": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "0f909a951092fb1a49ed7d1d69427b8d0b37b427a5aaa5370d910201e5612044",
+      "c060c585f2a2cbe16ff759f11cfebece7bed69552488e5579b09f18a34105f75"
+     ],
+     "specificity_measurable": true
+    },
+    "golden": {
+     "sendable": false,
+     "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+     "strong": 0,
+     "chosen": [
+      "82c1a3fd18b6b9803b381e5b719c3470d9f1cc6a664a7ed480dcdd83f3b93c3f",
+      "f52cb9a9c308111605a35043558627d611356b2feb54965d7eaccd747d0a7455"
+     ],
+     "specificity_measurable": true
+    }
+   }
+  ],
+  "prose": [],
+  "missing_from_run": []
+ }
+}

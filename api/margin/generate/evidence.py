@@ -1,0 +1,577 @@
+"""① Evidence selection, and ② the Don't-Send gate (docs/06).
+
+> Retrieval quality decides writing quality. The generator cannot be more
+> specific than the facts it is handed.
+
+Four terms per candidate fact, each the one docs/06 names:
+
+| Term | What it is here |
+|---|---|
+| **relevance** | the `Reason` §7.7 produced for this fact, if it produced one |
+| **specificity** | `log(N / n)` over the corpus, by `(predicate, object)` |
+| **recency** | `exp(-age_days / τ)`, τ by predicate |
+| **non-obviousness** | a penalty by `source.kind` and by where in the page it came from |
+
+And then the gate that matters more than the ranking:
+
+> If fewer than two facts clear `strong` (relevance > 0.5 **and** specificity >
+> median), the output is **not an email**. It is a refusal, with the empty
+> evidence set shown.
+
+## Why specificity is a database query and not a model call
+
+docs/06's example is the whole argument: *"building AI for India"* is true of
+4,000 companies, *"migrated billing off Stripe to Razorpay in March"* is true
+of one. The first has IDF near zero and is never selected; the second has high
+IDF and is. That is a count over the fact ledger, and a count is exact — no
+model is asked whether a sentence is specific, because a model asked that
+question answers from register rather than from rarity, and register is what
+§8.10 just finished removing from the gate stack for inverting.
+
+**The denominator is the live corpus and it is cached per call, not per
+fact.** One `GROUP BY` over the candidate predicates, not one query per fact:
+a draft offers up to forty candidate facts and forty round trips to compute a
+logarithm is the shape of thing that makes a stage look expensive when it is
+not.
+
+## Why provenance is a penalty and not a filter
+
+docs/06 down-weights facts from `/`, `<meta name=description>` and
+`og:description`, and up-weights changelogs, commit history, job descriptions
+and old posts. A *filter* would be wrong: for a company whose only public
+surface is a landing page, a homepage fact is the only fact there is, and
+refusing it means refusing the company — which the Don't-Send gate should
+decide, on the evidence, rather than selection deciding it silently by having
+nothing left.
+
+The penalty is computed from `source.kind` and from the fact's own
+`evidence_span`, because that is what the ledger stores. A `crawl` source
+whose evidence span is the meta description is a homepage fact; one whose span
+is a changelog entry is not; and §7.3 made `evidence_span` `NOT NULL` for
+exactly this kind of use.
+
+## Diversification
+
+"At most two facts per predicate, so a draft cannot be three sentences about
+funding." Applied after scoring and before the cap, so the two that survive
+are the best two rather than the first two.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+import re
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
+from statistics import median
+from typing import Any, Final
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from margin import rank
+
+#: §7.8's contract: at most eight facts go to the model.
+MAX_FACTS: Final = 8
+
+#: docs/06's diversification rule, verbatim.
+MAX_PER_PREDICATE: Final = 2
+
+#: docs/06 ②: "fewer than two facts clear `strong`" is a refusal.
+MIN_STRONG_FACTS: Final = 2
+
+#: `strong` = relevance > 0.5 **and** specificity at or above the candidate
+#: median (docs/06 ②).
+STRONG_RELEVANCE: Final = 0.5
+
+#: Relevance for a fact §7.7 could write a reason about, and for one it could
+#: not. These two numbers encode PLAN.md's second commitment as arithmetic:
+#: *a fact that can produce a sentence a human would say out loud is relevant;
+#: one that cannot is not.* So every fact with a reason clears
+#: `STRONG_RELEVANCE` and every fact without it falls below, and the reason's
+#: own weight only orders them within the band.
+#:
+#: The first version of this was `0.4 + 0.6 · w`, which was wrong in a way
+#: worth recording: a reason's weight is a *share of an axis*, so it shrinks as
+#: the axis finds more evidence. A company naming ten technologies gives each
+#: fit reason w = 0.1, which mapped to 0.46 — below the bar. The effect was
+#: that the better the match, the less relevant each part of it scored, which
+#: inverts the term's purpose.
+RELEVANCE_WITH_REASON: Final = 0.55
+RELEVANCE_WITHOUT_REASON: Final = 0.25
+RELEVANCE_REASON_RANGE: Final = 0.45
+
+#: Recency half-life by predicate, in days. docs/06 gives the shape ("30 d for
+#: funding, 365 d for domain facts") and these are the rest of the vocabulary
+#: filled in on the same principle: how long is this still true *and still
+#: worth mentioning*? A funding round is news for a month; a technology choice
+#: is true for years; an incorporation date never decays and never ages into
+#: irrelevance, because it was never news.
+TAU_DAYS: Final[dict[str, float]] = {
+    "raised_round": 30.0,
+    "in_the_news": 21.0,
+    "has_open_role": 45.0,
+    "is_hiring": 45.0,
+    "employs": 180.0,
+    "commits_to": 120.0,
+    "uses_technology": 365.0,
+    "describes_itself_as": 365.0,
+    "focus_sector": 365.0,
+    "operates_in": 365.0,
+    "team_size": 180.0,
+    "has_website": 730.0,
+    "has_github_org": 365.0,
+    "yc_batch": 365.0,
+    "public_email": 365.0,
+    "declares_role": 180.0,
+    "github_login": 365.0,
+}
+
+#: The τ for a predicate with no row. Long rather than short: an unmapped
+#: predicate is more likely to be a slowly-changing registry attribute than
+#: breaking news, and the failure mode of guessing short is that a true,
+#: citable fact is scored as stale.
+TAU_DEFAULT: Final = 365.0
+
+#: Predicates that are *registry attributes*: true, dateless, and never a
+#: reason to write. They are not excluded — a letter may need to know the
+#: company is a private limited — but their recency is pinned at a floor so
+#: that an incorporation date from 2019 does not outscore a funding round from
+#: last week purely by having a long τ.
+DATELESS: Final[frozenset[str]] = frozenset(
+    {
+        "registered_as",
+        "incorporated_on",
+        "registered_in_state",
+        "registered_office",
+        "registered_email_domain",
+        "registered_email",
+        "authorised_capital",
+        "paidup_capital",
+        "last_filed_annual_return",
+        "principal_activity",
+        "has_status",
+        "dpiit_recognised",
+    }
+)
+DATELESS_RECENCY: Final = 0.15
+
+#: docs/06's provenance weighting, by `source.kind`. A multiplier on the final
+#: score, not on one term, because provenance is a statement about the whole
+#: fact rather than about its rarity or its age.
+#:
+#: `crawl` is 1.0 and is then adjusted by what the evidence span looks like —
+#: see `_provenance`. An aggregator's JSON is below a registry's because the
+#: aggregator is repeating what somebody told it, and `rss` is below both
+#: because a press item is the company being written about rather than the
+#: company speaking.
+PROVENANCE: Final[dict[str, float]] = {
+    "crawl": 1.00,
+    "registry_api": 0.95,
+    "operator_file": 0.95,
+    "bulk_csv": 0.90,
+    "bulk_zip": 0.90,
+    "rest_api": 0.85,
+    "json_api": 0.80,
+    "rss": 0.75,
+}
+PROVENANCE_DEFAULT: Final = 0.70
+
+#: The homepage penalty. An evidence span that reads like a tagline is one a
+#: bot could have read, and docs/06's whole premise is "a bot reads the
+#: homepage, a human reads the changelog".
+HOMEPAGE_PENALTY: Final = 0.45
+
+#: The changelog bonus. Capped at 1.0 by `min` downstream, so this raises a
+#: mid-tier source and cannot lift one above a crawl of the company's own site.
+DEEP_PROVENANCE_BONUS: Final = 1.25
+
+_HOMEPAGE_HINTS = re.compile(
+    r"\b(?:meta\s*description|og:description|homepage|hero|tagline|landing page|"
+    r"title tag|describes itself as|is tagged)\b",
+    re.IGNORECASE,
+)
+_DEEP_HINTS = re.compile(
+    r"\b(?:changelog|release notes|commit|pull request|job description|"
+    r"careers page|engineering blog|post-?mortem|migration|wayback)\b",
+    re.IGNORECASE,
+)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Candidate:
+    """One fact, scored on docs/06's four terms.
+
+    `score` is the product of the four, not their sum. A sum lets a fact with
+    zero relevance ride in on rarity alone, which is how a draft ends up
+    quoting a company's authorised share capital: genuinely rare, genuinely
+    useless. A product means every term has a veto, which is the behaviour the
+    four terms were chosen for.
+    """
+
+    fact_id: str
+    predicate: str
+    object_text: str
+    source_url: str | None
+    source_kind: str | None
+    evidence_span: str
+    valid_from: date | None
+    relevance: float
+    specificity: float
+    recency: float
+    provenance: float
+    reason: str | None
+    strong: bool = False
+    selected: bool = False
+    dropped_for: str | None = None
+
+    @property
+    def score(self) -> float:
+        return self.relevance * self.specificity * self.recency * self.provenance
+
+    @property
+    def age_days(self) -> int | None:
+        if self.valid_from is None:
+            return None
+        return (datetime.now(UTC).date() - self.valid_from).days
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "fact_id": self.fact_id,
+            "predicate": self.predicate,
+            "text": self.object_text,
+            "source": self.source_url,
+            "source_kind": self.source_kind,
+            "observed": self.valid_from.isoformat() if self.valid_from else None,
+            "age_days": self.age_days,
+            "relevance": round(self.relevance, 4),
+            "specificity": round(self.specificity, 4),
+            "recency": round(self.recency, 4),
+            "provenance": round(self.provenance, 4),
+            "score": round(self.score, 5),
+            "strong": self.strong,
+            "selected": self.selected,
+            "dropped_for": self.dropped_for,
+            "reason": self.reason,
+        }
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Selection:
+    """What was chosen, what was not, and whether this is a letter at all.
+
+    `sendable` is ② of docs/06's pipeline. When it is false the caller writes
+    a `draft` row with no sentences and a `G0` gate result, because §7.9 says
+    a rejection is stored with the gate that failed and its inputs — and a
+    refusal nobody can see is indistinguishable from a company that was never
+    considered.
+    """
+
+    chosen: tuple[Candidate, ...]
+    considered: tuple[Candidate, ...]
+    sendable: bool
+    refusal: str | None
+    specificity_median: float
+    strong_count: int
+    corpus_size: int = 0
+
+    @property
+    def specificity_measurable(self) -> bool:
+        """Whether the corpus is large enough for rarity to mean anything.
+
+        False does not invalidate the selection — see `_idf` — but it does
+        change what `strong` was decided on, and a stored draft should say so
+        rather than leaving a reader to infer it from a corpus count they do
+        not have.
+        """
+        return self.corpus_size >= IDF_MIN_CORPUS
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "chosen": [c.as_dict() for c in self.chosen],
+            "considered": [c.as_dict() for c in self.considered if not c.selected],
+            "sendable": self.sendable,
+            "refusal": self.refusal,
+            "specificity_median": round(self.specificity_median, 4),
+            "strong_count": self.strong_count,
+            "corpus_size": self.corpus_size,
+            "specificity_measurable": self.specificity_measurable,
+            "thresholds": {
+                "min_strong_facts": MIN_STRONG_FACTS,
+                "strong_relevance": STRONG_RELEVANCE,
+                "max_facts": MAX_FACTS,
+                "max_per_predicate": MAX_PER_PREDICATE,
+                "idf_min_corpus": IDF_MIN_CORPUS,
+            },
+        }
+
+
+# ════════════════════════════════════════════════════════════════════════
+# specificity — the corpus count behind the logarithm
+# ════════════════════════════════════════════════════════════════════════
+
+_LIVE_COMPANIES = text("SELECT count(*) FROM company")
+
+#: How many *companies* a `(predicate, object)` pair is live for.
+#:
+#: Companies and not facts: docs/06's definition is
+#: `log(N_companies / N_companies_with_this_predicate_object)`, and two
+#: sources asserting the same thing about one company is corroboration, not
+#: commonness. Counting facts would make a well-covered company look generic.
+#:
+#: The object is compared on `object_json` as a whole rather than on a
+#: canonical text, because `facts.fact_id` already hashes the canonical form
+#: and jsonb equality is the same comparison without a second definition of
+#: it.
+_PREDICATE_OBJECT_COUNTS = text(
+    """
+    SELECT f.predicate,
+           f.object_json,
+           count(DISTINCT c.company_id) AS n
+      FROM fact f
+      JOIN company c ON c.entity_id = f.subject_id
+     WHERE f.predicate = ANY(:predicates)
+       AND f.valid_to IS NULL
+       AND f.retracted_at IS NULL
+     GROUP BY f.predicate, f.object_json
+    """
+)
+
+
+def _canonical(obj: Any) -> str:
+    from margin.facts import canonical_object
+
+    return canonical_object(obj)
+
+
+def specificity_index(
+    session: Session, facts: Sequence[dict[str, Any]]
+) -> tuple[dict[tuple[str, str], int], int]:
+    """`(predicate, canonical_object) -> company count`, plus the corpus size.
+
+    One query for every candidate predicate. See the module docstring on why
+    this is not per fact.
+    """
+    predicates = sorted({f["predicate"] for f in facts})
+    total = int(session.execute(_LIVE_COMPANIES).scalar_one() or 0)
+    if not predicates:
+        return {}, total
+    rows = session.execute(_PREDICATE_OBJECT_COUNTS, {"predicates": predicates}).all()
+    index: dict[tuple[str, str], int] = {}
+    for row in rows:
+        index[(row.predicate, _canonical(row.object_json))] = int(row.n)
+    return index, total
+
+
+#: Below this many companies, rarity is not a measurable property of the
+#: corpus and `specificity` carries no information. It is not an error — a new
+#: deployment genuinely has no basis for calling a fact rare — but it changes
+#: what the Don't-Send gate is deciding on, so `Selection` reports it rather
+#: than letting the term quietly contribute nothing.
+#:
+#: 25 is a round number and is labelled as one. What it is chosen against is
+#: the smallest corpus on which `log(N/n)` separates anything usefully: at
+#: N = 25 a unique fact scores 1.0 and one shared with nine others scores 0.29,
+#: which is a real spread; at N = 3 the whole range is three values.
+IDF_MIN_CORPUS: Final = 25
+
+
+def _idf(count: int, total: int) -> float:
+    """`log(N / n)`, normalised into 0–1 by the corpus's own maximum.
+
+    The maximum possible IDF on a corpus of `N` is `log(N)` — a fact true of
+    exactly one company — so dividing by it makes the term comparable across
+    corpus sizes. Without that, the same fact scores 0.6 on a 10,000-company
+    corpus and 0.8 on a 150,000-company one, and `STRONG_RELEVANCE`-style
+    absolute thresholds would silently drift as M1 ingests.
+
+    On a corpus of one, `log(N)` is zero and the expression is undefined.
+    Every fact scores 1.0 there rather than 0.0, and the difference matters:
+    0.0 would make the specificity term *veto* every fact on a fresh
+    deployment (the score is a product), so the Don't-Send gate would refuse
+    every company until the corpus was large enough — a cold-start failure
+    that looks exactly like a broken gate. 1.0 makes the term inert instead,
+    the other three terms decide, and `Selection.specificity_measurable` says
+    that is what happened.
+    """
+    if total < IDF_MIN_CORPUS:
+        return 1.0
+    n = max(1, min(count or 1, total))
+    return min(1.0, math.log(total / n) / math.log(total))
+
+
+def _recency(predicate: str, valid_from: Any, today: date) -> float:
+    if predicate in DATELESS:
+        return DATELESS_RECENCY
+    if isinstance(valid_from, datetime):
+        valid_from = valid_from.date()
+    if not isinstance(valid_from, date):
+        return DATELESS_RECENCY
+    tau = TAU_DAYS.get(predicate, TAU_DEFAULT)
+    age = max(0.0, float((today - valid_from).days))
+    return math.exp(-age / tau)
+
+
+def _provenance(source_kind: str | None, evidence_span: str) -> float:
+    base = PROVENANCE.get(source_kind or "", PROVENANCE_DEFAULT)
+    span = evidence_span or ""
+    if _HOMEPAGE_HINTS.search(span):
+        return base * HOMEPAGE_PENALTY
+    if _DEEP_HINTS.search(span):
+        return min(1.0, base * DEEP_PROVENANCE_BONUS)
+    return base
+
+
+def select(
+    session: Session,
+    *,
+    facts: Sequence[dict[str, Any]],
+    reasons: Sequence[rank.Reason] = (),
+    never_mention: Sequence[str] = (),
+    today: date | None = None,
+) -> Selection:
+    """Score every candidate fact, diversify, cap, and decide ② (docs/06).
+
+    `reasons` are §7.7's, and they are where `relevance` comes from: a fact
+    the ranker could write a sentence about is relevant to *this* sender, and
+    a fact it could not is not. That is the load-bearing join between ranking
+    and messaging that PLAN.md's second commitment asserts, made mechanical.
+
+    `never_mention` is `profile.constraints.never_mention`, applied **here**
+    as well as in G1. docs/06 says it is "a hard blocklist checked in gate 1,
+    not a prompt suggestion"; checking it at selection too means the forbidden
+    fact is never in the prompt at all, which is a stronger guarantee than
+    catching its output. G1 keeps its check, because a model can name an
+    employer it was never handed.
+    """
+    today = today or datetime.now(UTC).date()
+    index, total = specificity_index(session, facts)
+
+    # `relevance` by fact: the best reason weight the ranker produced, floored
+    # so that a fact with no reason is not multiplied to zero. A fact nobody
+    # could write a sentence about is weak, not forbidden — the founder's own
+    # open role is relevant whether or not the sender's résumé matches it.
+    by_fact: dict[str, rank.Reason] = {}
+    for reason in reasons:
+        prior = by_fact.get(reason.fact_id)
+        if prior is None or reason.weight > prior.weight:
+            by_fact[reason.fact_id] = reason
+
+    banned = [b.strip().casefold() for b in never_mention if b and b.strip()]
+
+    scored: list[Candidate] = []
+    for fact in facts:
+        object_text = (fact.get("evidence_span") or "").strip() or rank._object_text(
+            fact["predicate"], fact.get("object_json")
+        )
+        haystack = f"{object_text} {rank._object_text(fact['predicate'], fact.get('object_json'))}".casefold()
+        hit = next((b for b in banned if b in haystack), None)
+        reason = by_fact.get(fact["fact_id"])
+        candidate = Candidate(
+            fact_id=fact["fact_id"],
+            predicate=fact["predicate"],
+            object_text=object_text[:400],
+            source_url=fact.get("source_url"),
+            source_kind=fact.get("source_kind"),
+            evidence_span=fact.get("evidence_span") or "",
+            valid_from=(
+                fact["valid_from"].date()
+                if isinstance(fact.get("valid_from"), datetime)
+                else fact.get("valid_from")
+            ),
+            relevance=(
+                round(
+                    RELEVANCE_WITH_REASON
+                    + RELEVANCE_REASON_RANGE * min(1.0, reason.weight),
+                    4,
+                )
+                if reason
+                else RELEVANCE_WITHOUT_REASON
+            ),
+            specificity=_idf(index.get((fact["predicate"], _canonical(fact.get("object_json"))), 1), total),
+            recency=_recency(fact["predicate"], fact.get("valid_from"), today),
+            provenance=_provenance(fact.get("source_kind"), fact.get("evidence_span") or ""),
+            reason=reason.text if reason else None,
+            dropped_for=f"never_mention:{hit}" if hit else None,
+        )
+        scored.append(candidate)
+
+    usable = [c for c in scored if c.dropped_for is None]
+    specificities = [c.specificity for c in usable]
+    cut = median(specificities) if specificities else 0.0
+
+    # `strong` is docs/06's definition with one correction: relevance > 0.5
+    # and specificity **at or above** the median rather than above it. The
+    # median is of the *candidate* set, so it is a within-company comparison —
+    # "this is one of the more specific things known about them" — which is the
+    # question that matters when deciding whether there is anything to say.
+    #
+    # **Why `>=` and not docs/06's `>`.** A strict comparison breaks on the
+    # case this product is built for. When most of what is known about a
+    # company is unique to it — a changelog entry, two job titles, nobody
+    # else's — every candidate's IDF saturates at the corpus maximum, the
+    # median *is* the maximum, and `specificity > median` is true of nothing.
+    # The Don't-Send gate would then refuse the companies with the most
+    # specific evidence in the corpus, which is the exact inverse of its
+    # purpose. This is the same class of defect §7.9 records twice — G3's
+    # coefficient of variation over a single sentence, G4's "per 100 words,
+    # below 0.12" — a threshold written for a distribution that the real data
+    # does not always have.
+    marked: list[Candidate] = []
+    for c in scored:
+        marked.append(
+            dataclasses.replace(
+                c,
+                strong=(
+                    c.dropped_for is None
+                    and c.relevance > STRONG_RELEVANCE
+                    and c.specificity >= cut
+                ),
+            )
+        )
+
+    ranked = sorted(
+        (c for c in marked if c.dropped_for is None),
+        key=lambda c: (-c.score, c.predicate, c.fact_id),
+    )
+    per_predicate: dict[str, int] = {}
+    chosen: list[Candidate] = []
+    rejected: list[Candidate] = []
+    for c in ranked:
+        if len(chosen) >= MAX_FACTS:
+            rejected.append(dataclasses.replace(c, dropped_for="max_facts"))
+            continue
+        used = per_predicate.get(c.predicate, 0)
+        if used >= MAX_PER_PREDICATE:
+            rejected.append(dataclasses.replace(c, dropped_for="max_per_predicate"))
+            continue
+        per_predicate[c.predicate] = used + 1
+        chosen.append(dataclasses.replace(c, selected=True))
+
+    banned_out = [c for c in marked if c.dropped_for is not None]
+    strong = sum(1 for c in chosen if c.strong)
+
+    refusal: str | None = None
+    if strong < MIN_STRONG_FACTS:
+        refusal = (
+            f"{strong} fact(s) clear the strong bar (relevance > {STRONG_RELEVANCE} "
+            f"and specificity >= {cut:.3f}); {MIN_STRONG_FACTS} are needed. "
+            "Nothing here is worth a letter yet."
+        )
+
+    considered = tuple(
+        sorted(
+            [*chosen, *rejected, *banned_out],
+            key=lambda c: (not c.selected, -c.score, c.fact_id),
+        )
+    )
+    return Selection(
+        chosen=tuple(chosen),
+        considered=considered,
+        sendable=refusal is None,
+        refusal=refusal,
+        specificity_median=cut,
+        strong_count=strong,
+        corpus_size=total,
+    )

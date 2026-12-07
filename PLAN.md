@@ -83,7 +83,8 @@ BLUEPRINT.md's section numbers are the specification each one answers to.
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution and its review queue, hybrid retrieval, the account layer and its RLS boundary, 803 tests | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution and its review queue, hybrid retrieval, the account layer and its RLS boundary, résumé extraction and the three ranking axes, evidence selection and the gate stack, 900 tests | §7, §11.13, Appendix B |
+| [eval/](eval/) | E0 known-item retrieval, E0b rerank, E2 gate calibration, E2b perplexity, E3 the 40-draft golden set, E5 résumé extraction | §8 |
 | [ops/](ops/) | backup, manifest, restore drill, pruner, the soak harness | §9.9, §10.2 |
 | [web/scripts/](web/scripts/) | the CI design gate, the contrast measurement, the Appendix A parity check | §6.6 |
 | [.github/workflows/](.github/workflows/) | `tick.yml`, `backup.yml`, `ci.yml` | §7.2, §9.9, §6.6 |
@@ -93,9 +94,17 @@ not cover: **[M0 — Foundations](docs/milestones/m0-exit-report.md)**,
 **[M1 — Data](docs/milestones/m1-exit-report.md)**,
 **[M2 — Founder emails](docs/milestones/m2-exit-report.md)**,
 **[M3 — Retrieval](docs/milestones/m3-exit-report.md)**,
-**[M4 — Account layer](docs/milestones/m4-exit-report.md)**. Two of the five
-report a criterion they could not meet: M3's recall gate is unrun because E1
-does not exist, and M4's "revoke verified at Google" is verified against a stub.
+**[M4 — Account layer](docs/milestones/m4-exit-report.md)**,
+**[M5 — Profile intake](docs/milestones/m5-exit-report.md)**,
+**[M6 — Generation](docs/milestones/m6-exit-report.md)**. Four of the seven
+report a criterion they could not meet or could only meet weakly: M3's recall
+gate is unrun because E1 does not exist, M4's "revoke verified at Google" is
+verified against a stub, M5's field-level F1 is measured on a labelled set the
+extractor's own author wrote — which now scores 1.000 and has therefore stopped
+discriminating — and M6's "G1–G8 calibrated against E2 to stack FP ≤ 0.20" is
+unrun for the same reason as M3's: the corpus it names is 80 real cold emails
+and none are here. M6's golden-draft criterion passes, with two of §7.9's eight
+gates not running, G8 among them.
 
 ## Design thesis
 

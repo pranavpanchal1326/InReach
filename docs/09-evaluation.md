@@ -10,6 +10,14 @@ be measured does not get merged.
 
 ## The eval sets
 
+> **This table's numbering is superseded by BLUEPRINT §8.2**, which numbers a
+> different and smaller set of sets: there E1 is the graded-relevance retrieval
+> set, E3 is the golden drafts and E5 is résumé extraction. §8.2's scheme is the
+> operative one because every eval actually built follows it. Read the rows
+> below for *what each set is for* — that reasoning stands — and §8.2 for what
+> to call it. §8.2 carries the full note, including why §10.2's M5 criterion
+> still says "E1" in this table's sense.
+
 | # | Set | Size | Metric | Target | Labelled by |
 | --- | --- | --- | --- | --- | --- |
 | E1 | resume → facts | 25 resumes | field-level F1 | ≥ 0.90 on education/employer/skills | hand |

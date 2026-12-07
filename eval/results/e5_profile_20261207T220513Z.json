@@ -1,0 +1,810 @@
+{
+ "eval": "E5",
+ "what": "résumé field extraction, precision and recall per field kind",
+ "criterion": "BLUEPRINT §10.2: field-level F1 >= 0.9",
+ "bias": "the labelled set was written by the extractor's author; the direction of the bias is upward and it is not corrected for. See the module docstring and docs/milestones/m5-exit-report.md.",
+ "documents": 8,
+ "generated_at": "2026-12-07T22:05:15+00:00",
+ "micro_f1": 1.0,
+ "macro_f1": 1.0,
+ "micro": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "correct": 92,
+  "predicted": 92,
+  "labelled": 92
+ },
+ "lenient_micro": {
+  "precision": 1.0,
+  "recall": 0.9891,
+  "f1": 0.9945,
+  "correct": 91,
+  "predicted": 91,
+  "labelled": 92
+ },
+ "per_kind": {
+  "name": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 8,
+   "predicted": 8,
+   "labelled": 8
+  },
+  "email": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 8,
+   "predicted": 8,
+   "labelled": 8
+  },
+  "phone": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 3,
+   "predicted": 3,
+   "labelled": 3
+  },
+  "employer": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 11,
+   "predicted": 11,
+   "labelled": 11
+  },
+  "role": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 12,
+   "predicted": 12,
+   "labelled": 12
+  },
+  "institution": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 9,
+   "predicted": 9,
+   "labelled": 9
+  },
+  "skill": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 39,
+   "predicted": 39,
+   "labelled": 39
+  },
+  "artefact": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "correct": 2,
+   "predicted": 2,
+   "labelled": 2
+  }
+ },
+ "span_invariant_holds": true,
+ "saturated": true,
+ "saturation_note": "Every document in the set now scores perfectly. This set has stopped measuring: it can no longer distinguish an extractor that got better from one that got narrower. Extend it with layouts nobody here has looked at before citing the number as evidence of anything but regression safety.",
+ "per_document": [
+  {
+   "id": "r01-clean",
+   "difficulty": "none - the easy case, so a failure here is a real regression",
+   "characters": 472,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "employer": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "role": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 6,
+     "predicted": 6,
+     "correct": 6,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 6,
+     "predicted_if_unsure_excused": 6
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 1,
+    "employment_period": 2,
+    "degree": 1
+   }
+  },
+  {
+   "id": "r02-no-skills-section",
+   "difficulty": "no skills heading at all - every skill must be mined from bullets",
+   "characters": 340,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    },
+    "employer": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "role": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 6,
+     "predicted": 6,
+     "correct": 6,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 6,
+     "predicted_if_unsure_excused": 6
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 0,
+    "employment_period": 2,
+    "degree": 1
+   }
+  },
+  {
+   "id": "r03-lowercase-headings",
+   "difficulty": "lowercase section headings, and a role line with no employer",
+   "characters": 432,
+   "layout_warning": null,
+   "unsure": 1,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    },
+    "employer": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "role": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 4,
+     "predicted": 4,
+     "correct": 4,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 4,
+     "predicted_if_unsure_excused": 4
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 0,
+    "employment_period": 1,
+    "degree": 1
+   }
+  },
+  {
+   "id": "r04-alias-heavy",
+   "difficulty": "every skill written in a non-canonical form the alias table must fold",
+   "characters": 351,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "employer": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "role": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 8,
+     "predicted": 8,
+     "correct": 8,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 8,
+     "predicted_if_unsure_excused": 8
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 0,
+    "employment_period": 1,
+    "degree": 1
+   }
+  },
+  {
+   "id": "r05-projects-and-links",
+   "difficulty": "a projects section whose entries carry URLs beside prose",
+   "characters": 490,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    },
+    "employer": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "role": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 4,
+     "predicted": 4,
+     "correct": 4,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 4,
+     "predicted_if_unsure_excused": 4
+    },
+    "artefact": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    }
+   },
+   "reported_only": {
+    "link": 2,
+    "employment_period": 1,
+    "degree": 1
+   }
+  },
+  {
+   "id": "r06-single-job-career-changer",
+   "difficulty": "one short job and a long education block - the sparse case",
+   "characters": 319,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    },
+    "employer": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "role": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "institution": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "skill": {
+     "labelled": 3,
+     "predicted": 3,
+     "correct": 3,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 3,
+     "predicted_if_unsure_excused": 3
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 0,
+    "employment_period": 1,
+    "degree": 2
+   }
+  },
+  {
+   "id": "r07-dates-on-their-own-line",
+   "difficulty": "the date range sits on the line below the role, which the extractor anchors on and must abstain over",
+   "characters": 389,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "employer": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "role": {
+     "labelled": 2,
+     "predicted": 2,
+     "correct": 2,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 2,
+     "predicted_if_unsure_excused": 2
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 4,
+     "predicted": 4,
+     "correct": 4,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 4,
+     "predicted_if_unsure_excused": 4
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 0,
+    "employment_period": 2,
+    "degree": 1
+   }
+  },
+  {
+   "id": "r08-long-bullets",
+   "difficulty": "long prose bullets with company names inside them, which must not become employers",
+   "characters": 421,
+   "layout_warning": null,
+   "unsure": 0,
+   "spans_hold": true,
+   "crlf_spans_hold": true,
+   "crlf_values_identical": true,
+   "per_kind": {
+    "name": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "email": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "phone": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    },
+    "employer": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "role": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "institution": {
+     "labelled": 1,
+     "predicted": 1,
+     "correct": 1,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 1,
+     "predicted_if_unsure_excused": 1
+    },
+    "skill": {
+     "labelled": 4,
+     "predicted": 4,
+     "correct": 4,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 4,
+     "predicted_if_unsure_excused": 4
+    },
+    "artefact": {
+     "labelled": 0,
+     "predicted": 0,
+     "correct": 0,
+     "missed": [],
+     "spurious": [],
+     "correct_if_unsure_excused": 0,
+     "predicted_if_unsure_excused": 0
+    }
+   },
+   "reported_only": {
+    "link": 0,
+    "employment_period": 1,
+    "degree": 1
+   }
+  }
+ ],
+ "verdict": "PASS"
+}

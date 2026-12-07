@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -143,7 +145,13 @@ def test_health_needs_no_credential_and_leaks_no_row(client, make_user):
     make_user("someone@example.invalid")
     body = client.get("/health").text
     assert "someone@example.invalid" not in body
-    assert "@" not in body
+    # The second assertion was `"@" not in body`, which was a proxy for "no
+    # address appears" and stopped being one when M6 put two version strings
+    # in the response — `coverage@1` and `blocklist@v7`. Both are part of what
+    # this endpoint exists to report (§7.9's providers are only checkable from
+    # outside the process), so the assertion is tightened to its own intent
+    # rather than dropped: nothing address-shaped, anywhere in the body.
+    assert not re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", body), body
 
 
 def test_no_interactive_docs_are_published(client):

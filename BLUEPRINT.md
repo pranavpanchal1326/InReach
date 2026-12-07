@@ -2146,6 +2146,8 @@ no equivalent check, because it has nothing to check against.
 | E1 — graded relevance | ranking + `w_lex` on real queries | 120 queries | not built, needs judges |
 | E2 — gate calibration | F3 thresholds, FP rate | not sized | **not built — the blocker** |
 | E3/E4 — human-judgement study | the "does it read human" claim | 3 judges | not built |
+| **E3** — golden drafts | end-to-end drift, frozen inputs | 40 cases | **built and run (`eval/e3_golden.py`)** |
+| **E5** — résumé extraction | §10.2's M5 field-level F1 | 8 résumés | **built, run, and saturated (§8.2)** |
 | `er_decision` | F2 training data | 0 rows | self-generating once M1 ships |
 
 There is no training set because there is no training. There is one measured
@@ -2186,7 +2188,8 @@ can tell if a change made it worse.
 
 ### 8.2 The labelled sets
 
-Four, each small enough to build by hand and large enough to be informative.
+Five, each small enough to build by hand and large enough to be informative.
+Four were specified here; E5 was added when M5 was built.
 
 **E1 — Retrieval set.** 120 queries, each a real sender profile paired with
 5–15 companies judged relevant on a 0–3 scale. Built by hand over two days.
@@ -2204,6 +2207,25 @@ Frozen inputs mean a diff is attributable to the change under test.
 **E4 — Adversarial set.** 25 pages containing prompt-injection attempts,
 contradictory facts, stale roles, and hostile markup. Every one must be
 refused or correctly handled.
+
+**E5 — Résumé extraction set.** 8 synthetic résumés, every field labelled by
+hand as `(kind, value)` pairs, graded per kind for precision, recall and F1.
+Built for §10.2's M5 criterion and run by `eval/e5_profile.py`. Its labeller
+and the extractor's author are the same person, which inflates the score; the
+harness's own header states that before it states the number, and the set
+saturated at F1 1.000 after the five defects it found were fixed, so it is now
+a regression test rather than a measurement.
+
+**The E-numbers collide across two documents, and this is that collision's
+record.** [docs/09](docs/09-evaluation.md)'s table numbers nine sets on a
+different scheme — there E1 is résumé → facts, E3 is entity resolution and E5
+is ranking. This section's scheme is the operative one: every eval that has
+actually been built follows it (E0 and E0b in §8.9, E3 in `eval/e3_golden.py`),
+and docs/09's table is superseded by it. The cost is that **§10.2's M5 criterion
+reads "E1 field-level F1 ≥ 0.90", meaning docs/09's E1, not this section's.**
+That wording is left exactly as it was written rather than corrected to match
+the work, because a criterion edited after the fact to fit what was built is no
+longer a criterion. E5 is a new number in this scheme, not docs/09's E5.
 
 ### 8.3 Retrieval metrics
 
@@ -3349,14 +3371,29 @@ separately graded deliverable. Part XI adds two more. This list supersedes both.
 Dependency order, not a schedule. Every milestone has an exit test that someone
 other than its author can run.
 
-**Status, M0–M4.** Each has an exit report in `docs/milestones/`, written after
-the fact and naming what the exit test could not cover. M3's gate is the one
-that is **unrun rather than passed**: "Recall@20 ≥ 0.80 on E1" needs E1, E1
-needs human relevance judgements, and this repository has none (G12). M3 ships
-with the three criteria that *are* measurable — the four stages wired in the
-specified order, one model over the whole corpus, and E0/E0b reproducible — and
-says plainly that the recall gate was not run, rather than substituting a
-known-item figure that looks like it. See `docs/milestones/m3-exit-report.md`.
+**Status, M0–M6.** Each has an exit report in `docs/milestones/`, written after
+the fact and naming what the exit test could not cover. **Two milestones ship
+with a clause of their exit test unrun, and both name the same cause: a corpus
+that needs people this project has not asked.** M3's "Recall@20 ≥ 0.80 on E1"
+needs human relevance judgements (G12); M6's "G1–G8 calibrated against E2 to
+stack FP ≤ 0.20" needs §8.2's 80 real cold emails. Each ships with the clauses
+that *are* measurable — M3 the four stages in §7.6's order, one model over the
+whole corpus and E0/E0b reproducible; M6 the 40 golden drafts with correct
+bindings — and says plainly that the rest was not run, rather than substituting
+a figure that looks like it.
+
+**That substitution is a real failure mode and it happened once here.** M6's
+exit report first quoted its own criterion as "40 golden drafts, every claim
+bound to a fact · a draft nothing supports is refused" — two properties M6 has,
+in place of a clause it cannot meet. A report that restates its criterion in
+terms it can satisfy is not an exit report, and the quotation is now verbatim
+with the unmet clause in the criteria table. Milestone epigraphs in
+`docs/milestones/` quote this section whole, which is the only way the
+substitution is visible.
+
+M5's F1 passes under a stated bias — its labelled set was written by the
+extractor's author and now scores 1.000, so it has stopped discriminating
+(§8.2's E5) — and M4's "revoke verified at Google" is verified against a stub.
 
 | | Milestone | Exit test |
 |---|---|---|
@@ -3960,10 +3997,11 @@ mailbox           mailbox_id · user_id · provider · address · display_name
 candidate_score   user_id · person_id · profile_version · fit · warrant
                   · receptivity · computed_at
 draft             draft_id · user_id · person_id · profile_id · state · model
-                  · created_at
+                  · created_at · subject · evidence jsonb · regenerations
 draft_sentence    draft_id · ordinal · text
 draft_binding     draft_id · ordinal · fact_id · span_start · span_end
 gate_result       draft_id · gate · outcome · score · threshold · duration_ms
+                  · detail jsonb
 
 outbox            outbox_id · user_id · mailbox_id · idempotency_key
                   · draft_id · recipient · state · lease_until · attempts
@@ -4024,13 +4062,20 @@ POST   /mailbox/connect/{provider}   begin OAuth; gmail.send + gmail.readonly
 GET    /mailbox/callback/{provider}  finish OAuth; stores the grant sealed
 DELETE /mailbox/{id}                 revoke at provider, THEN delete locally
 
-PIPELINE
+PROFILE                                                         -- M5, built
+POST   /profile                 résumé text → version n+1; cascades (§5.1)
+GET    /profile                 fields, the `unsure` group, what this version staled
+PATCH  /profile                 S1's corrections; bumps the version and cascades
+POST   /profile/rescore         re-run `score` against the corpus as it is now
+
+PIPELINE                                                        -- M6, built
 POST   /tick                    control plane; bearer auth; work summary
 GET    /queue?state=review      drafts awaiting review
 GET    /draft/{id}              draft, sentences, bindings, gate results
 POST   /draft/{id}/regenerate   body: { ordinal } — same bound facts, new prose
 POST   /draft/{id}/approve      enqueues to outbox; returns the idempotency key
 POST   /draft/{id}/hold         body: { reason }
+POST   /queue/fill              body: { count?, person_ids? } — the batch of ten
 GET    /person/{id}             profile, facts with provenance, timeline
 GET    /field?projection=umap   cached 2-D coordinates for S7
 
@@ -4051,13 +4096,35 @@ POST   /er/review/{pair_id}     body: { decision, decided_by } — human_merge |
 GET    /retrieve?q=             §7.6's four stages, with the report  -- M3, built
 ```
 
-**Three routes were added to this excerpt as they were built**, rather than
+**Five routes were added to this excerpt as they were built**, rather than
 being treated as implementation detail below the contract: `POST /auth/logout`
 (a session has to be endable, and §11.2's revoked-not-deleted rule needs a
 caller), `GET /mailbox/callback/{provider}` (the OAuth redirect target, which
 is a URL Google must be configured with and so is part of the contract rather
-than inside it), and `GET /retrieve` (M3's operator surface onto the four
-stages, which returns the fusion ranks and per-stage report, not just a list).
+than inside it), `GET /retrieve` (M3's operator surface onto the four
+stages, which returns the fusion ranks and per-stage report, not just a list),
+`POST /profile/rescore` (the corpus moves on its own, and a profile scored on
+Monday against Monday's companies is incomplete rather than wrong on Friday —
+the user has no other way to ask for the difference), and `POST /queue/fill`
+(the design thesis's "batch of ten", which cannot be a client-side loop over
+some other route because the batch is where the three bounds meet).
+
+**`POST /queue/fill` reports its three bounds separately.** The batch is
+limited by the user's `daily_target` (§11.6), by the route's own `MAX_BATCH`,
+and by what §7.11's admission control will actually admit. The third is
+reported apart from the first two, because "you asked for ten and the token
+budget is spent" is a different sentence from "you asked for ten and there are
+four candidates", and a status bar that conflated them would be lying in one
+of the two cases. It answers `409` when the user has no profile, since a draft
+needs one and the honest failure names the missing precondition.
+
+**The `/profile` block is four routes and three of them cascade.** `POST` and
+`PATCH` both bump `profile.version`, which is the invalidation handle Appendix
+B note 1 specifies: the new version stales `candidate_score` and every unsent
+`draft`, and `GET /profile` returns what was staled rather than leaving the
+client to infer it. `PATCH` rejects the whole request when a correction
+matches no current field — a partial success would leave the person believing
+they had struck out a claim that is still there.
 
 **Two cross-cutting rules hold for every route above.** Every mutation requires
 an `Idempotency-Key` and answers `428` without one; every response carries a

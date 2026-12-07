@@ -51,13 +51,16 @@ from pydantic import BaseModel, Field
 
 from sqlalchemy import text
 
-from margin import corpus, er, facts, quota, schedule, work
+from margin import corpus, er, facts, quota, rank, schedule, work
 from margin.retrieval import search
 from margin.config import settings
 from margin.db import session as db_session
 from margin.handlers import implemented, load_extra
 from margin.account import consent, crypto
 from margin.account.routes import router as account_router
+from margin.generate import gates as gates_mod
+from margin.generate.routes import router as draft_router
+from margin.profile.routes import router as profile_router
 from margin.problem import PROBLEM, problem
 from margin.tick import run_tick
 
@@ -114,6 +117,18 @@ async def attach_trace(request: Request, call_next):  # noqa: ANN001, ANN201
 # the alternative is a 900-line `app.py` whose sections are the only thing
 # separating two concerns.
 app.include_router(account_router)
+
+# M5 and M6 — §5.1's intake and Appendix C's PIPELINE block. Three routers
+# rather than three sections of this module, for the reason the account
+# router gives: each package owns its own surface, and the alternative is one
+# file whose section comments are the only thing separating four concerns.
+#
+# Order matters in one place and it is worth naming. `/profile` is declared
+# before `/person/{person_id}`, and both are declared after the account
+# router's `/me`, so no path parameter can shadow a literal route. FastAPI
+# matches in declaration order.
+app.include_router(profile_router)
+app.include_router(draft_router)
 
 
 def require_tick_token(
@@ -221,6 +236,13 @@ async def health(request: Request) -> JSONResponse:
             # and §11.5's list is the one number whose growth is a product
             # signal rather than a fault.
             suppression = consent.status(s)
+            # M5 and M6. Two numbers and the provider set, because the two
+            # claims most worth checking from outside this process are both
+            # otherwise invisible: *which* G6 is running (§7.9's NLI gate or
+            # the offline coverage check), and whether §7.7's weights are
+            # still equal. A deployment that believes it is running the
+            # specified gate and is not should find that out in one request.
+            fitting = rank.sent_letters_for_fitting(s)
     except Exception as exc:  # noqa: BLE001
         return problem(
             request,
@@ -242,6 +264,11 @@ async def health(request: Request) -> JSONResponse:
         "failed_items": uncertain,
         "handlers": implemented(),
         "retrieval": retrieval,
+        "generation": {
+            "composer": settings().compose_provider,
+            "gates": gates_mod.providers(),
+            "ranking": fitting,
+        },
         "account": {
             # Named, never shown. §9.5's filter would redact the value anyway;
             # this says whether there is one.

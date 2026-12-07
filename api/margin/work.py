@@ -33,6 +33,14 @@ PRIORITY: Final[dict[str, int]] = {
     "send": 1,
     "gate": 2,
     "generate": 3,
+    # M5. `score` shares priority 4 with `enrich`, and the column's CHECK is
+    # 1–9 with every slot already named — so a kind added later either shares
+    # one or forces a migration that renumbers the queue. Sharing is correct
+    # here rather than merely convenient: both are per-candidate preparation
+    # that must yield to a live draft and must outrank a corpus sweep, and
+    # neither is waiting on the other. Within one priority the order is
+    # `work_id`, which is arrival order.
+    "score": 4,
     "enrich": 4,
     "extract": 5,
     "resolve": 6,
@@ -56,7 +64,15 @@ PRIORITY: Final[dict[str, int]] = {
 #: single cost `docs/04` says nobody prices, the probing IP's reputation, by
 #: the size of the user base. The per-user half of M2 is which founders a
 #: given user is shown (`candidate_score`, M3), not whether a mailbox exists.
-USER_SCOPED: Final[frozenset[str]] = frozenset({"generate", "gate", "send"})
+#: **`score` was added by M5 and belongs here**, which is the opposite of
+#: what happened to `enrich`. The test is the one §11.1 states: which half of
+#: Appendix B does the work write to? `enrich` fills `email_candidate` and
+#: `email_pattern`, which are shared corpus — one copy, read by every user.
+#: `score` fills `candidate_score`, whose primary key *begins* with `user_id`,
+#: and the same company scored for two users is two rows by design. A
+#: corpus-scoped `score` would have to pick one user's profile to rank the
+#: world against.
+USER_SCOPED: Final[frozenset[str]] = frozenset({"score", "generate", "gate", "send"})
 
 #: Retry backoff, in seconds, indexed by attempt. Short enough that a transient
 #: failure clears within one tick; long enough that a broken source is not

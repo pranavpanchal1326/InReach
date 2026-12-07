@@ -788,6 +788,19 @@ class Draft(Base):
     )
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'generating'"))
     model: Mapped[str] = mapped_column(Text, nullable=False)
+    #: docs/06 generates it separately from the body, with its own rules.
+    #: Nullable because a Don't-Send refusal is a draft with neither.
+    subject: Mapped[str | None] = mapped_column(Text)
+    #: §7.9's "stored with its inputs" — the selection report of docs/06 ①,
+    #: including the facts considered and not used. Not recomputable at review
+    #: time: the ledger has moved on. Migration 0008.
+    evidence: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    #: docs/06's two-strikes rule, as a column rather than as a loop variable.
+    regenerations: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default=text("0")
+    )
     created_at: Mapped[str] = _now()
 
     __table_args__ = (
@@ -795,7 +808,14 @@ class Draft(Base):
             "state IN ('generating','gating','review','approved','held','rejected','sent')",
             name="state",
         ),
+        CheckConstraint("regenerations >= 0 AND regenerations <= 2", name="regenerations_range"),
         Index("ix_draft_user_id_state", "user_id", "state"),
+        Index(
+            "ix_draft_user_id_profile_id",
+            "user_id",
+            "profile_id",
+            postgresql_where=text("state IN ('generating','gating','review','held')"),
+        ),
     )
 
 
@@ -852,6 +872,12 @@ class GateResult(Base):
     score: Mapped[float | None] = mapped_column(REAL)
     threshold: Mapped[float | None] = mapped_column(REAL)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: The offending span, the blocklist hit, the sentence that failed
+    #: entailment — and the provider that returned the verdict, without which a
+    #: G8 score is not interpretable (§8.11). Migration 0008.
+    detail: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
 
     __table_args__ = (CheckConstraint("outcome IN ('pass','reject','abstain')", name="outcome"),)
 
@@ -1117,7 +1143,9 @@ class AuditLog(Base):
         # because an audit log that records everything is one nobody reads.
         CheckConstraint(
             "action IN ('send','approve','mailbox_connect','mailbox_revoke','erasure',"
-            "'forensics_view','sending_setting_change','retention_delete')",
+            "'forensics_view','sending_setting_change','retention_delete',"
+            "'login','export','account_delete','er_decision','unsubscribe',"
+            "'profile_correction')",
             name="action",
         ),
         Index("ix_audit_log_user_id_at", "user_id", "at"),

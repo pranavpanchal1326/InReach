@@ -77,3 +77,44 @@ any number in it:
 The number worth taking from the file is `rcpt_signal_available`: 87 of the
 cohort's 100 domains are behind a mail provider that answers identically for a
 real mailbox and an invented one, and 4 are not.
+
+# E5 and E3 — M5 and M6
+
+| File | What it is |
+| --- | --- |
+| `e5_profile_*.json` | Résumé field extraction, per-kind P/R/F1 over `eval/e5_resumes.json`. The first run scored micro F1 **0.883** and named five extractor defects; all five were fixed and the set now scores **1.000**, which the report itself flags as *saturated* — it has stopped discriminating. **Read the bias note before citing it**: the labeller and the extractor's author are the same person. |
+| `e3_golden_*.json` | The 40-draft golden set, run and diffed. 19 sendable, 21 refused by the Don't-Send gate, 57 bindings. |
+| `m5_*.json` · `m6_*.json` | `tools/m5.py report` and `tools/m6.py report` — the milestone exit tests as the CLIs measure them, against one user's live rows. Not evals: no labelled set, no metric, no threshold. Both carry `vacuous` so a run that examined nothing cannot read as a pass. |
+
+**The two `m5_`/`m6_` artefacts predate the E1 → E5 rename and still name
+`eval/e1_profile.py` inside.** They are left exactly as emitted. Unlike the
+profile result above they cannot be re-run: they describe one user's rows in a
+database that no longer exists, so a fresh run would be a different record
+wearing the same filename, and the broken path is the cheaper defect. The rule
+these two follow is the one worth stating: **re-run what is reproducible,
+annotate what is not, and edit neither.**
+
+**The profile eval is E5, and it was called E1 first.** Not a slip: §10.2's M5
+criterion says "E1 field-level F1 ≥ 0.90" and docs/09's table numbers E1 as
+résumé → facts, so E1 was what the criterion asked for. But §8.2 gives E1 to
+the 120-query graded-relevance retrieval set, which needs human judges and
+still does not exist. The repository has two incompatible E-schemes; §8.2's is
+operative, because every eval built so far follows it, and §8.2 carries the
+full note. The result file here was **re-run** under the new name rather than
+renamed, so its `eval` field and the harness agree — it was never committed
+under the old name, so there was no record to preserve and nothing is being
+quietly rewritten. Had it been committed, it would have kept its old name.
+
+`eval/e3_golden.json` is the golden set itself, not a result — it is the
+committed baseline `python eval/e3_golden.py` diffs against.
+
+**E3's first version compared `fact_id`, and every run reported all forty
+drafts as drifted.** `fact_id` is `sha256(predicate|subject|object|source_url)`
+and `subject` is an `entity_id`, which is a fresh UUID in every rebuilt
+database — so the ids were per-run by construction. The set now compares
+`predicate:canonical(object)`, which is what "the same fact" means across two
+builds of the same corpus, and keeps the raw id beside it for inspection.
+
+The flag was checked against a deliberate perturbation (`MAX_PER_PREDICATE`
+2 → 1): 7 binding differences, 18 selection differences, `FAIL`. An eval that
+cannot fail is not an eval.

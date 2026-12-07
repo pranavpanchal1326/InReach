@@ -161,6 +161,63 @@ class Settings(BaseSettings):
     query and costs latency for every other user of the connection, and the
     pool is shared with ingest."""
 
+    # ── M6, generation and the gate stack (§7.8, §7.9) ─────────────────
+    compose_provider: str = Field("template", alias="COMPOSE_PROVIDER")
+    """`template`, `groq` or `ollama`. §7.8 specifies `groq`; the default here
+    is `template`.
+
+    The same inversion as `EMBED_PROVIDER`, for the same reason and with the
+    same cost stated in the same two places. §7.8's primary needs `GROQ_API_KEY`
+    and §0.4 forbids one in the repository, so a clean checkout has no
+    generator — and a default that cannot run turns `pytest` into a credentials
+    problem.
+
+    `template` is a deterministic composer, not a mock: it produces real
+    sentences bound to real facts with exact spans, so every property
+    downstream of generation is genuinely exercised. What it cannot do is vary
+    its prose, which means it **fails G8 by construction** when a scorer is
+    configured — and a test asserts that, because an offline default that
+    quietly passed the gate designed to catch templates would make that gate
+    meaningless in CI, which is where it runs most often.
+
+    The provider's name lands in `draft.model`, so a draft is self-identifying
+    for as long as it exists."""
+
+    entailment_provider: str = Field("coverage", alias="ENTAILMENT_PROVIDER")
+    """`coverage` or `nli`. §7.9's G6 specifies `DeBERTa-v3-base-MNLI`.
+
+    `nli` is that gate and needs the `gates` extra (torch). `coverage` is an
+    offline word-coverage check that catches docs/06's named failure — fact
+    says "raised a $4M seed", sentence says "congrats on the Series A" — and
+    misses a reversal built from the premise's own words, because word
+    coverage has no syntax.
+
+    That gap is not left to this docstring. The provider's name and its own
+    statement of what it cannot catch are written into every `gate_result.detail`
+    row, so no stored G6 verdict is ambiguous about what judged it, and
+    `/health` reports which one is live."""
+
+    perplexity_provider: str = Field("", alias="PERPLEXITY_PROVIDER")
+    """`gpt2`, or empty — and empty makes G8 **abstain** rather than pass.
+
+    §8.11 measured G8 at AUC 0.955 with an independent scorer and AUC 1.000
+    with one from the generator's own family, and called the second reading
+    false: scoring a model's output with its own family measures family
+    resemblance. So the scorer is a correctness requirement, and a cheap
+    substitute would be a different statistic wearing G8's name and its
+    measured threshold. §8.10's finding is that exactly that is worse than no
+    gate at all, so with nothing configured the gate records `abstain` and the
+    draft's report says which check did not run."""
+
+    perplexity_floor: float = Field(26.01, alias="PERPLEXITY_FLOOR")
+    """§7.9's G8 threshold: below this, the letter is a template.
+
+    26.01 is §8.11's measurement **for `gpt2` scoring Qwen2.5 output**, and
+    §7.9 says it plainly: "Threshold is per-scorer configuration, not a
+    constant." A deployment that changes `PERPLEXITY_PROVIDER` and not this
+    value is running a gate whose cut point was fitted for a different
+    scorer."""
+
     send_enabled: bool = Field(False, alias="SEND_ENABLED")
     """§0.4: no emails to real founders. Deny by default, at the config layer
     as well as in assert_sendable(), because two independent controls is the

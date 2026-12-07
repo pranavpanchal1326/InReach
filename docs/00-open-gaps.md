@@ -95,3 +95,54 @@ Stated so the list above is read as proportionate, not as collapse:
 
 G1 is the only item that invalidates something already written. The rest are unfinished,
 not wrong.
+
+## Status after M6 (2026-12-07)
+
+This document was written against the *plan*. Six milestones have since been
+built, and the list is only worth keeping live if it says which items the code
+settled. The gap bodies above are left as they were written — they are a dated
+record of what was unknown then, and editing them would destroy the only thing
+they are good for.
+
+**Closed.**
+
+- **G5** — `draft.evidence` carries the considered-and-not-used half, each
+  rejected candidate with the `dropped_for` reason that rejected it
+  (`generate/evidence.py`). It is a `jsonb` column on `draft` rather than the
+  `draft_evidence` table this gap proposed, and migration 0008's note 2 argues
+  the difference: §7.12's replay needs the inputs **frozen**, and a join
+  recomputed at review time would read today's append-only ledger and report
+  facts the generator was never handed. A forensics surface that lies is worse
+  than no forensics surface.
+- **G6 · résumé extraction schema** — the closed field vocabulary is defined in
+  `profile/extract.py` and graded per kind by `eval/e5_profile.py`.
+- **G6 · API contract** — Appendix C now lists every route M0–M6 built,
+  including the five added as they were built.
+- **G6 · auth** — magic link, as predicted, in M4; the admin surface the gap
+  flagged is behind the same session and role check.
+- **G6 · timezone policy** — one rule, in §11.6.
+- **G6 · skill normalisation — closed by rejecting its own premise.** This gap
+  names ESCO. `profile/skills.py` argues ESCO and O\*NET are *occupational*
+  classifications — they have "database administrator", not "Postgres", and the
+  whole of ranking axis 1 is that difference — and builds a hand alias table
+  instead, passing an unknown token through casefolded rather than dropping it.
+  The item is answered by a decision, not by the work it asked for.
+
+**Still open, and now open with evidence rather than in prospect.**
+
+- **G2 · NLI latency** is not merely unmeasured: §7.9's `DeBERTa-v3-base-MNLI`
+  has **never run in this repository**. M6 ships G6 behind a provider protocol
+  whose offline default measures lexical coverage, and a draft whose G6
+  abstained says so in its gate report. The latency number in doc 06 therefore
+  remains wrong-and-unmeasured, which is where this gap left it.
+- **G6 · SSE event schema** — still absent. There is no `text/event-stream`
+  anywhere in `api/margin/`, and [16](16-screens.md)'s progress UI leans on
+  one. Appendix C closed the route-list half of this item and not this half.
+- **G7 · non-English content** — untouched. The extractor still assumes
+  English and still does not detect language, so it extracts rather than
+  abstains. Unmeasured and silent, exactly as described.
+- **G3**, **G4** and the rest of **G7** stand as written.
+
+The last line above still holds, with one addition: **two items were closed by
+deciding the gap asked for the wrong thing** (G5's table, G6's ESCO). A live
+list has to allow that outcome, or it quietly becomes a backlog.

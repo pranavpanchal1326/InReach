@@ -56,7 +56,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from margin.account import auth, consent, crypto, mailbox, portability, rls
+from margin.account import auth, consent, crypto, mailbox, portability, rls, web
 from margin.config import settings
 from margin.db import session as db_session
 from margin.problem import problem
@@ -93,39 +93,14 @@ class SettingsPatch(BaseModel):
     timezone: str | None = Field(default=None, max_length=64)
 
 
-def _principal(request: Request) -> auth.Principal | None:
-    token = request.cookies.get(settings().session_cookie)
-    if not token:
-        # A bearer token is accepted too, because `tools/m4.py` and a curl in a
-        # runbook have no cookie jar. Same credential either way: the session
-        # token, hashed in the database.
-        header = request.headers.get("authorization") or ""
-        if header.lower().startswith("bearer "):
-            token = header[7:].strip()
-    if not token:
-        return None
-    with db_session() as s:
-        return auth.authenticate(s, token)
-
-
-def _unauthorised(request: Request) -> JSONResponse:
-    return problem(
-        request,
-        code=status.HTTP_401_UNAUTHORIZED,
-        title="Unauthorised",
-        detail="Sign in with a magic link (§11.2).",
-    )
-
-
-def _needs_idempotency(request: Request, key: str | None) -> JSONResponse | None:
-    if key:
-        return None
-    return problem(
-        request,
-        code=status.HTTP_428_PRECONDITION_REQUIRED,
-        title="Idempotency-Key required",
-        detail="Appendix C: all mutations require an Idempotency-Key header.",
-    )
+# M5 moved these three to `account.web`, unchanged, because `profile.routes`
+# and `generate.routes` need the same cookie, the same bearer fallback and the
+# same two refusals — and three copies of an authentication helper is three
+# places a check can be forgotten. The names are kept as aliases so that every
+# route below reads exactly as it did when M4 asserted it.
+_principal = web.principal
+_unauthorised = web.unauthorised
+_needs_idempotency = web.needs_idempotency
 
 
 def _state_token(user_id: str, provider: str) -> str:

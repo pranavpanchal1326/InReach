@@ -24,6 +24,24 @@ M2 implements `enrich` in `margin.handlers.emails`, and it is gone from
 `UNIMPLEMENTED` accordingly. It is also no longer in `work.USER_SCOPED`: the
 tables it fills are shared-corpus tables, and that constant says why.
 
+M6 implements `generate` and `gate` in `margin.handlers.generation`, and both
+are gone from `UNIMPLEMENTED` accordingly. They stay in `work.USER_SCOPED`,
+where §7.11's enum put them and where Appendix B agrees: `draft`,
+`draft_sentence`, `draft_binding` and `gate_result` are all in the per-user
+half, so a letter is one user's work in a way an embedding is not.
+
+M5 adds a kind §7.1's DAG does not have — `score`, in
+`margin.handlers.scoring` — and so it was never in `UNIMPLEMENTED` to be
+removed from. The stage between retrieval and generation was folded into
+"ranking" in the prose and had no work kind; it needs one because scoring a
+whole candidate set against a profile is minutes of work and the tick is
+bounded.
+
+`send` is the last kind without a handler, and the milestone named against it
+has moved: §7.10's outbox and `assert_sendable` are M8 — Delivery in §10.2's
+eleven, not M7, which is the review interface. The string a `failed` row
+carries should name the milestone that will fix it.
+
 M1 implements four of them — `ingest`, `extract`, `resolve`, `backfill` — in
 `margin.handlers.data`, and they are gone from `UNIMPLEMENTED` accordingly. One
 of those four, `extract`, completes with a count of zero because gap **G4**
@@ -50,9 +68,7 @@ HANDLERS: Final[dict[str, Handler]] = {}
 #: Declared in §7.1's DAG, built later. The milestone each belongs to, so a
 #: `failed` row explains itself.
 UNIMPLEMENTED: Final[dict[str, str]] = {
-    "generate": "M6 — Generation",
-    "gate": "M6 — Generation",
-    "send": "M7 — Sending",
+    "send": "M8 — Delivery",
 }
 
 
@@ -115,5 +131,7 @@ def load_extra() -> list[str]:
 # handler module imports `register` from here.
 from margin.handlers import data as _data  # noqa: E402,F401
 from margin.handlers import emails as _emails  # noqa: E402,F401
+from margin.handlers import generation as _generation  # noqa: E402,F401
 from margin.handlers import retain as _retain  # noqa: E402,F401
 from margin.handlers import retrieval as _retrieval  # noqa: E402,F401
+from margin.handlers import scoring as _scoring  # noqa: E402,F401

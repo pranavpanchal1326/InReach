@@ -1,0 +1,145 @@
+{
+  "at": "2026-12-07T18:58:27.816884+00:00",
+  "queue": {
+    "email": "e3@example.invalid",
+    "counts": {
+      "rejected": 3
+    },
+    "queue_clear": true,
+    "drafts": [
+      {
+        "draft_id": "fbf3b761-f55d-4f4e-83b0-b4c8e73526af",
+        "state": "rejected",
+        "subject": null,
+        "regenerations": 0,
+        "model": "template@1",
+        "person": "Founder 03",
+        "company": "Company 03"
+      },
+      {
+        "draft_id": "5dd4fc42-d9cd-4618-91c1-6b94b38511b9",
+        "state": "rejected",
+        "subject": null,
+        "regenerations": 0,
+        "model": "template@1",
+        "person": "Founder 04",
+        "company": "Company 04"
+      },
+      {
+        "draft_id": "068f5a8d-40d0-4768-b1c0-cd35fe32fc39",
+        "state": "rejected",
+        "subject": null,
+        "regenerations": 0,
+        "model": "template@1",
+        "person": "Founder 00",
+        "company": "Company 00"
+      }
+    ]
+  },
+  "providers": {
+    "composer": "template@1",
+    "gates": {
+      "G6": {
+        "provider": "coverage@1",
+        "caveat": "word coverage, not NLI: catches invented specifics, misses a reversal built from the premise's own words. Set ENTAILMENT_PROVIDER=nli for \u00a77.9's gate.",
+        "floor": 0.7
+      },
+      "G8": {
+        "provider": null,
+        "abstains": true
+      },
+      "gates": [
+        "G1",
+        "G2",
+        "G5",
+        "G6",
+        "G7",
+        "G8"
+      ],
+      "telemetry_only": [
+        "G3",
+        "G4"
+      ],
+      "blocklist": "blocklist@v7"
+    },
+    "known_composers": [
+      "groq",
+      "ollama",
+      "template"
+    ],
+    "known_entailers": [
+      "coverage",
+      "nli"
+    ],
+    "known_scorers": [
+      "gpt2"
+    ],
+    "note": "G8 abstaining is the default and a position, not a gap: \u00a78.11 measured a same-family scorer at a false AUC of 1.000, so no substitute is wired in."
+  },
+  "exit_test": {
+    "email": "e3@example.invalid",
+    "criteria": {
+      "every_claim_in_every_draft_is_bound": true,
+      "no_approvable_draft_cites_a_retracted_fact": true,
+      "a_refusal_is_stored_with_its_evidence": true,
+      "the_gate_stack_is_recorded_on_every_draft": true
+    },
+    "pass": true,
+    "vacuous": false,
+    "vacuous_note": null,
+    "drafts_examined": 3,
+    "states": {
+      "rejected": 3
+    },
+    "dont_send_verdicts": 3,
+    "unbound_claims": [],
+    "retracted_citations": [],
+    "providers": {
+      "composer": "template@1",
+      "gates": {
+        "G6": {
+          "provider": "coverage@1",
+          "caveat": "word coverage, not NLI: catches invented specifics, misses a reversal built from the premise's own words. Set ENTAILMENT_PROVIDER=nli for \u00a77.9's gate.",
+          "floor": 0.7
+        },
+        "G8": {
+          "provider": null,
+          "abstains": true
+        },
+        "gates": [
+          "G1",
+          "G2",
+          "G5",
+          "G6",
+          "G7",
+          "G8"
+        ],
+        "telemetry_only": [
+          "G3",
+          "G4"
+        ],
+        "blocklist": "blocklist@v7"
+      },
+      "known_composers": [
+        "groq",
+        "ollama",
+        "template"
+      ],
+      "known_entailers": [
+        "coverage",
+        "nli"
+      ],
+      "known_scorers": [
+        "gpt2"
+      ],
+      "note": "G8 abstaining is the default and a position, not a gap: \u00a78.11 measured a same-family scorer at a false AUC of 1.000, so no substitute is wired in."
+    },
+    "golden_set": "not rerun here. `DATABASE_URL=... python eval/e3_golden.py` owns \u00a710.2's 40 golden drafts; it builds its own corpus in a `_e3` database and compares bindings, not prose.",
+    "unmeasured": [
+      "G8. No independent perplexity scorer is configured, so \u00a77.9's strongest measured gate (AUC 0.955) abstains on every draft. `PERPLEXITY_PROVIDER=gpt2` with the `gates` extra turns it on.",
+      "G6 under \u00a77.9's specified model. The default is the offline `coverage@1` entailer, which is lexical and cannot catch a negation or a reversal \u2014 it says so on every verdict it writes.",
+      "\u00a78.5's false-positive rate for the stack on real correspondence. E2 measured the style gates on business prose, not on letters, and no corpus of real cold emails exists here to measure against.",
+      "Whether a human would send any of these. The queue is the measurement instrument and it has had no human in front of it."
+    ]
+  }
+}

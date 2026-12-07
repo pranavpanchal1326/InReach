@@ -1,0 +1,2661 @@
+{
+ "eval": "E3",
+ "what": "40 golden drafts; the bindings are what must not drift",
+ "seed": 20261207,
+ "today": "2026-06-01",
+ "companies": 40,
+ "composer": "template@1",
+ "gate_providers": {
+  "G6": {
+   "provider": "coverage@1",
+   "caveat": "word coverage, not NLI: catches invented specifics, misses a reversal built from the premise's own words. Set ENTAILMENT_PROVIDER=nli for §7.9's gate.",
+   "floor": 0.7
+  },
+  "G8": {
+   "provider": null,
+   "abstains": true
+  },
+  "gates": [
+   "G1",
+   "G2",
+   "G5",
+   "G6",
+   "G7",
+   "G8"
+  ],
+  "telemetry_only": [
+   "G3",
+   "G4"
+  ],
+  "blocklist": "blocklist@v7"
+ },
+ "summary": {
+  "sendable": 19,
+  "refused_by_dont_send": 21,
+  "passed_all_gates": 19,
+  "failed_a_gate": [],
+  "total_bindings": 57
+ },
+ "drafts": [
+  {
+   "id": "c00",
+   "company": "Company 00",
+   "facts_known": 2,
+   "axes": {
+    "fit": null,
+    "warrant": 0.0,
+    "receptivity": null,
+    "abstentions": [
+     "fit",
+     "receptivity"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 0,
+    "chosen": [
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c01",
+   "company": "Company 01",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.375,
+    "warrant": 0.0,
+    "receptivity": 0.599861,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "team_size:{\"size\":24}",
+     "yc_batch:{\"batch\":\"W23\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c02",
+   "company": "Company 02",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.4,
+    "warrant": 0.25,
+    "receptivity": null,
+    "abstentions": [
+     "receptivity"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.340); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "yc_batch:{\"batch\":\"W23\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c03",
+   "company": "Company 03",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.3333333333333333,
+    "warrant": 0.0,
+    "receptivity": 0.747412,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "is_hiring:{\"hiring\":true}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "careers page lists backend engineer role",
+    "words": 42,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: The directory lists the company as hiring.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       14,
+       77
+      ],
+      "fact_id": "e852c63c46a36ffd63aef33e0b1b2dae4f2bf331abc851e9fb2ea774e524882b"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       6,
+       82
+      ],
+      "fact_id": "0a77acaeb1ceea4222e68f4118eb41ef52e50ef9d721334cb59861449cf5452f"
+     },
+     {
+      "sentence": 3,
+      "cite": "is_hiring:{\"hiring\":true}",
+      "span": [
+       6,
+       47
+      ],
+      "fact_id": "48135b2c244c2a93dff86fa5a488fe3620c7d6a63502a932d3d2ce1c912b43b9"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6905
+   }
+  },
+  {
+   "id": "c04",
+   "company": "Company 04",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.6,
+    "warrant": 0.25,
+    "receptivity": 0.485101,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "commit pgbouncer-exporter came company github org.",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the commits: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Also: YourStory reported the company was named in a state procurement list.",
+     "Also: The careers page lists a data engineer role, Python and Snowflake.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       17,
+       82
+      ],
+      "fact_id": "6b434732b3f9b21b35e08cfc11f7b831987cf2237ef3392290461b8ecabb75ad"
+     },
+     {
+      "sentence": 2,
+      "cite": "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+      "span": [
+       6,
+       74
+      ],
+      "fact_id": "42a2f3fe4430a4ea9a197c6338e2e9530b553d745ca37d45de8f901fd5623db9"
+     },
+     {
+      "sentence": 3,
+      "cite": "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "eebbfea3f5abca79dd137cfe7f05d62172309b29c64630ae38b12c2d29498da3"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c05",
+   "company": "Company 05",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.75,
+    "warrant": 0.25,
+    "receptivity": 0.711087,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "engineering blog ledger postgres kafka.",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+     "Also: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+      "span": [
+       15,
+       77
+      ],
+      "fact_id": "887c729da0ff000f517028cda9a67db2d11324d8c71c7922112a5abb788ba8ad"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       6,
+       69
+      ],
+      "fact_id": "4f9444ffcc7df30cf5b2e38d41b2b84dfcfe2de3be2b82b7218687d90fb4eca7"
+     },
+     {
+      "sentence": 3,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "dc9381af7f7d7c2c730480b5b7d86da0faa694b751ce125039166ea3ffc2826c"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c06",
+   "company": "Company 06",
+   "facts_known": 7,
+   "axes": {
+    "fit": 0.6666666666666666,
+    "warrant": 0.0,
+    "receptivity": 0.694635,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 3,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "is_hiring:{\"hiring\":true}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "engineering blog ledger postgres kafka.",
+    "words": 43,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+     "Also: The careers page lists a data engineer role, Python and Snowflake.",
+     "Also: Entrackr reported a Series A of forty crore.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+      "span": [
+       15,
+       77
+      ],
+      "fact_id": "c0d7751b687aaf3586f23307968048ba6861b3e56cb9b9784558fd3533637b87"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "34c0b979b904b89e382cf2d7582dcda1ba3d0759fdd3c81717bcb45b7f456f9c"
+     },
+     {
+      "sentence": 3,
+      "cite": "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+      "span": [
+       6,
+       49
+      ],
+      "fact_id": "6f2c4e556af2091de694534033a2b5b561fdec7ed4f61c81b13216ec5f3aa1d4"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6977
+   }
+  },
+  {
+   "id": "c07",
+   "company": "Company 07",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.5,
+    "warrant": 0.25,
+    "receptivity": 0.626182,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "changelog billing moved stripe razorpay march.",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Also: The careers page lists a data engineer role, Python and Snowflake.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+      "span": [
+       15,
+       80
+      ],
+      "fact_id": "9d9b70e52861f446df8b1bb3864aa8e98f6c706e331196f4aceca1d477a389b2"
+     },
+     {
+      "sentence": 2,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "09f504a20541ebd82a32ce2bdd3ec564c79dd09afb475276a316503020b6bfd6"
+     },
+     {
+      "sentence": 3,
+      "cite": "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "676f0f6437526fb6cb41b4b325a00b17f4b515860555ee8f39967f2ae69f2c2c"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c08",
+   "company": "Company 08",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.5,
+    "warrant": 0.25,
+    "receptivity": 0.48055,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "careers page lists backend engineer role",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Also: The changelog says billing moved from Stripe to Razorpay in March.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       14,
+       77
+      ],
+      "fact_id": "a341b60dbc8055855f5f948d8e43c8ec4c976f945edb6007adbba8633bd0b273"
+     },
+     {
+      "sentence": 2,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "4b16c1dd391c72b45399f6eb674f3d9d68e3fee5039c4e671e5f1ffba718e543"
+     },
+     {
+      "sentence": 3,
+      "cite": "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "0a3f9780f3170bb62fe815fdce8374bca205d455d620063979aee3c48a6d4ab9"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c09",
+   "company": "Company 09",
+   "facts_known": 4,
+   "axes": {
+    "fit": null,
+    "warrant": 0.0,
+    "receptivity": 0.183178,
+    "abstentions": [
+     "fit"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "is_hiring:{\"hiring\":true}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c10",
+   "company": "Company 10",
+   "facts_known": 3,
+   "axes": {
+    "fit": 0.375,
+    "warrant": 0.0,
+    "receptivity": 0.673158,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "is_hiring:{\"hiring\":true}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "job description lists platform engineer kubernetes",
+    "words": 42,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: The careers page lists a data engineer role, Python and Snowflake.",
+     "Also: The directory lists the company as hiring.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       14,
+       90
+      ],
+      "fact_id": "d551e2b5769539d3556cb4965bb3a998e1b434bab8c9560914f04074a5c818de"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "8a9f64f4a0fcb5be78b9952803e501ce2edea56b764c71f2f5843d9556f2abd3"
+     },
+     {
+      "sentence": 3,
+      "cite": "is_hiring:{\"hiring\":true}",
+      "span": [
+       6,
+       47
+      ],
+      "fact_id": "c28699005a35b6910d5301174181a3b27f34c8d2ef7e8fd1ec87290a01bb8da8"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6905
+   }
+  },
+  {
+   "id": "c11",
+   "company": "Company 11",
+   "facts_known": 3,
+   "axes": {
+    "fit": 0.375,
+    "warrant": 0.0,
+    "receptivity": 0.404691,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.376); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c12",
+   "company": "Company 12",
+   "facts_known": 4,
+   "axes": {
+    "fit": null,
+    "warrant": 0.0,
+    "receptivity": 0.443811,
+    "abstentions": [
+     "fit"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "team_size:{\"size\":24}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c13",
+   "company": "Company 13",
+   "facts_known": 2,
+   "axes": {
+    "fit": null,
+    "warrant": 0.0,
+    "receptivity": null,
+    "abstentions": [
+     "fit",
+     "receptivity"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 0,
+    "chosen": [
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c14",
+   "company": "Company 14",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.375,
+    "warrant": 0.25,
+    "receptivity": 0.693498,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "job description lists platform engineer kubernetes",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Also: YourStory reported the company was named in a state procurement list.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       14,
+       90
+      ],
+      "fact_id": "a4e5208c0d324ce226aac2350d34d91176dc7264ecf0b624155fd0db8eb7f7f4"
+     },
+     {
+      "sentence": 2,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "bd52f4c313418a567bed4a42c4a045a4d83fe38d4662b6076906e4cc67b3f8d2"
+     },
+     {
+      "sentence": 3,
+      "cite": "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+      "span": [
+       6,
+       74
+      ],
+      "fact_id": "f6e8ce5ec7a3fbbe26b6f20e3841f6d01242a4bed210b1876e32ba6e1b54411f"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c15",
+   "company": "Company 15",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.4,
+    "warrant": 0.0,
+    "receptivity": 0.480587,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 0,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c16",
+   "company": "Company 16",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.3333333333333333,
+    "warrant": 0.0,
+    "receptivity": 0.830222,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "is_hiring:{\"hiring\":true}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "careers page lists backend engineer role",
+    "words": 42,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: The directory lists the company as hiring.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       14,
+       77
+      ],
+      "fact_id": "be8673edee307470922eb65f78d48bc1c3b234bf2cbb15ce5b36e1c0562200ff"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       6,
+       82
+      ],
+      "fact_id": "d1263373afa6c084763484a2cd6b4c2b8ae37e21851dd7a626a775f27f0c5463"
+     },
+     {
+      "sentence": 3,
+      "cite": "is_hiring:{\"hiring\":true}",
+      "span": [
+       6,
+       47
+      ],
+      "fact_id": "30aa8f9e5e1e3163bc7c242eb4e99050a8fd6cc8c0164548c57984fea448263a"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6905
+   }
+  },
+  {
+   "id": "c17",
+   "company": "Company 17",
+   "facts_known": 5,
+   "axes": {
+    "fit": 1.0,
+    "warrant": 0.25,
+    "receptivity": 0.374279,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 4,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "is_hiring:{\"hiring\":true}",
+     "operates_in:{\"city\":\"Bengaluru\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "engineering blog ledger postgres kafka.",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Also: YourStory reported the company was named in a state procurement list.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+      "span": [
+       15,
+       77
+      ],
+      "fact_id": "8854a02828cc6f81299e91c908e18a5cc967e33779cc13d61cf09ef415c43e4e"
+     },
+     {
+      "sentence": 2,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "2b22daa3fffcf5237da100db85c104b4de6c681f0494a529d379f1324e5ad001"
+     },
+     {
+      "sentence": 3,
+      "cite": "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+      "span": [
+       6,
+       74
+      ],
+      "fact_id": "bada13598830324e3400932ab4382f3ece628a053c0bb3de4d1c6475fdfcf804"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c18",
+   "company": "Company 18",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.16666666666666666,
+    "warrant": 0.0,
+    "receptivity": 0.599861,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.275); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c19",
+   "company": "Company 19",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.3333333333333333,
+    "warrant": 0.25,
+    "receptivity": 0.668896,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 3,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "team_size:{\"size\":24}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "changelog billing moved stripe razorpay march.",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+     "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+      "span": [
+       15,
+       80
+      ],
+      "fact_id": "ac48bd679526b957f34a60a25a703a1a2dff61ee20ca7e8456c096a37b3586cb"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       6,
+       82
+      ],
+      "fact_id": "e9e599a34a3dc6858ca70b60fa57be45822805d8568d44b368bdab8cb2de64d6"
+     },
+     {
+      "sentence": 3,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "b23cd61a3c7eb65004f85c933d726ea218c97d142512cb7fa288334d9fc584e0"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c20",
+   "company": "Company 20",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.375,
+    "warrant": 0.0,
+    "receptivity": 0.818214,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "is_hiring:{\"hiring\":true}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "job description lists platform engineer kubernetes",
+    "words": 43,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: The careers page lists a data engineer role, Python and Snowflake.",
+     "Also: Entrackr reported a Series A of forty crore.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       14,
+       90
+      ],
+      "fact_id": "c30855be88c16a8c96bfacf7573123ed7e447dcf549ed74ab1c2b75890046f7d"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "4610096a98654b85bf21513db972df583dc5a7b00e0f1d95abec5c1667501899"
+     },
+     {
+      "sentence": 3,
+      "cite": "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+      "span": [
+       6,
+       49
+      ],
+      "fact_id": "3918d97c0c6af2b559f74a51a33668d67605dfccee25a6812540cccaba9575f7"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6977
+   }
+  },
+  {
+   "id": "c21",
+   "company": "Company 21",
+   "facts_known": 7,
+   "axes": {
+    "fit": 0.375,
+    "warrant": 0.0,
+    "receptivity": 0.714826,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.305); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "is_hiring:{\"hiring\":true}",
+     "team_size:{\"size\":24}",
+     "describes_itself_as:{\"value\":\"building for India\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c22",
+   "company": "Company 22",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.6666666666666666,
+    "warrant": 0.25,
+    "receptivity": 0.48055,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "team_size:{\"size\":24}",
+     "yc_batch:{\"batch\":\"W23\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c23",
+   "company": "Company 23",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.5,
+    "warrant": 0.0,
+    "receptivity": 0.732536,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "team_size:{\"size\":24}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c24",
+   "company": "Company 24",
+   "facts_known": 7,
+   "axes": {
+    "fit": 0.5714285714285714,
+    "warrant": 0.0,
+    "receptivity": 0.579419,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 4,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "is_hiring:{\"hiring\":true}",
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "changelog billing moved stripe razorpay march.",
+    "words": 46,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+     "Also: The engineering blog says the ledger is Go, Postgres and Kafka.",
+     "Also: YourStory reported the company was named in a state procurement list.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+      "span": [
+       15,
+       80
+      ],
+      "fact_id": "a9f370cc6a4a74f17393e071652899a7d8a804d15cf4b53d8f891ab74c538c35"
+     },
+     {
+      "sentence": 2,
+      "cite": "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+      "span": [
+       6,
+       68
+      ],
+      "fact_id": "41dfbdab92d71f8ec6babc13f25afaff8935b40f566ab2ed1a596f2b7e5886f8"
+     },
+     {
+      "sentence": 3,
+      "cite": "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+      "span": [
+       6,
+       74
+      ],
+      "fact_id": "2634fcc23ce2600125276e4aab4624471c1073f9c71e1e5a15f83e73a4b4699f"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7174
+   }
+  },
+  {
+   "id": "c25",
+   "company": "Company 25",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.4,
+    "warrant": 0.25,
+    "receptivity": 0.575702,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "is_hiring:{\"hiring\":true}",
+     "team_size:{\"size\":24}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "careers page lists backend engineer role",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: A commit to pgbouncer-exporter came from the company's GitHub org.",
+     "Also: The release notes mention the TypeScript rewrite of the Node.js API.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       14,
+       77
+      ],
+      "fact_id": "654daffbc567a5f8179d84b79c0f2fb4381320fd18627aa95d25c22b03fd37dc"
+     },
+     {
+      "sentence": 2,
+      "cite": "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "710367fcaf5caccdc4ba5a73d64782fa5273299abbd5d6f308d2342842808710"
+     },
+     {
+      "sentence": 3,
+      "cite": "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+      "span": [
+       6,
+       73
+      ],
+      "fact_id": "258fede25aee2029464a3194757f0ab3ddb230df0e38ea9a555cc14f413d5095"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c26",
+   "company": "Company 26",
+   "facts_known": 2,
+   "axes": {
+    "fit": null,
+    "warrant": 0.0,
+    "receptivity": null,
+    "abstentions": [
+     "fit",
+     "receptivity"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 0,
+    "chosen": [
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c27",
+   "company": "Company 27",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.2,
+    "warrant": 0.0,
+    "receptivity": 0.626155,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.308); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "team_size:{\"size\":24}",
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c28",
+   "company": "Company 28",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.4,
+    "warrant": 0.0,
+    "receptivity": 0.575732,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 0,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "is_hiring:{\"hiring\":true}",
+     "team_size:{\"size\":24}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c29",
+   "company": "Company 29",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.42857142857142855,
+    "warrant": 0.25,
+    "receptivity": 0.690767,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "engineering blog ledger postgres kafka.",
+    "words": 46,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+     "Also: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+      "span": [
+       15,
+       77
+      ],
+      "fact_id": "8ffa109e08b54be6d49e1fa80d78a3f9181fac7fff4dfb65a3712b16f57ad15f"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       6,
+       69
+      ],
+      "fact_id": "18794b557348ef83e659b7c939e6e6b504782c88873b9be75fb9c5c7bb817a3a"
+     },
+     {
+      "sentence": 3,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       6,
+       82
+      ],
+      "fact_id": "71ed16678db16f0f9c99f3f0a783a079c8ab927479f495be96d6621495a81de1"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7174
+   }
+  },
+  {
+   "id": "c30",
+   "company": "Company 30",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.5,
+    "warrant": 0.0,
+    "receptivity": 0.234011,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "changelog billing moved stripe razorpay march.",
+    "words": 45,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+     "Also: YourStory reported the company was named in a state procurement list.",
+     "Also: The YC directory lists the company in the W23 batch.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+      "span": [
+       15,
+       80
+      ],
+      "fact_id": "b1b2352c0b2a85a6d24a752438f67c1fd6ee71098f303f77a3090db1e21249e6"
+     },
+     {
+      "sentence": 2,
+      "cite": "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+      "span": [
+       6,
+       74
+      ],
+      "fact_id": "4af40058d833b00e4f4a5a74511ab273438f50b9b28fb2b77978a33f8f50e050"
+     },
+     {
+      "sentence": 3,
+      "cite": "yc_batch:{\"batch\":\"W23\"}",
+      "span": [
+       6,
+       57
+      ],
+      "fact_id": "f309a5275659c3260e96454a554199d7004ff29bc5935990d7d764df2bd3d5c5"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7111
+   }
+  },
+  {
+   "id": "c31",
+   "company": "Company 31",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.6,
+    "warrant": 0.0,
+    "receptivity": 0.626182,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.317); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "team_size:{\"size\":24}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c32",
+   "company": "Company 32",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.75,
+    "warrant": 0.25,
+    "receptivity": 0.575732,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "is_hiring:{\"hiring\":true}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "raised_round:{\"amount_inr\":80000000,\"round\":\"Seed\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c33",
+   "company": "Company 33",
+   "facts_known": 4,
+   "axes": {
+    "fit": 1.0,
+    "warrant": 0.0,
+    "receptivity": 0.183178,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.327); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "is_hiring:{\"hiring\":true}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c34",
+   "company": "Company 34",
+   "facts_known": 4,
+   "axes": {
+    "fit": 0.6666666666666666,
+    "warrant": 0.0,
+    "receptivity": 0.77868,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "focus_sector:{\"sector\":\"fintech\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "careers page lists backend engineer role",
+    "words": 43,
+    "prose": [
+     "Hi Founder —",
+     "Saw the role: The careers page lists a backend engineer role, Go and Postgres.",
+     "Also: YourStory reported the company was named in a state procurement list.",
+     "Also: Entrackr reported a Series A of forty crore.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+      "span": [
+       14,
+       77
+      ],
+      "fact_id": "1012d821653d43399d36229216ad9aba33f45a44dec65c2efa2c8064ab17feb8"
+     },
+     {
+      "sentence": 2,
+      "cite": "in_the_news:{\"headline\":\"named in a state procurement list\"}",
+      "span": [
+       6,
+       74
+      ],
+      "fact_id": "5fedb1735ee140135dd1f1e226eff0f59f47c06cc7a6a256826f9ffd54a674bc"
+     },
+     {
+      "sentence": 3,
+      "cite": "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+      "span": [
+       6,
+       49
+      ],
+      "fact_id": "2b1df5d7ae4f759f2b6806ff5051e8ad00086ffff1039c20775aed65a6845815"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6977
+   }
+  },
+  {
+   "id": "c35",
+   "company": "Company 35",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.36363636363636365,
+    "warrant": 0.0,
+    "receptivity": 0.599861,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+     "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+     "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "focus_sector:{\"sector\":\"fintech\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "engineering blog ledger postgres kafka.",
+    "words": 46,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The engineering blog says the ledger is Go, Postgres and Kafka.",
+     "Also: The job description also lists a platform engineer, Kubernetes and Terraform.",
+     "Also: The careers page lists a data engineer role, Python and Snowflake.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"go\",\"postgres\",\"kafka\"]}",
+      "span": [
+       15,
+       77
+      ],
+      "fact_id": "74e66e152ac9c96c9d68ee1b1a25fa9b6ea02de3ebcbac6a033545c312a32477"
+     },
+     {
+      "sentence": 2,
+      "cite": "has_open_role:{\"tags\":[\"kubernetes\",\"terraform\"],\"title\":\"Platform engineer\"}",
+      "span": [
+       6,
+       82
+      ],
+      "fact_id": "1e972bc619062b26e9eaea9f8bf483135103b3e2b56c3676fd431ec3d40add07"
+     },
+     {
+      "sentence": 3,
+      "cite": "has_open_role:{\"tags\":[\"python\",\"snowflake\"],\"title\":\"Data engineer\"}",
+      "span": [
+       6,
+       71
+      ],
+      "fact_id": "c75cb653d9566cf52d8063969ad5184e297a22002ac78804d8149a91455386d7"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.7174
+   }
+  },
+  {
+   "id": "c36",
+   "company": "Company 36",
+   "facts_known": 6,
+   "axes": {
+    "fit": 0.3333333333333333,
+    "warrant": 0.25,
+    "receptivity": 0.48055,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.295); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "has_open_role:{\"tags\":[\"go\",\"postgres\"],\"title\":\"Backend engineer\"}",
+     "commits_to:{\"repo\":\"pgbouncer-exporter\"}",
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "yc_batch:{\"batch\":\"W23\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c37",
+   "company": "Company 37",
+   "facts_known": 5,
+   "axes": {
+    "fit": 0.4,
+    "warrant": 0.0,
+    "receptivity": null,
+    "abstentions": [
+     "receptivity"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "1 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.350); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 1,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "uses_technology:{\"tags\":[\"typescript\",\"node.js\"]}",
+     "focus_sector:{\"sector\":\"fintech\"}",
+     "team_size:{\"size\":24}",
+     "operates_in:{\"city\":\"Bengaluru\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  },
+  {
+   "id": "c38",
+   "company": "Company 38",
+   "facts_known": 3,
+   "axes": {
+    "fit": 0.6666666666666666,
+    "warrant": 0.0,
+    "receptivity": 0.443811,
+    "abstentions": []
+   },
+   "selection": {
+    "sendable": true,
+    "refusal": null,
+    "strong": 2,
+    "chosen": [
+     "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+     "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+     "yc_batch:{\"batch\":\"W23\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": {
+    "model": "template@1",
+    "subject": "changelog billing moved stripe razorpay march.",
+    "words": 42,
+    "prose": [
+     "Hi Founder —",
+     "Saw the stack: The changelog says billing moved from Stripe to Razorpay in March.",
+     "Also: Entrackr reported a Series A of forty crore.",
+     "Also: The YC directory lists the company in the W23 batch.",
+     "Worth fifteen minutes this week?"
+    ],
+    "bindings": [
+     {
+      "sentence": 1,
+      "cite": "uses_technology:{\"tags\":[\"razorpay\",\"postgres\"]}",
+      "span": [
+       15,
+       80
+      ],
+      "fact_id": "b3c48926e06bf18f4b6831bf4a6e7ae478a8361d6ebe0baa452264be37f89de9"
+     },
+     {
+      "sentence": 2,
+      "cite": "raised_round:{\"amount_inr\":400000000,\"round\":\"Series A\"}",
+      "span": [
+       6,
+       49
+      ],
+      "fact_id": "a5c71d4f835727f85475da2f9dd809659bce8f769724b948d49a793d1c6ed44f"
+     },
+     {
+      "sentence": 3,
+      "cite": "yc_batch:{\"batch\":\"W23\"}",
+      "span": [
+       6,
+       57
+      ],
+      "fact_id": "95c584ca4ead70526234e321fb8e5d45831f3987b01fedfee470c574b68bc714"
+     }
+    ],
+    "gates": [
+     {
+      "gate": "G1",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G2",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G5",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G6",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G7",
+      "outcome": "pass",
+      "why": null
+     },
+     {
+      "gate": "G8",
+      "outcome": "abstain",
+      "why": "no independent scorer configured. §8.11: a scorer from the generator's own family measures family resemblance, so G8 abstains rather than borrowing one."
+     },
+     {
+      "gate": "G3",
+      "outcome": "abstain",
+      "why": "AUC 0.393 against a 1.5B generator — anti-correlated with its purpose"
+     },
+     {
+      "gate": "G4",
+      "outcome": "abstain",
+      "why": "AUC 0.319, and the asserted threshold was not dimensionally meaningful"
+     }
+    ],
+    "passed": true,
+    "failed_gate": null,
+    "only_for_them": 0.6905
+   }
+  },
+  {
+   "id": "c39",
+   "company": "Company 39",
+   "facts_known": 2,
+   "axes": {
+    "fit": null,
+    "warrant": 0.0,
+    "receptivity": null,
+    "abstentions": [
+     "fit",
+     "receptivity"
+    ]
+   },
+   "selection": {
+    "sendable": false,
+    "refusal": "0 fact(s) clear the strong bar (relevance > 0.5 and specificity >= 0.257); 2 are needed. Nothing here is worth a letter yet.",
+    "strong": 0,
+    "chosen": [
+     "operates_in:{\"city\":\"Bengaluru\"}",
+     "describes_itself_as:{\"value\":\"building for India\"}"
+    ],
+    "specificity_measurable": true
+   },
+   "draft": null
+  }
+ ]
+}

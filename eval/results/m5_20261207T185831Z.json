@@ -1,0 +1,85 @@
+{
+  "at": "2026-12-07T18:58:31.457340+00:00",
+  "profile": {
+    "email": "e3@example.invalid",
+    "version": 5,
+    "profile_id": "b60da0fa-395b-480e-930e-72b12c4e5591",
+    "resume_ref": "sha256:8c36d5255ec44898c1a4e7601a6ac0556a828d1904abed9bc078bb22eb88b96c",
+    "preferences": {},
+    "constraints": {},
+    "voice_conditions_generation": false,
+    "counts": {
+      "confirmed": 1,
+      "extracted": 17
+    },
+    "live_fields": 18,
+    "staleness": {
+      "profile_id": "b60da0fa-395b-480e-930e-72b12c4e5591",
+      "version": 5,
+      "scores": 0,
+      "stale_scores": 0,
+      "stale_drafts": 0
+    }
+  },
+  "candidates": {
+    "email": "e3@example.invalid",
+    "profile_version": 5,
+    "rows": [],
+    "note": "`fit`/`warrant`/`receptivity` are stored NOT NULL, so an axis that abstained is written as 0.0. `score` recomputes and shows the abstention; this command shows the index."
+  },
+  "exit_test": {
+    "email": "e3@example.invalid",
+    "criteria": {
+      "a_correction_bumps_the_version": true,
+      "the_old_versions_scores_are_gone": true,
+      "nothing_stale_is_left_behind": true,
+      "the_resume_is_a_digest_and_not_a_document": true,
+      "approved_and_sent_drafts_were_not_touched": true,
+      "every_unsent_draft_was_held": true
+    },
+    "pass": true,
+    "version": {
+      "before": 5,
+      "after": 6
+    },
+    "cascade": {
+      "version": 6,
+      "scores_dropped": 0,
+      "drafts_held": 0,
+      "drafts_left_alone": 0
+    },
+    "staleness_now": {
+      "profile_id": "7013be49-623b-4ddd-a35d-a8959366fc20",
+      "version": 6,
+      "scores": 0,
+      "stale_scores": 0,
+      "stale_drafts": 0
+    },
+    "drafts": {
+      "before": {
+        "068f5a8d-40d0-4768-b1c0-cd35fe32fc39": "rejected",
+        "5dd4fc42-d9cd-4618-91c1-6b94b38511b9": "rejected",
+        "fbf3b761-f55d-4f4e-83b0-b4c8e73526af": "rejected"
+      },
+      "after": {
+        "068f5a8d-40d0-4768-b1c0-cd35fe32fc39": "rejected",
+        "5dd4fc42-d9cd-4618-91c1-6b94b38511b9": "rejected",
+        "fbf3b761-f55d-4f4e-83b0-b4c8e73526af": "rejected"
+      },
+      "protected": {
+        "068f5a8d-40d0-4768-b1c0-cd35fe32fc39": "rejected",
+        "5dd4fc42-d9cd-4618-91c1-6b94b38511b9": "rejected",
+        "fbf3b761-f55d-4f4e-83b0-b4c8e73526af": "rejected"
+      },
+      "moved_when_it_should_not_have": {},
+      "expected_to_be_held": {},
+      "not_held": {},
+      "vacuous": false
+    },
+    "f1": "not measured here. `python eval/e1_profile.py` owns \u00a710.2's F1 \u2265 0.90, and its header states the bias: the labelled set was written by the extractor's author.",
+    "unmeasured": [
+      "F1 against r\u00e9sum\u00e9s this project did not write. The labelled set is eight self-authored documents and it now scores 1.000, which means it has stopped discriminating. See docs/milestones/m5-exit-report.md.",
+      "Whether a person agrees with what the extractor read. S1 is the screen that would tell us and it is not built; `unsure` is the extractor's own estimate of where it would be told it is wrong."
+    ]
+  }
+}

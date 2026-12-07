@@ -159,26 +159,34 @@ def test_a_failing_item_rolls_back_only_its_own_work(session, monkeypatch):
 
 def test_unimplemented_kind_fails_loudly_and_names_its_milestone(session):
     # The kind this test uses moves forward one milestone at a time — M1
-    # implements `resolve`, M3 implements `embed` — so it is `generate`'s turn.
-    # The rule is unchanged: a kind nobody implements must land in `failed`
-    # with its milestone named, never in `done`. `generate` is also per-user
-    # (§10.1 principle 5), which is why this one needs a user to enqueue at all.
+    # implements `resolve`, M3 implements `embed`, M6 implements `generate` and
+    # `gate` — so `send` is the last one left, and it is the last time this
+    # test can be written at all. The rule is unchanged: a kind nobody
+    # implements must land in `failed` with its milestone named, never in
+    # `done`. `send` is also per-user (§10.1 principle 5), which is why this
+    # one needs a user to enqueue at all.
+    #
+    # The milestone named has moved too, and that is a correction rather than
+    # a renumbering: `handlers.UNIMPLEMENTED` said "M7 — Sending", and §10.2's
+    # eleven milestones put §7.10's outbox and `assert_sendable` in **M8 —
+    # Delivery**, with M7 being the review interface. A `failed` row should
+    # name the milestone that will fix it.
     user_id = str(
         session.execute(
             text("INSERT INTO app_user (email) VALUES ('tick@example.invalid') RETURNING user_id")
         ).scalar_one()
     )
-    work.enqueue(session, "generate", user_id=user_id)
+    work.enqueue(session, "send", user_id=user_id)
     session.commit()
-    summary = run_tick(budget_ms=10_000, kinds=["generate"])
+    summary = run_tick(budget_ms=10_000, kinds=["send"])
     assert summary.failed == 1
     assert summary.done == 0
     # The tick also enqueues its nightly cadence, so filter to the kind under test.
     row = session.execute(
-        text("SELECT state, last_error FROM work_item WHERE kind = 'generate'")
+        text("SELECT state, last_error FROM work_item WHERE kind = 'send'")
     ).one()
     assert row.state == "failed", "an unimplemented kind must never land in done"
-    assert "M6" in row.last_error, row.last_error
+    assert "M8" in row.last_error, row.last_error
 
 
 def test_tick_recovers_an_expired_lease_before_claiming(session, probe):
