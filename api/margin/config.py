@@ -105,6 +105,62 @@ class Settings(BaseSettings):
     That is the useful shape for a dev machine too — nothing happens unless you
     ask for it."""
 
+    # ── M3, retrieval (§7.6) ───────────────────────────────────────────
+    embed_provider: str = Field("hashing", alias="EMBED_PROVIDER")
+    """`bge` or `hashing`. §7.6 specifies `bge`; the default here is
+    `hashing`.
+
+    That inversion is deliberate and it is the honest default for *this*
+    repository rather than for a production deployment. `bge` needs
+    `sentence-transformers`, which means torch: about 2 GB installed, and a
+    hard failure on any machine that does not have it. A default that cannot
+    run on a clean checkout turns `pytest` into an installation problem, and
+    §0.4's whole posture is that a stranger clones the repo and it works.
+
+    What the default costs is stated where it cannot be missed: the provider's
+    name lands in `company.embed_model`, so a corpus embedded with it is
+    self-identifying, and every retrieval report names the model it searched
+    with. §7.6's measured figures — R@1 0.445, MRR@20 0.493 — apply to `bge`
+    and to nothing else. A deployment that wants them sets this to `bge`."""
+
+    embed_model: str = Field("BAAI/bge-small-en-v1.5", alias="EMBED_MODEL")
+    """The sentence-transformers model id for `EMBED_PROVIDER=bge`.
+
+    `company.embedding` is `halfvec(384)`, so a model of another width is
+    refused at construction rather than row by row mid-sweep. §7.6 rejected
+    `EmbeddingGemma-300m` for exactly that reason: 768 dimensions doubles
+    vector storage and breaks §9.2's 500 MB budget."""
+
+    rerank_provider: str = Field("none", alias="RERANK_PROVIDER")
+    """`none` or `cross-encoder`. §7.6's stage 3.
+
+    `none` is the free tier, not a degraded mode: the stage is skipped, the
+    fusion order stands, and the retrieval report says `reranked: false` so a
+    reader can tell "not run" from "ran and changed nothing"."""
+
+    rerank_model: str = Field(
+        "cross-encoder/ms-marco-MiniLM-L-6-v2", alias="RERANK_MODEL"
+    )
+    """§7.6's reranker. Chosen for two free vCPUs, not for the leaderboard —
+    `bge-reranker-v2-m3` scores better and is ~25× the parameters."""
+
+    retrieval_w_lex: float = Field(0.1, alias="RETRIEVAL_W_LEX")
+    """The lexical arm's weight in §7.6's weighted RRF.
+
+    **A config value, not a constant**, and the reason is G12. §8.9 measured
+    0.1 as the lowest-cost setting that still wins on the rare-token slice at
+    every depth, against a plain equal-weight RRF that was the worst
+    configuration tested. But E0's query distribution is E0's — 33% rare-token
+    because of how E0 builds queries — and the product's real distribution is
+    unknown. E1 re-fits this; until then it is a measured floor rather than a
+    tuned optimum, and it must be changeable without a deploy."""
+
+    hnsw_ef_search: int = Field(100, alias="HNSW_EF_SEARCH")
+    """§7.6's `SET hnsw.ef_search = 100`, applied per statement with `SET
+    LOCAL` rather than on the pool: a higher `ef_search` buys recall for a
+    query and costs latency for every other user of the connection, and the
+    pool is shared with ingest."""
+
     send_enabled: bool = Field(False, alias="SEND_ENABLED")
     """§0.4: no emails to real founders. Deny by default, at the config layer
     as well as in assert_sendable(), because two independent controls is the

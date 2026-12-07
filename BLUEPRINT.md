@@ -3763,7 +3763,9 @@ er_decision        pair_id · left_id · right_id · score · signals jsonb
 
 company            company_id · entity_id · name · domain · cin · sector ltree
                    · hq_city · hq_timezone · description · tech_csv
-                   · recent_text · search tsvector · embedding halfvec(384)
+                   · recent_text · embedding halfvec(384) · search tsvector
+                   · embed_digest bytea · embedded_digest bytea · embed_model
+                   · embedded_at
 person             person_id · entity_id · name · public_role
 affiliation        person_id · company_id · role · valid_from · valid_to
 

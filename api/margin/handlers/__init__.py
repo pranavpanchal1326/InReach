@@ -14,6 +14,12 @@ control plane precedes the data"). The kinds in `margin.work.PRIORITY` that
 have no handler here are M1–M6's, and they are listed in `UNIMPLEMENTED` so
 that the failure message names the milestone rather than looking like a bug.
 
+M3 implements `embed` in `margin.handlers.retrieval`, and it is gone from
+`UNIMPLEMENTED` accordingly. It is **not** in `work.USER_SCOPED` either, for
+the reason §11.1 gives: `embedding` is a shared-corpus column, one copy read by
+every user, so the work that fills it carries no `user_id`. A per-user embed
+stage would encode the same company once per user.
+
 M2 implements `enrich` in `margin.handlers.emails`, and it is gone from
 `UNIMPLEMENTED` accordingly. It is also no longer in `work.USER_SCOPED`: the
 tables it fills are shared-corpus tables, and that constant says why.
@@ -44,7 +50,6 @@ HANDLERS: Final[dict[str, Handler]] = {}
 #: Declared in §7.1's DAG, built later. The milestone each belongs to, so a
 #: `failed` row explains itself.
 UNIMPLEMENTED: Final[dict[str, str]] = {
-    "embed": "M3 — Retrieval",
     "generate": "M6 — Generation",
     "gate": "M6 — Generation",
     "send": "M7 — Sending",
@@ -111,3 +116,4 @@ def load_extra() -> list[str]:
 from margin.handlers import data as _data  # noqa: E402,F401
 from margin.handlers import emails as _emails  # noqa: E402,F401
 from margin.handlers import retain as _retain  # noqa: E402,F401
+from margin.handlers import retrieval as _retrieval  # noqa: E402,F401

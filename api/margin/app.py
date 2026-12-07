@@ -6,9 +6,11 @@ GET    /health                   liveness, queue depth, quota remaining
 GET    /ingest/status            per-source freshness, backoff, watermarks
 GET    /er/review                §7.5's review queue
 POST   /er/review/{pair_id}      a human decision on one pair
+GET    /retrieve                 §7.6's four stages, for one query
 ```
 
-The last three are M1's and are additions to Appendix C's OPS block, which has
+`/retrieve` is M3's and the other three are M1's; all four are additions to
+Appendix C's OPS block, which has
 been updated to match. They carry the same bearer token as `/tick`, and that is
 worth being precise about rather than quiet about: the token authenticates *the
 control plane*, not a person. So on `POST /er/review/{pair_id}` the
@@ -50,6 +52,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from margin import corpus, er, facts, quota, schedule, work
+from margin.retrieval import search
 from margin.config import settings
 from margin.db import session as db_session
 from margin.handlers import implemented, load_extra
@@ -210,6 +213,10 @@ async def health(request: Request) -> JSONResponse:
             age = schedule.seconds_since_last_tick(s)
             depth = work.depth_by_stage(s)
             remaining = quota.snapshot(s)
+            # §10.2 grades M3 on recall, and recall over a corpus that is
+            # mostly unembedded measures the embed queue rather than the
+            # retriever. This is the number that says which is being measured.
+            retrieval = search.coverage(s)
     except Exception as exc:  # noqa: BLE001
         return problem(
             request,
@@ -230,6 +237,7 @@ async def health(request: Request) -> JSONResponse:
         "quota_remaining": remaining,
         "failed_items": uncertain,
         "handlers": implemented(),
+        "retrieval": retrieval,
         "send_enabled": settings().send_enabled,
     }
     code = status.HTTP_200_OK if not stale else status.HTTP_503_SERVICE_UNAVAILABLE
@@ -395,3 +403,62 @@ async def er_decide(
         )
     out["trace_id"] = request.state.trace_id
     return JSONResponse(out)
+
+
+# ════════════════════════════════════════════════════════════════════════
+# M3 — retrieval's operator surface
+# ════════════════════════════════════════════════════════════════════════
+
+
+@app.get("/retrieve")
+async def retrieve(
+    request: Request,
+    _token: Annotated[str, Depends(require_tick_token)],
+    q: str,
+    k: int = 8,
+    w_lex: float | None = None,
+    depth: int = 200,
+) -> JSONResponse:
+    """Run §7.6's four stages for one query and return the whole report.
+
+    An operator route rather than a product route, and the distinction is the
+    reason it returns a report instead of a list. S2 — the list a user reviews
+    — is ranked, not retrieved: §7.7's features and `candidate_score` decide
+    its order, and this endpoint deliberately exposes the stage *below* that
+    one. What it is for is answering "why is this company in the candidate set
+    and that one not", which is a question about retrieval and is unanswerable
+    from a ranked list.
+
+    `w_lex` and `depth` are overridable per request because G12 is open: the
+    product's real query distribution is unknown, §8.9 fitted 0.1 on E0's
+    distribution, and re-fitting means sweeping the parameter against real
+    queries. A parameter that needs a deploy to change does not get swept.
+    """
+    query = (q or "").strip()
+    if not query:
+        return problem(
+            request,
+            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            title="Empty query",
+            detail="`q` is required and must not be blank.",
+        )
+    try:
+        with db_session() as s:
+            report = search.retrieve(
+                s,
+                query[:1_000],
+                k=max(1, min(k, 50)),
+                depth=max(10, min(depth, 1_000)),
+                w_lex=w_lex,
+            )
+    except Exception as exc:  # noqa: BLE001
+        log.exception("retrieve failed", extra={"trace": request.state.trace_id})
+        return problem(
+            request,
+            code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            title="Retrieval failed",
+            detail=f"{type(exc).__name__}: {exc}"[:300],
+        )
+    body = report.as_dict()
+    body["trace_id"] = request.state.trace_id
+    return JSONResponse(body)

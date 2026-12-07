@@ -33,6 +33,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
@@ -252,8 +253,39 @@ class Company(Base):
     description: Mapped[str | None] = mapped_column(Text)
     tech_csv: Mapped[str | None] = mapped_column(Text)
     recent_text: Mapped[str | None] = mapped_column(Text)
-    search: Mapped[str | None] = mapped_column(TSVECTOR)
+    #: Generated, never written (migration 0006). `corpus._ENRICH_COMPANY`
+    #: fills `description` and `tech_csv` gaps long after the row is inserted,
+    #: and a derived column that application code maintains is one that
+    #: eventually disagrees with the row it is derived from. The expression is
+    #: §7.6's, including `simple` for `name` and `tech_csv` so an exact
+    #: technology token survives stemming.
+    search: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "setweight(to_tsvector('simple', coalesce(name, '')), 'A') || "
+            "setweight(to_tsvector('english', coalesce(description, '')), 'B') || "
+            "setweight(to_tsvector('simple', coalesce(tech_csv, '')), 'A') || "
+            "setweight(to_tsvector('english', coalesce(recent_text, '')), 'C')",
+            persisted=True,
+        ),
+    )
     embedding: Mapped[list[float] | None] = mapped_column(HALFVEC(384))
+    #: md5 of the document text **as it is now** — see `company_doc_text()`.
+    embed_digest: Mapped[bytes | None] = mapped_column(
+        LargeBinary,
+        Computed(
+            "decode(md5(company_doc_text(name, sector::text, tech_csv, "
+            "description, recent_text)), 'hex')",
+            persisted=True,
+        ),
+    )
+    #: md5 of the document text the stored `embedding` was built from. The pair
+    #: is the staleness test, and `ix_company_embed_stale` is its index.
+    embedded_digest: Mapped[bytes | None] = mapped_column(LargeBinary)
+    #: Which model produced `embedding`. Two models' vectors are not comparable
+    #: (§7.6 measured the swap), and nothing in a vector says which one made it.
+    embed_model: Mapped[str | None] = mapped_column(Text)
+    embedded_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         # One company row per entity: `entity` is the resolution target, so a
@@ -272,6 +304,21 @@ class Company(Base):
             postgresql_using="hnsw",
             postgresql_with={"m": 16, "ef_construction": 64},
             postgresql_ops={"embedding": "halfvec_cosine_ops"},
+        ),
+        # A vector and the digest of the text it was built from are present
+        # together or not at all; otherwise a half-written row reads as fresh
+        # and the sweep skips it forever (migration 0006).
+        CheckConstraint(
+            "(embedding IS NULL) = (embedded_digest IS NULL)", name="embedded_digest_paired"
+        ),
+        # The stale queue, as an index: the nightly sweep costs O(stale)
+        # rather than a sequential scan over the corpus.
+        Index(
+            "ix_company_embed_stale",
+            "company_id",
+            postgresql_where=text(
+                "embedding IS NULL OR embedded_digest IS DISTINCT FROM embed_digest"
+            ),
         ),
         CheckConstraint("sector IS NULL OR nlevel(sector) <= 3", name="sector_depth"),
         # ADR-0001: `sector` must be a path the taxonomy actually contains.

@@ -301,6 +301,10 @@
   "company": {
     "checks": [
       [
+        "ck_company_embedded_digest_paired",
+        "(embedding IS NULL) = (embedded_digest IS NULL)"
+      ],
+      [
         "ck_company_sector_depth",
         "sector IS NULL OR nlevel(sector) <= 3"
       ]
@@ -374,15 +378,39 @@
       },
       {
         "default": null,
+        "name": "embedding",
+        "nullable": true,
+        "type": "halfvec(384)"
+      },
+      {
+        "default": null,
         "name": "search",
         "nullable": true,
         "type": "tsvector"
       },
       {
         "default": null,
-        "name": "embedding",
+        "name": "embed_digest",
         "nullable": true,
-        "type": "halfvec(384)"
+        "type": "bytea"
+      },
+      {
+        "default": null,
+        "name": "embedded_digest",
+        "nullable": true,
+        "type": "bytea"
+      },
+      {
+        "default": null,
+        "name": "embed_model",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "embedded_at",
+        "nullable": true,
+        "type": "timestamptz"
       }
     ],
     "foreign_keys": [
@@ -419,6 +447,13 @@
         "ix_company_domain",
         [
           "domain"
+        ],
+        false
+      ],
+      [
+        "ix_company_embed_stale",
+        [
+          "company_id"
         ],
         false
       ],

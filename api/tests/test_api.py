@@ -52,11 +52,13 @@ def test_tick_returns_a_work_summary(client, session):
     )
     assert r.status_code == 200
     body = r.json()
-    # Two: the enqueued item, plus the nightly `retain` cadence this tick is
-    # the first to schedule (§9.11).
-    assert body["done"] == 2
+    # Three: the enqueued item, plus the two control-plane cadences this tick
+    # is the first to schedule — the nightly `retain` (§9.11) and the hourly
+    # `embed` sweep (§7.6, M3). Both run and both complete with a count of
+    # zero on an empty corpus, which is `done` and not `failed`.
+    assert body["done"] == 3
     assert body["failed"] == 0
-    assert body["scheduled"] == {"retain.nightly": body["scheduled"]["retain.nightly"]}
+    assert set(body["scheduled"]) == {"retain.nightly", "embed.hourly"}
     assert body["budget_ms"] == 10_000
     assert "queue_depth" in body and "quota_remaining" in body
     assert body["trace_id"]

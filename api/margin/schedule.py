@@ -16,6 +16,12 @@ carries the period bucket it belongs to, so enqueueing it is idempotent on
 That is what makes the system *late, never wrong* (ADR-0002 consequence 3),
 and it is why nothing here needs a lock or a leader.
 
+M3 adds a second control-plane cadence — the embed sweep — for the same
+reason the retention job is one: it is work nobody asks for by name, it must
+happen whether or not anything was ingested (a company's text can change
+through entity resolution, not only through ingest), and a stage that only runs
+when something remembers to enqueue it is a stage that silently stops.
+
 M0 declared one cadence, because M0 built the control plane and not the stages
 (§10.1 principle 2): declaring §7.4's source cadences before their handlers
 existed would only have manufactured `failed` rows. M1 brings the handlers, so
@@ -72,6 +78,14 @@ CADENCES: Final[tuple[Cadence, ...]] = (
     # 19:30 UTC puts it half an hour after §9.9's backup, so a night's deletions
     # are always in the following morning's dump rather than straddling it.
     Cadence("retain.nightly", "retain", timedelta(days=1), offset=timedelta(hours=19, minutes=30)),
+    # M3 — the embed sweep (§7.6 stage 1b). Hourly rather than nightly, and
+    # that is a decision about *freshness of retrieval* rather than about load:
+    # a company that arrived from an RSS feed this morning is exactly the kind
+    # of company `receptivity` is about, and one that cannot be retrieved until
+    # tomorrow has been ingested and not indexed. The sweep is bounded by its
+    # own partial index, so an hour in which nothing changed costs one index
+    # scan that returns nothing.
+    Cadence("embed.hourly", "embed", timedelta(hours=1), offset=timedelta(minutes=35)),
 )
 
 #: Each source's cadence spreads across the period rather than landing on the

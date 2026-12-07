@@ -118,6 +118,20 @@ def ingest(session: Session, lease: Lease) -> dict[str, Any]:
             dedupe_key=f"resolve:{key}:{_today(session)}",
         )
         out["enqueued"] = "resolve"
+        # Landed text is stale text: `land_many` writes `description`,
+        # `tech_csv` and `recent_text`, and migration 0006's generated
+        # `embed_digest` has already moved out from under whatever vector the
+        # company had. One sweep per source per day, deduped the same way as
+        # the resolve pass — the hourly cadence would pick these up anyway, and
+        # this is what makes a fresh company retrievable in the tick that
+        # landed it rather than up to an hour later.
+        work.enqueue(
+            session,
+            "embed",
+            payload=json.dumps({"after": key}),
+            dedupe_key=f"embed:{key}:{_today(session)}",
+        )
+        out["enqueued_embed"] = True
     return out
 
 
