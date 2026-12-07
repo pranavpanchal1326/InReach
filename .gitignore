@@ -1,0 +1,65 @@
+# ── secrets ────────────────────────────────────────────────────────────
+# §0.4: "No keys in the repo, ever." `.env.example` is the documented
+# shape of the environment and is committed; anything holding a real
+# value is not. The negation is listed after the pattern because the
+# last matching rule wins.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── a database dump is personal data ──────────────────────────────────
+# §9.9's backups go to a private release asset, never into the tree.
+# §11.11 makes `audit_log` append-only and retention a scheduled job;
+# a dump committed here would outlive both.
+backups/
+*.dump
+*.dump.gz
+
+# ── build and tooling ─────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+dist/
+.stylelintcache
+
+# ── soak and eval output ──────────────────────────────────────────────
+# The JSON reports under eval/results are evidence and are committed;
+# the per-run worker logs are stdout from a throwaway uvicorn and are
+# not. Keeping both would make every soak run a diff.
+eval/results/*.worker.log
+eval/results/*.log
+!eval/results/README.md
+
+# ── editor and OS ─────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ── someone else's pages, kept locally for reference ──────────────────
+# §1 names Mapped (mpped.com) as the reference tool and argues against
+# cloning it. Reading a competitor's site is fair; redistributing a saved
+# copy of it is not ours to do, and 40 MB of their markup, video and
+# assets would be the largest thing in this repository. The analysis that
+# used them is committed; the copies are not.
+reference/
+*Mapped.html
+*Mapped_files/
+*.mp4
+
+# ── the assignment brief is not ours to publish ───────────────────────
+Proofr _ Tech Internship Assignment Brief.md
+
+# ── fetched source data, re-fetchable ─────────────────────────────────
+# `eval/_cache` is what the E0/E2 scripts fetch and keep so a re-run is
+# cheap; `E0_CACHE` overrides the path, and nothing committed reads it.
+# The committed fixtures under `api/tests/fixtures/` are the pinned,
+# redacted inputs the tests actually use.
+eval/_cache/

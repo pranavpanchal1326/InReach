@@ -1,0 +1,133 @@
+{
+  "exit_test": "M0 \u2014 /tick advances work unattended",
+  "verdict": "FAIL",
+  "started_at": "2026-12-06T19:32:15.167031+00:00",
+  "finished_at": "2026-12-06T19:32:24.606227+00:00",
+  "configuration": {
+    "ticks": 12,
+    "interval_seconds": 0.3,
+    "budget_ms": 5000,
+    "items_fed_per_tick": 6,
+    "overlap_every": 3,
+    "chaos_every": 7
+  },
+  "coverage": {
+    "simulated_hours_at_20_min_cadence": 4.0,
+    "wall_clock_hours": 0.001,
+    "compressed": true,
+    "note": "A compressed run tests the control plane's logic over the full 216-tick sequence, not its endurance over 72 elapsed hours. Time-dependent failures (token expiry, pooler idle timeouts, slow leaks) are only covered by --interval 1200."
+  },
+  "totals": {
+    "ticks_posted": 19,
+    "ticks_non_200": 0,
+    "items_enqueued": 72,
+    "items_done_reported": 73,
+    "items_processed_distinct": 72,
+    "items_failed": 0,
+    "leases_recovered": 0,
+    "worker_restarts": 1,
+    "leftover_by_state": {
+      "done": 72
+    },
+    "database_bytes": 9944087
+  },
+  "latency_ms": {
+    "p50": 296,
+    "p95": 343,
+    "max": 343,
+    "first_decile_mean": 343,
+    "last_decile_mean": 61
+  },
+  "checks": {
+    "every_tick_returned_200": true,
+    "no_item_processed_twice": true,
+    "everything_enqueued_was_processed": true,
+    "no_failed_items": true,
+    "backlog_drained": true,
+    "no_expired_leases_left": true,
+    "health_ok_at_the_end": true,
+    "health_never_degraded_mid_run": true,
+    "latency_did_not_drift": true,
+    "evicted_worker_lost_nothing": false
+  },
+  "health_samples": [
+    {
+      "tick": 1,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 2,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 3,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 4,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 5,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 6,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 8,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 9,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 10,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 11,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 12,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    }
+  ],
+  "failures": []
+}

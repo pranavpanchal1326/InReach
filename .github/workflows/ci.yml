@@ -1,0 +1,150 @@
+# M0's standing gates.
+#
+#   §6.6  the CI design-system gate
+#   §11.13 Alembic forward-only, and a job that diffs Appendix B against
+#          `alembic upgrade head` on an empty database and fails on any
+#          difference
+#
+# Three jobs, deliberately separate: a design change should not be blocked by a
+# migration, a migration should not be blocked by a lint rule, and when both are
+# red the log should say so once each.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  design-gate:
+    name: design gate (§6.6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci
+      - name: Run all five rules
+        run: node web/scripts/gate.mjs
+      - name: Record the gate
+        if: always()
+        run: |
+          {
+            echo "### design gate — §6.6"
+            echo
+            echo '```json'
+            node web/scripts/gate.mjs --json || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  schema:
+    name: Appendix B diff (§11.13)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: margin
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # An **empty** database, as §11.13 specifies. The service container is
+      # created fresh for this job, so `alembic upgrade head` here is the only
+      # thing that has ever touched it.
+      DATABASE_URL: postgresql+psycopg://postgres:ci@127.0.0.1:5432/margin
+      TICK_TOKEN: ci-token-not-a-secret-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e "./api[dev]"
+
+      - name: Migrations have not been edited since they were frozen
+        working-directory: api
+        run: python tools/freeze_migrations.py
+
+      - name: alembic upgrade head
+        working-directory: api
+        run: python -m alembic upgrade head
+
+      - name: The migrations and the models agree
+        working-directory: api
+        # `alembic check` catches the opposite drift from the Appendix B diff:
+        # a model edited without a migration. Both directions matter, and only
+        # together do they mean the schema has one source.
+        run: python -m alembic check
+
+      - name: Appendix B matches the migrations
+        working-directory: api
+        run: python -m margin.schema_summary --check ../BLUEPRINT.md
+
+      - name: Tests
+        working-directory: api
+        run: python -m pytest -q
+
+  soak-smoke:
+    name: tick soak, compressed (M0 exit test 1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: margin
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:ci@127.0.0.1:5432/margin
+      TICK_TOKEN: ci-token-not-a-secret-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e "./api[dev]"
+      - working-directory: api
+        run: python -m alembic upgrade head
+
+      - name: 216 ticks — the full 72 h sequence, compressed
+        # The same tick count, the same overlaps and the same evictions as the
+        # 72-hour run, at 1 s spacing instead of 1,200 s. This is a regression
+        # test for the control plane's logic, not a substitute for the
+        # wall-clock run: ops/soak.py's report marks it `compressed: true` and
+        # says what that does not cover.
+        #
+        # Each eviction is preceded by a burst (--chaos-burst, 120 by default)
+        # so the kill lands while the worker is mid-drain and holding committed
+        # leases. Without it the tick finishes first, the eviction hits an idle
+        # worker, and the three lease checks pass having tested nothing — which
+        # is what happened before docs/milestones/m0-exit-report.md was written.
+        run: python ops/soak.py --ticks 216 --interval 1 --feed 4 --overlap-every 7 --chaos-every 37 --budget-ms 20000
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-report
+          path: eval/results/m0_soak_*.json
+          if-no-files-found: warn

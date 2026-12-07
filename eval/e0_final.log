@@ -1,0 +1,109 @@
+indexed documents: 4590
+queries: 1200 (from 4583 eligible companies)
+rare-token slice: 400 queries (share a token with df <= 10 with their target)
+
+BM25 ...
+device: cuda
+
+all-MiniLM-L6-v2 ...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|##########| 103/103 [00:00<00:00, 2060.25it/s]
+
+bge-small-en-v1.5 ...
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  63%|######3   | 126/199 [00:00<00:00, 1256.71it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 1627.11it/s]
+
+bge-small +instr ...
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 7088.28it/s]
+gold inside top-200 for BM25                 0.566
+gold inside top-200 for bge-small +instr     0.829
+
+query-time rarity triggers, against the gold-defined slice:
+  trigger                  fires    prec  recall
+  df in [1,3]              0.935   0.340   0.955
+  df in [1,10]              0.993   0.336   1.000
+  df in [1,50]              1.000   0.333   1.000
+
+======================================================================================
+E0 — known-item retrieval over 4,590 YC company profiles
+======================================================================================
+system                              R@1    R@10    R@20   R@100   MRR@20   dim  idx s
+--------------------------------------------------------------------------------------
+BM25                              0.172   0.333   0.389   0.511    0.224             
+all-MiniLM-L6-v2                  0.409   0.573   0.632   0.767    0.462   384    1.4
+bge-small-en-v1.5                 0.431   0.583   0.618   0.762    0.480   384    1.8
+bge-small +instr                  0.445   0.593   0.633   0.767    0.493   384    1.8
+bge-small +instr @halfvec         0.445   0.593   0.633   0.767    0.493   384       
+RRF depth=50                      0.307   0.573   0.639   0.755    0.382             
+RRF depth=200                     0.305   0.510   0.614   0.767    0.367             
+RRF depth=1000                    0.304   0.505   0.609   0.765    0.365             
+RRF w_lex=0.1                     0.396   0.593   0.642   0.755    0.466             
+RRF w_lex=0.25                    0.355   0.598   0.647   0.755    0.434             
+RRF w_lex=0.5                     0.319   0.588   0.647   0.755    0.398             
+route df<=3 -> w_lex=0.1          0.399   0.593   0.641   0.756    0.467             
+route df<=10 -> w_lex=0.1         0.396   0.593   0.642   0.755    0.466             
+ORACLE route (unreachable)        0.453   0.598   0.640   0.776    0.501             
+
+--------------------------------------------------------------------------------------
+rare-token slice only (n=400) — the audit B2 case
+--------------------------------------------------------------------------------------
+system                              R@1    R@10    R@20   R@100   MRR@20
+BM25                              0.465   0.805   0.892   0.998    0.573
+all-MiniLM-L6-v2                  0.713   0.845   0.880   0.953    0.757
+bge-small-en-v1.5                 0.738   0.858   0.877   0.955    0.778
+bge-small +instr                  0.752   0.865   0.892   0.970    0.791
+bge-small +instr @halfvec         0.752   0.865   0.892   0.970    0.790
+RRF depth=50                      0.733   0.945   0.960   0.995    0.802
+RRF depth=200                     0.735   0.960   0.980   0.998    0.809
+RRF depth=1000                    0.730   0.960   0.983   0.998    0.806
+RRF w_lex=0.1                     0.775   0.877   0.912   0.995    0.815
+RRF w_lex=0.25                    0.760   0.907   0.930   0.995    0.814
+RRF w_lex=0.5                     0.752   0.930   0.935   0.995    0.813
+route df<=3 -> w_lex=0.1          0.775   0.877   0.907   0.990    0.814
+route df<=10 -> w_lex=0.1         0.775   0.877   0.912   0.995    0.815
+ORACLE route (unreachable)        0.775   0.877   0.912   0.995    0.815
+
+total 42s
+written: D:\AI Cold mailing\eval\e0_results.json
+
+------------------------------------------------------------------------------
+paired bootstrap, 4000 resamples of the query set — 95% CI on the
+difference. An interval that straddles 0 is a difference this corpus
+does not resolve, whatever the point estimate says.
+------------------------------------------------------------------------------
+comparison                                    metric    delta             95% CI
+bge-small +instr - all-MiniLM-L6-v2              R@1   +0.036  [+0.017, +0.055]*
+bge-small +instr - all-MiniLM-L6-v2             R@20   +0.002  [-0.019, +0.023] 
+bge-small +instr - all-MiniLM-L6-v2            R@100   +0.001  [-0.018, +0.019] 
+bge-small +instr - all-MiniLM-L6-v2           MRR@20   +0.032  [+0.015, +0.048]*
+bge-small +instr - bge-small-en-v1.5             R@1   +0.014  [+0.001, +0.027]*
+bge-small +instr - bge-small-en-v1.5            R@20   +0.015  [+0.003, +0.027]*
+bge-small +instr - bge-small-en-v1.5           R@100   +0.005  [-0.008, +0.018] 
+bge-small +instr - bge-small-en-v1.5          MRR@20   +0.014  [+0.005, +0.023]*
+RRF w_lex=0.1 - bge-small +instr                 R@1   -0.049  [-0.066, -0.032]*
+RRF w_lex=0.1 - bge-small +instr                R@20   +0.009  [+0.003, +0.016]*
+RRF w_lex=0.1 - bge-small +instr               R@100   -0.013  [-0.027, +0.002] 
+RRF w_lex=0.1 - bge-small +instr              MRR@20   -0.027  [-0.037, -0.017]*
+RRF w_lex=0.1 - bge-small +instr [rare]          R@1   +0.023  [-0.002, +0.047] 
+RRF w_lex=0.1 - bge-small +instr [rare]         R@20   +0.020  [+0.007, +0.035]*
+RRF w_lex=0.1 - bge-small +instr [rare]        R@100   +0.025  [+0.010, +0.043]*
+RRF w_lex=0.1 - bge-small +instr [rare]       MRR@20   +0.024  [+0.009, +0.039]*
+RRF depth=200 - bge-small +instr [rare]          R@1   -0.018  [-0.055, +0.020] 
+RRF depth=200 - bge-small +instr [rare]         R@20   +0.087  [+0.060, +0.117]*
+RRF depth=200 - bge-small +instr [rare]        R@100   +0.027  [+0.013, +0.045]*
+RRF depth=200 - bge-small +instr [rare]       MRR@20   +0.018  [-0.009, +0.045] 
+RRF depth=200 - bge-small +instr                 R@1   -0.140  [-0.164, -0.116]*
+RRF depth=200 - bge-small +instr                R@20   -0.019  [-0.039, +0.002] 
+RRF depth=200 - bge-small +instr               R@100   +0.000  [-0.013, +0.013] 
+RRF depth=200 - bge-small +instr              MRR@20   -0.127  [-0.147, -0.106]*
+RRF w_lex=0.25 - bge-small +instr                R@1   -0.090  [-0.111, -0.069]*
+RRF w_lex=0.25 - bge-small +instr               R@20   +0.014  [+0.006, +0.023]*
+RRF w_lex=0.25 - bge-small +instr              R@100   -0.013  [-0.027, +0.002] 
+RRF w_lex=0.25 - bge-small +instr             MRR@20   -0.059  [-0.073, -0.045]*
+bge-small +instr @halfvec - bge-small +instr     R@1   +0.000  [+0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr    R@20   +0.000  [+0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr   R@100   +0.000  [+0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr  MRR@20   -0.000  [-0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr [rare]     R@1   +0.000  [+0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr [rare]    R@20   +0.000  [+0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr [rare]   R@100   +0.000  [+0.000, +0.000] 
+bge-small +instr @halfvec - bge-small +instr [rare]  MRR@20   -0.000  [-0.001, +0.000] 

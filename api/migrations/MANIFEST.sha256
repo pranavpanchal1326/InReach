@@ -1,0 +1,6 @@
+# Frozen migrations — BLUEPRINT.md §11.13.
+# A migration that has run anywhere is never edited. Add a new one instead.
+# Regenerate with: python tools/freeze_migrations.py --write
+2ba6af391960645d17b880808b343c2048b29ef326e5e0b4af345e032a35f950  0001_appendix_b_the_schema_of_record.py
+d5c0d04422bbf2a400fd26ab321773a74138c501cf41a4934d27c98f7a19c5ff  0002_m1_the_ingest_and_resolution_schema.py
+2e2eca46ff277fb5743c2da10d9b2627768f0974fb306ab79f7e52bec2324fe8  0003_m1_reversible_merges.py

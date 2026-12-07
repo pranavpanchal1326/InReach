@@ -1,0 +1,108 @@
+# §7.2 B1 — the control plane. ADR-0002 records why the schedule lives here
+# and not inside the compute.
+#
+#   The system goes from *runs once, by hand* to *advances every twenty
+#   minutes, unattended*.
+#
+# Three differences from the snippet in §7.2, each deliberate:
+#
+# 1. §7.2 sets `Content-Type: application/json` and then sends `--form-string`,
+#    which makes curl send multipart and contradict the header. The endpoint
+#    accepts the budget as a query parameter, a JSON body or a form field
+#    (`margin/app.py`), so this sends one coherent JSON body.
+# 2. `Idempotency-Key` carries the Actions run id. `/tick` is idempotent by
+#    construction (§7.11), so the header is for correlation: every row the tick
+#    produced can be traced back to the run that caused it (§9.3).
+# 3. The response is captured and echoed into the job summary. A cron job whose
+#    only output is an exit code tells you the request succeeded, not that work
+#    advanced — and §9.4's alert is about progress.
+#
+# GitHub Actions cron is best-effort and is delayed or dropped under platform
+# load (ADR-0002 consequence 3). Nothing here tries to compensate: `not_before`
+# and leases mean a missed tick costs freshness, never correctness.
+
+name: tick
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      budget_ms:
+        description: Work budget for this tick, in milliseconds
+        required: false
+        default: "200000"
+
+# A tick that overlaps its predecessor is safe (§7.11's leasing is what makes it
+# safe), but there is no value in piling them up when the Space is slow.
+concurrency:
+  group: tick
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wake and advance the pipeline
+        id: tick
+        env:
+          TICK_URL: ${{ secrets.TICK_URL }}
+          TICK_TOKEN: ${{ secrets.TICK_TOKEN }}
+          BUDGET_MS: ${{ inputs.budget_ms || '200000' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TICK_URL:-}" ] || [ -z "${TICK_TOKEN:-}" ]; then
+            echo "::error::TICK_URL or TICK_TOKEN is not configured" >&2
+            exit 1
+          fi
+
+          # --max-time 240 against a 200 s budget: the 40 s difference is the
+          # free Space's cold start, which is a side effect of this request
+          # rather than something anybody arranges (§7.2).
+          #
+          # --retry 2 with --retry-connrefused covers exactly one failure mode:
+          # the Space was asleep and the first TCP connection was refused while
+          # it woke. It does NOT retry a 5xx, because a tick that failed inside
+          # the worker should be visible rather than papered over.
+          http_code=$(curl -sS -X POST "$TICK_URL" \
+            -H "Authorization: Bearer $TICK_TOKEN" \
+            -H "Content-Type: application/json" \
+            -H "Idempotency-Key: gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --data "{\"budget_ms\": ${BUDGET_MS}}" \
+            --max-time 240 \
+            --retry 2 --retry-connrefused --retry-delay 5 \
+            --output tick.json \
+            --write-out '%{http_code}')
+
+          echo "http_code=$http_code" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### tick"
+            echo
+            echo "HTTP \`$http_code\`"
+            echo
+            echo '```json'
+            # The summary is public on a public repository. The tick response
+            # is aggregate counts and a trace id — no address, no draft, no
+            # user — but it is truncated anyway rather than trusted to stay so.
+            head -c 4000 tick.json || true
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$http_code" != "200" ]; then
+            echo "::error::tick returned $http_code" >&2
+            exit 1
+          fi
+
+          # §9.4: a tick that returns 200 having failed every item is a live
+          # control plane with a broken stage. Surface it as a warning here;
+          # the alert itself reads `/health` and the queue.
+          failed=$(python -c "import json;print(json.load(open('tick.json')).get('failed',0))")
+          if [ "$failed" != "0" ]; then
+            echo "::warning::$failed item(s) failed in this tick — see S6 / the queue"
+          fi

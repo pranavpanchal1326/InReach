@@ -1,0 +1,16 @@
+{
+  "name": "margin-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The CI design-system gate (BLUEPRINT.md §6.6). The application itself lands at M6.",
+  "scripts": {
+    "gate": "node scripts/gate.mjs",
+    "lint:css": "stylelint \"../prototype/**/*.css\" \"../prototype/**/*.html\" \"./**/*.css\"",
+    "contrast": "node scripts/contrast.mjs"
+  },
+  "devDependencies": {
+    "postcss-html": "^1.8.0",
+    "stylelint": "^16.10.0"
+  }
+}

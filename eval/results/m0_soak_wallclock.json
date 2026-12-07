@@ -1,0 +1,227 @@
+{
+  "exit_test": "M0 \u2014 /tick advances work unattended",
+  "verdict": "FAIL",
+  "started_at": "2026-12-06T19:52:30.554758+00:00",
+  "finished_at": "2026-12-06T20:28:45.528808+00:00",
+  "configuration": {
+    "ticks": 216,
+    "interval_seconds": 10.0,
+    "budget_ms": 20000,
+    "items_fed_per_tick": 4,
+    "overlap_every": 7,
+    "chaos_every": 37
+  },
+  "coverage": {
+    "simulated_hours_at_20_min_cadence": 72.0,
+    "wall_clock_hours": 0.6,
+    "compressed": true,
+    "lease_seconds": 5,
+    "lease_expiry_simulated": false,
+    "note": "A compressed run tests the control plane's logic over the full 216-tick sequence, not its endurance over 72 elapsed hours. Time-dependent failures (token expiry, pooler idle timeouts, slow leaks) are only covered by --interval 1200."
+  },
+  "totals": {
+    "ticks_posted": 249,
+    "ticks_non_200": 0,
+    "items_enqueued": 864,
+    "items_done_reported": 865,
+    "items_processed_distinct": 864,
+    "items_failed": 0,
+    "leases_recovered": 0,
+    "worker_restarts": 5,
+    "lease_expiries_forced": 0,
+    "leftover_by_state": {
+      "done": 864
+    },
+    "database_bytes": 10255383
+  },
+  "latency_ms": {
+    "p50": 203,
+    "p95": 264,
+    "max": 328,
+    "first_decile_mean": 213.5,
+    "last_decile_mean": 207.6
+  },
+  "checks": {
+    "every_tick_returned_200": true,
+    "no_item_processed_twice": true,
+    "everything_enqueued_was_processed": true,
+    "no_failed_items": true,
+    "backlog_drained": true,
+    "no_expired_leases_left": true,
+    "health_ok_at_the_end": true,
+    "health_never_degraded_mid_run": true,
+    "latency_did_not_drift": true,
+    "lease_recovery_ran_after_an_eviction": false
+  },
+  "health_samples": [
+    {
+      "tick": 9,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 18,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 27,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 36,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 45,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 54,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 63,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 72,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 81,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 90,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 99,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 108,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 117,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 126,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 135,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 144,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 153,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 162,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 171,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 180,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 189,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 198,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 207,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 216,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    }
+  ],
+  "failures": []
+}

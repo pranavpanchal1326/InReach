@@ -1,0 +1,114 @@
+"""Configuration. Every value comes from the environment.
+
+§0.4: no keys in the repository, ever. There is therefore no default for
+`DATABASE_URL` or `TICK_TOKEN`, and the process refuses to start without them
+rather than falling back to something that happens to work locally.
+"""
+
+from __future__ import annotations
+
+import functools
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
+
+    database_url: str = Field(alias="DATABASE_URL")
+    """Postgres DSN. SQLAlchemy/psycopg3 form: postgresql+psycopg://..."""
+
+    tick_token: str = Field(alias="TICK_TOKEN")
+    """Bearer token for POST /tick. §7.2: the endpoint is public, so it is
+    authenticated. Compared in constant time (see margin.app)."""
+
+    tick_default_budget_ms: int = Field(200_000, alias="TICK_DEFAULT_BUDGET_MS")
+    """Default work budget for one tick. The GitHub Actions job sends 200000
+    against a 240 s curl timeout, leaving 40 s of margin for the Space to wake."""
+
+    tick_max_budget_ms: int = Field(240_000, alias="TICK_MAX_BUDGET_MS")
+    """A caller cannot ask for an unbounded tick. §7.2: bounded, not best effort."""
+
+    lease_seconds: int = Field(300, alias="LEASE_SECONDS")
+    """§7.11: a five-minute lease, so a crashed worker loses at most that."""
+
+    max_attempts: int = Field(5, alias="MAX_ATTEMPTS")
+    """After this many claims an item is `failed` and stops being retried.
+    A row that retries forever is a queue that never drains."""
+
+    claim_batch: int = Field(16, alias="CLAIM_BATCH")
+    """Rows claimed per `FOR UPDATE SKIP LOCKED` round."""
+
+    extra_handler_modules: str = Field("", alias="MARGIN_EXTRA_HANDLERS")
+    """Comma-separated importable modules that register extra work handlers.
+
+    The pipeline grows one handler module per milestone, so the worker needs a
+    way to load them without `margin.handlers` importing every stage. The soak
+    harness uses the same door (`ops/soak_probe.py`) rather than a test hook
+    inside production code."""
+
+    data_gov_api_key: str = Field("", alias="DATA_GOV_API_KEY")
+    """Key for `api.data.gov.in`, which serves the MCA Company Master (§7.4).
+
+    Empty by default, and the `mca` source reports itself disabled rather than
+    failing when it is. §0.4's rule is "no keys in the repo, ever", and this
+    one is no exception even though data.gov.in publishes a sample key in its
+    own documentation: a key in a repository is a key in a repository.
+
+    What the sample key buys, measured rather than assumed: **10 rows per
+    request, and HTTP 429 after a few dozen requests.** That makes the API a
+    refresh path, not a bulk-load path, which is why `mca` has a second mode
+    reading an operator-supplied snapshot (ADR-0003)."""
+
+    snapshot_dir: str = Field("", alias="MARGIN_SNAPSHOT_DIR")
+    """Directory holding operator-supplied source snapshots.
+
+    `data.gov.in/robots.txt` is `Disallow: /` for every agent, so the portal
+    itself must never be crawled (§0.4). A human downloading a file in a
+    browser is not a crawler; this is where they put it. A source whose
+    snapshot is absent reports itself disabled."""
+
+    ingest_enabled: bool = Field(True, alias="INGEST_ENABLED")
+    """Whether the tick schedules §7.4's source cadences.
+
+    On by default, because a deployment that does not ingest is not doing its
+    job. Off in the test suite, and that is the reason this flag exists: with
+    the source cadences live, every `/tick` in a test reaches out to
+    inc42.com, yourstory.com, entrackr.com and the YC index. §13's discipline
+    is "fake the network, never the database", and a suite that quietly fetches
+    four real sites is both slow and dependent on them being up — a red test
+    that means nothing about this code.
+
+    It is a scheduling gate, not an ingest gate: an `ingest` row that already
+    exists still runs, so an operator can enqueue one by hand with this off.
+    That is the useful shape for a dev machine too — nothing happens unless you
+    ask for it."""
+
+    send_enabled: bool = Field(False, alias="SEND_ENABLED")
+    """§0.4: no emails to real founders. Deny by default, at the config layer
+    as well as in assert_sendable(), because two independent controls is the
+    point of a control."""
+
+    @field_validator("database_url")
+    @classmethod
+    def _require_psycopg_driver(cls, v: str) -> str:
+        if v.startswith("postgres://"):
+            v = "postgresql+psycopg://" + v[len("postgres://") :]
+        elif v.startswith("postgresql://"):
+            v = "postgresql+psycopg://" + v[len("postgresql://") :]
+        if not v.startswith("postgresql+psycopg://"):
+            raise ValueError("DATABASE_URL must be a Postgres DSN")
+        return v
+
+    @field_validator("tick_token")
+    @classmethod
+    def _reject_weak_token(cls, v: str) -> str:
+        if len(v) < 24:
+            raise ValueError("TICK_TOKEN must be at least 24 characters")
+        return v
+
+
+@functools.lru_cache(maxsize=1)
+def settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

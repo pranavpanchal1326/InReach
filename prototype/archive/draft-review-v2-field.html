@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Margin — draft review</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800&f[]=gambetta@400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js"}}
+</script>
+<style>
+:root{
+  --ink:#080D13;        /* ground */
+  --sheet:#0C1219;      /* the letter's field */
+  --well:#070B10;       /* the embedding field, deeper */
+  --rule:#17212C;
+  --rule-hi:#27343F;
+
+  --bone:#EFE8DB;       /* prose — 15.9:1 */
+  --gold:#DCBE7C;       /* evidence — 10.6:1 */
+  --slate:#8A9BAA;      /* ui — 6.7:1 */
+  --dim:#798A98;        /* metadata — 4.8:1 */
+  --verm:#FF4E2C;       /* marks, queries — 5.9:1 */
+
+  --ui:"Cabinet Grotesk",system-ui,sans-serif;
+  --pr:"Gambetta",Georgia,serif;
+  --mo:"Azeret Mono",ui-monospace,monospace;
+
+  --t:160ms; --e:cubic-bezier(.22,1,.36,1);
+  --field:430px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ink); color:var(--bone);
+  font-family:var(--ui); font-size:13px;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  display:grid; grid-template-rows:1fr 32px; overflow-x:auto; overflow-y:hidden; min-width:1180px;
+}
+.mo{font-family:var(--mo);font-size:10px;font-weight:300;letter-spacing:-.03em}
+
+/* the one label style in the system — lowercase, no tracking, a curved tick */
+.lab{font-family:var(--pr);font-size:15px;font-weight:500;color:var(--slate);
+     display:flex;align-items:baseline;gap:9px}
+.lab svg{flex:none;opacity:.7}
+.lab em{font-family:var(--mo);font-size:9.5px;font-weight:300;font-style:normal;
+        color:var(--dim);letter-spacing:-.03em;margin-left:auto}
+
+.shell{display:grid;grid-template-columns:60px 1fr var(--field);overflow:hidden;position:relative}
+
+/* ── rail ─────────────────────────────────────────── */
+.rail{display:flex;flex-direction:column;align-items:center;padding:17px 0 13px;position:relative;z-index:2}
+.rail::after{content:"";position:absolute;right:0;top:22px;bottom:22px;width:1px;
+  background:linear-gradient(transparent,var(--rule) 14%,var(--rule) 86%,transparent)}
+.rail nav{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;margin-top:24px}
+.rt{writing-mode:vertical-rl;font-family:var(--ui);font-size:12px;font-weight:500;color:var(--dim);
+    padding:15px 7px;cursor:pointer;border-radius:11px;position:relative;
+    transition:color var(--t) var(--e),background var(--t) var(--e)}
+.rt:hover{color:var(--slate);background:rgba(138,155,170,.05)}
+.rt[aria-current="true"]{color:var(--bone);background:rgba(255,78,44,.07)}
+.rt[aria-current="true"]::before{content:"";position:absolute;left:3px;top:50%;transform:translateY(-50%);
+  width:3px;height:3px;border-radius:50%;background:var(--verm)}
+.rt i{font-style:normal;font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);margin-top:8px}
+.tally{font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);writing-mode:vertical-rl}
+
+/* ── the letter ───────────────────────────────────── */
+.main{display:flex;flex-direction:column;overflow:hidden;background:var(--sheet);position:relative;z-index:2}
+.top{display:flex;align-items:center;height:50px;padding:0 40px;flex:none;overflow:hidden;
+     border-bottom:1px solid var(--rule)}
+.kv{display:flex;align-items:baseline;gap:9px;font-family:var(--mo);font-size:10px;font-weight:300;letter-spacing:-.03em}
+.kv b{color:var(--dim);font-weight:300}
+.kv span{color:var(--bone);white-space:nowrap}
+.sep{width:1px;height:13px;background:var(--rule);margin:0 20px}
+.ok{color:var(--gold)}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tier{font-family:var(--pr);font-size:15px;font-weight:500;color:var(--bone);white-space:nowrap}
+.tier u{text-decoration:none;color:var(--dim);font-family:var(--mo);font-size:10px;font-weight:300;margin-left:9px}
+
+.letter{flex:1;overflow-y:auto;padding:56px 40px 24px;display:flex;flex-direction:column}
+.body{max-width:620px;width:100%;position:relative}
+
+.ln{display:grid;grid-template-columns:24px 1fr;gap:16px;align-items:start;padding:8px 0;position:relative}
+.no{font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);padding-top:13px;text-align:right;
+    transition:color var(--t) var(--e)}
+.ln p{font-family:var(--pr);font-size:26px;font-weight:500;line-height:1.44;color:var(--bone)}
+.ln[data-on="1"] .no{color:var(--verm)}
+/* the active-line mark is a curve — a proofreader's hand, not a bar */
+.mk{position:absolute;left:-26px;top:50%;transform:translateY(-50%) scaleY(.6);width:14px;height:34px;
+    opacity:0;transition:opacity var(--t) var(--e),transform var(--t) var(--e);pointer-events:none}
+.ln[data-on="1"] .mk{opacity:1;transform:translateY(-50%) scaleY(1)}
+.ln[data-cut="1"] p{opacity:.28;text-decoration:line-through;text-decoration-color:var(--verm);text-decoration-thickness:1px}
+.ln[data-q="1"] p em{font-style:normal;background:linear-gradient(transparent 82%,rgba(255,78,44,.35) 82%)}
+.close{position:relative;margin-top:16px;padding-left:40px}
+.sig{font-family:var(--pr);font-size:26px;font-weight:500;color:var(--slate)}
+
+.ratio{margin-top:auto;padding-top:28px;font-family:var(--mo);font-size:9.5px;font-weight:300;
+  color:var(--dim);letter-spacing:-.03em;display:flex;gap:22px;position:relative}
+.ratio::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,var(--rule),transparent 72%)}
+.ratio b{color:var(--slate);font-weight:300}
+
+/* ── the field (webgl) ────────────────────────────── */
+.field{position:relative;overflow:hidden;background:var(--well);display:flex;flex-direction:column}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.field::before{content:"";position:absolute;left:-14%;top:-6%;width:128%;height:66%;pointer-events:none;
+  background:radial-gradient(52% 48% at 50% 42%,rgba(220,190,124,.04),transparent 74%)}
+/* the scrim is the only division in this column — no boxes */
+.scrim{position:absolute;left:0;right:0;bottom:0;height:60%;pointer-events:none;
+  background:linear-gradient(transparent,var(--well) 40%,var(--well))}
+#lead{position:absolute;inset:0;z-index:2;pointer-events:none}
+
+.who{position:relative;z-index:3;padding:17px 24px 0;flex:none}
+.who h2{font-family:var(--pr);font-size:25px;font-weight:500;color:var(--bone);line-height:1.1;letter-spacing:.004em}
+.who .r{font-family:var(--mo);font-size:9.5px;font-weight:300;color:var(--slate);letter-spacing:-.03em;margin-top:6px}
+.who .sg{margin-top:11px;display:block;overflow:visible}
+.who .sl{display:flex;justify-content:space-between;font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim)}
+.who .sl u{text-decoration:none;color:var(--verm)}
+
+/* evidence labels float at the projected position of their node */
+.evs{position:absolute;inset:0;z-index:3;pointer-events:none}
+.ev{position:absolute;width:176px;pointer-events:auto;cursor:pointer;opacity:.45;
+    transition:opacity var(--t) var(--e)}
+.ev.on{opacity:1}
+.ev .t{font-family:var(--mo);font-size:10px;font-weight:400;line-height:1.5;color:var(--gold);letter-spacing:-.035em}
+.ev .s{font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);letter-spacing:-.03em;margin-top:3px}
+.ev .arc{display:block;margin-top:5px;overflow:visible}
+.ev.q .t{color:var(--verm)}
+.ev .k{font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);margin-bottom:2px}
+.ev.on .k{color:var(--verm)}
+
+.panel{margin-top:auto;position:relative;z-index:3;padding:0 24px 20px;display:flex;flex-direction:column;gap:17px}
+.more{font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);cursor:pointer;letter-spacing:-.03em;
+       display:flex;align-items:center;gap:6px}
+.more:hover{color:var(--slate)}
+
+.chk{display:flex;justify-content:space-between;font-family:var(--mo);font-size:9.5px;font-weight:300;
+     padding:3.5px 0;letter-spacing:-.035em}
+.chk span{color:var(--dim)}
+.chk b{font-weight:300;color:var(--gold)}
+.chk.bad b{color:var(--verm)}
+
+.gauge{display:block;overflow:visible;margin-top:2px}
+.gn{display:flex;justify-content:space-between;font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);letter-spacing:-.03em}
+.gn u{text-decoration:none;color:var(--gold)}
+
+.act{display:flex;gap:10px;align-items:center}
+.btn{font-family:var(--ui);font-size:13px;font-weight:600;padding:11px 0;border:0;cursor:pointer;
+  border-radius:22px;transition:transform var(--t) var(--e),filter var(--t) var(--e),background var(--t) var(--e)}
+.btn.p{flex:1;background:var(--verm);color:#14060B}
+.btn.p:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn.g{flex:0 0 84px;background:rgba(138,155,170,.09);color:var(--slate);font-weight:500}
+.btn.g:hover{background:rgba(138,155,170,.16);color:var(--bone)}
+
+/* the connector — a curve that crosses the columns */
+#wire{position:fixed;inset:0;pointer-events:none;z-index:4}
+
+/* a real seal: curved type on a path, set down beside the signature */
+.seal{position:absolute;left:216px;top:-54px;transform:rotate(-4.5deg) scale(1.06);transform-origin:50% 50%;
+  opacity:0;pointer-events:none;transition:opacity 70ms linear,transform 140ms var(--e);z-index:9;
+  filter:drop-shadow(0 10px 30px rgba(0,0,0,.8))}
+.seal.on{opacity:1;transform:rotate(-4.5deg) scale(1)}
+
+.bar{display:flex;align-items:center;gap:19px;padding:0 18px;position:relative;
+  font-family:var(--mo);font-size:9px;font-weight:300;color:var(--dim);letter-spacing:-.03em}
+.bar::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:var(--rule)}
+.bar kbd{font-family:var(--mo);color:var(--slate);margin-right:6px;font-size:9.5px}
+.bar .r{margin-left:auto}
+
+.rd{background:var(--bone);color:transparent!important;border-radius:2px;
+    box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.toast{position:fixed;left:calc(50% - 160px);bottom:52px;transform:translateX(-50%);background:var(--bone);color:var(--ink);
+  font-family:var(--mo);font-size:9.5px;font-weight:400;letter-spacing:-.03em;padding:8px 15px;border-radius:14px;
+  opacity:0;transition:opacity var(--t) var(--e);pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+::selection{background:var(--verm);color:var(--ink)}
+.ln:focus,.ln:focus-visible{outline:none}
+.btn:focus-visible,.rt:focus-visible{outline:1px solid var(--verm);outline-offset:3px}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--rule);border-radius:9px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* no webgl: the evidence becomes a plain stack, leaders and canvas go away */
+.field.nogl #gl,.field.nogl #lead,.field.nogl .scrim{display:none}
+.field.nogl .evs{position:static;padding:18px 24px 0;display:flex;flex-direction:column;gap:15px}
+.field.nogl .ev{position:static!important;width:auto;opacity:1}
+.field.nogl .ev.on{border-left:2px solid var(--verm);padding-left:10px;margin-left:-12px}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <aside class="rail">
+    <!-- the mark: an arc and a point — a margin and a note in it -->
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-label="Margin">
+      <path d="M6 2.5 C 1.6 7 1.6 15 6 19.5" fill="none" stroke="#FF4E2C" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="15.5" cy="11" r="2.6" fill="#DCBE7C"/>
+    </svg>
+    <nav>
+      <div class="rt">People<i>24</i></div>
+      <div class="rt" aria-current="true">Review<i>07</i></div>
+      <div class="rt">Sent<i>12</i></div>
+    </nav>
+    <div class="tally">07 / 10</div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div class="kv"><b>to</b><span>aditi@jodo.in</span><span class="ok">✓</span></div>
+      <div class="sep"></div>
+      <div class="kv"><b>subj</b><span>razorpay migration</span></div>
+      <div class="right"><div class="tier">Strong match<u>· 3 overlaps</u></div></div>
+    </header>
+
+    <div class="letter">
+      <div class="body" id="body">
+
+        <div class="ln" data-on="1" tabindex="0"><div class="no">01</div>
+          <svg class="mk" viewBox="0 0 14 34"><path d="M11 1 C 2 8 2 26 11 33" fill="none" stroke="#FF4E2C" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p>Hi Aditi — saw you <span class="x">moved billing off Stripe to Razorpay in March</span>.</p></div>
+
+        <div class="ln" tabindex="0"><div class="no">02</div>
+          <svg class="mk" viewBox="0 0 14 34"><path d="M11 1 C 2 8 2 26 11 33" fill="none" stroke="#FF4E2C" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p>I did <span class="x">the same migration at Jodo last year</span>; <span class="x">the webhook replay</span> was the painful part.</p></div>
+
+        <div class="ln" data-q="1" tabindex="0"><div class="no">03</div>
+          <svg class="mk" viewBox="0 0 14 34"><path d="M11 1 C 2 8 2 26 11 33" fill="none" stroke="#FF4E2C" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p>Congrats on <em><span class="x">the Series A</span></em>.</p></div>
+
+        <div class="ln" tabindex="0"><div class="no">04</div>
+          <svg class="mk" viewBox="0 0 14 34"><path d="M11 1 C 2 8 2 26 11 33" fill="none" stroke="#FF4E2C" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p>You're hiring <span class="x">a backend engineer</span> — I write <span class="x">Go and Postgres</span>.</p></div>
+
+        <div class="ln" tabindex="0"><div class="no">05</div>
+          <svg class="mk" viewBox="0 0 14 34"><path d="M11 1 C 2 8 2 26 11 33" fill="none" stroke="#FF4E2C" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p>Worth fifteen minutes this week?</p></div>
+
+        <div class="close">
+          <div class="sig"><span class="x">Pranav</span></div>
+<svg class="seal" id="seal" width="208" height="208" viewBox="0 0 236 236">
+  <defs><path id="sarc" d="M30 118 A 88 88 0 0 1 206 118"/>
+         <path id="sarc2" d="M34 118 A 84 84 0 0 0 202 118"/></defs>
+  <ellipse cx="118" cy="118" rx="98" ry="92" fill="#090E14" stroke="#FF5E3C" stroke-width="2"/>
+  <ellipse cx="118" cy="118" rx="88" ry="82" fill="none" stroke="#FF5E3C" stroke-width=".7" opacity=".55"/>
+  <text font-family="Cabinet Grotesk,sans-serif" font-size="16.5" font-weight="700" fill="#FF6A4D" letter-spacing="3.4">
+    <textPath href="#sarc" startOffset="50%" text-anchor="middle">PASSED FOR SENDING</textPath></text>
+  <text font-family="Azeret Mono,monospace" font-size="10" font-weight="300" fill="#FF6A4D" opacity=".85" letter-spacing="1.4">
+    <textPath href="#sarc2" startOffset="50%" text-anchor="middle">JODO.IN · 8 BOUND FACTS</textPath></text>
+  <text x="118" y="114" text-anchor="middle" font-family="Gambetta,serif" font-size="25" font-weight="500" fill="#FF6A4D">06 Dec 2026</text>
+  <text x="118" y="134" text-anchor="middle" font-family="Azeret Mono,monospace" font-size="10" font-weight="300" fill="#FF6A4D" opacity=".8">14:22 IST</text>
+</svg>
+        </div>
+      </div>
+
+      <div class="ratio">
+        <span><b>61</b> words</span><span><b>8</b> of 22 facts</span>
+        <span><b>4</b> sources</span><span><b>1,412</b> words read</span>
+      </div>
+    </div>
+  </main>
+
+  <aside class="field">
+    <canvas id="gl"></canvas>
+    <div class="scrim"></div>
+    <svg id="lead"><g id="leadg"></g></svg>
+
+    <div class="who">
+      <h2>Aditi Rao</h2>
+      <div class="r">cto &amp; co-founder · jodo · bengaluru</div>
+      <svg class="sg" width="382" height="30" viewBox="0 0 382 30"
+           aria-label="90 days of activity: seed round 21 days ago, two roles posted, rising commit volume">
+        <defs><linearGradient id="sgf" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8A9BAA" stop-opacity=".22"/><stop offset="1" stop-color="#8A9BAA" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path id="sga" fill="url(#sgf)"/>
+        <path id="sgl" fill="none" stroke="#8A9BAA" stroke-width="1.4" stroke-linecap="round"/>
+        <g id="sge"></g>
+      </svg>
+      <div class="sl"><span>−90d</span><span><u>seed · 21d ago</u> · window open</span><span>now</span></div>
+    </div>
+
+    <div class="evs" id="evs">
+      <div class="ev on" data-for="0" data-node="0"><div class="k">01</div>
+        <div class="t">moved billing Stripe → Razorpay, March</div>
+        <div class="s">jodo.in/changelog · 9 mar · 272d · rare, 1 of 300</div></div>
+
+      <div class="ev" data-for="1" data-node="1"><div class="k">02</div>
+        <div class="t">you overlapped at Jodo, 18 months</div>
+        <div class="s">affiliation · 2023–25 · your cv</div></div>
+
+      <div class="ev q" data-for="2" data-node="2"><div class="k">?</div>
+        <div class="t">au query — unsupported</div>
+        <div class="s">source says $4M seed, not Series A</div>
+        <div class="s" style="color:var(--verm)">nli 0.41 · entailment failed</div></div>
+
+      <div class="ev" data-for="3" data-node="3"><div class="k">04</div>
+        <div class="t">backend engineer, posted 6d ago</div>
+        <div class="s">careers · + github, 7 repos go/pg</div></div>
+    </div>
+
+    <div class="panel">
+      <div>
+        <div class="lab">
+          <svg width="9" height="9" viewBox="0 0 9 9"><path d="M1 8 C 1 3 4 1 8 1" fill="none" stroke="#DCBE7C" stroke-width="1.3" stroke-linecap="round"/></svg>
+          evidence <em>8 of 22 bound</em>
+        </div>
+        <div class="more" style="margin-top:7px"><svg width="8" height="6" viewBox="0 0 8 6"><path d="M1 1 C 2.6 4.4 5.4 4.4 7 1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> 14 considered, not used</div>
+      </div>
+
+      <div>
+        <div class="lab" style="margin-bottom:7px">
+          <svg width="9" height="9" viewBox="0 0 9 9"><path d="M1 8 C 1 3 4 1 8 1" fill="none" stroke="#DCBE7C" stroke-width="1.3" stroke-linecap="round"/></svg>
+          checks
+        </div>
+        <div class="chk"><span>structural</span><b>pass</b></div>
+        <div class="chk"><span>phrase · burstiness</span><b>pass</b></div>
+        <div class="chk"><span>specificity</span><b>0.14</b></div>
+        <div class="chk bad"><span>nli entailment</span><b>1 query</b></div>
+        <div class="chk"><span>swap test</span><b>0.42</b></div>
+        <div class="chk"><span>perplexity</span><b>−2.81</b></div>
+      </div>
+
+      <div>
+        <div class="lab" style="margin-bottom:4px">
+          <svg width="9" height="9" viewBox="0 0 9 9"><path d="M1 8 C 1 3 4 1 8 1" fill="none" stroke="#DCBE7C" stroke-width="1.3" stroke-linecap="round"/></svg>
+          only for them
+        </div>
+        <svg class="gauge" width="382" height="26" viewBox="0 0 382 26">
+          <path id="gt" d="M2 20 C 96 20 150 7 380 5" fill="none" stroke="#27343F" stroke-width="2" stroke-linecap="round"/>
+          <path id="gf" d="M2 20 C 96 20 150 7 380 5" fill="none" stroke="#DCBE7C" stroke-width="2" stroke-linecap="round"/>
+          <circle id="gd" r="3" fill="#DCBE7C"/>
+        </svg>
+        <div class="gn"><span id="rs">12 of 61 words survive redaction</span><u>high</u></div>
+      </div>
+
+      <div class="act">
+        <button class="btn g" id="bhold">Hold</button>
+        <button class="btn p" id="bsend">Approve &amp; send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<svg id="wire"><path id="wp" fill="none" stroke="#FF4E2C" stroke-width="1" opacity="0"/>
+  <circle id="wd" r="2.2" fill="#FF4E2C" opacity="0"/></svg>
+
+
+<div class="toast" id="toast"></div>
+
+<div class="bar">
+  <span><kbd>J K</kbd>line</span><span><kbd>X</kbd>cut</span><span><kbd>R</kbd>regenerate</span>
+  <span><kbd>E</kbd>edit</span><span><kbd>⏎</kbd>approve</span><span><kbd>⌥R</kbd>redact</span>
+  <div class="r">enriching 12 · generating 3 · queue 41 · 220,347 in field</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ────────────────────────────────────────────────────────────────
+   THE FIELD
+   A projection of the actual match space. Points are candidate
+   companies in the embedding; the bright node is the recipient;
+   the four nodes around her are the facts bound into the letter.
+   The curved filaments are the bindings — they are the data.
+   ──────────────────────────────────────────────────────────────── */
+let ready = false;
+const cv = document.getElementById('gl');
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true}); }
+catch(e){ cv.parentElement.classList.add('nogl'); }
+if(renderer) renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40,1,.1,120);
+cam.position.set(0,0,12.4);
+const grp = new THREE.Group(); scene.add(grp);
+
+/* ── the cloud ──────────────────────────────────────────────────
+   A projection of the match space, drawn the way a real
+   dimensionality reduction comes out: sectors as lobes with thin
+   ground between them, not an even haze. 220,347 rows stand
+   behind it; 1,750 are drawn, and the few lit ones are facts that
+   were considered and left out.                                  */
+const N = 2100;
+const CL = [[-1.70,.90],[1.40,1.15],[-.80,-1.25],[1.72,-.72],[.14,1.70],[-1.95,-.30],[.64,-1.66]];
+const CS = [.50,.40,.36,.31,.27,.25,.22];
+const pos=new Float32Array(N*3), sz=new Float32Array(N), al=new Float32Array(N), col=new Float32Array(N*3);
+let s = 7;
+const rnd = () => (s = (s*1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const gauss = () => Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2831853*rnd());
+const DIM = new THREE.Color('#6E8091'), LIT = new THREE.Color('#9C8352');
+for (let i=0;i<N;i++){
+  let x,y;
+  if (rnd() < .17){                       // the thin ground between lobes
+    const r = Math.pow(rnd(),.55)*2.7, th = rnd()*6.2831853;
+    x = Math.cos(th)*r; y = Math.sin(th)*r*.8;
+  } else {                                // the lobes themselves
+    const k = Math.max(0, CL.length-1-Math.floor(Math.pow(rnd(),1.5)*CL.length));
+    x = CL[k][0] + gauss()*CS[k];
+    y = CL[k][1] + gauss()*CS[k]*.86;
+  }
+  pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=(rnd()-.5)*2.3;
+  const lit = rnd() < .008;
+  sz[i] = lit ? 1.05 : .46+rnd()*.78;
+  al[i] = lit ? .5 : .10+rnd()*.26;
+  const c = lit ? LIT : DIM;
+  col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+}
+const cg = new THREE.BufferGeometry();
+cg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+cg.setAttribute('aSize',new THREE.BufferAttribute(sz,1));
+cg.setAttribute('aAlpha',new THREE.BufferAttribute(al,1));
+cg.setAttribute('aCol',new THREE.BufferAttribute(col,3));
+grp.add(new THREE.Points(cg,new THREE.ShaderMaterial({
+  vertexShader:`attribute float aSize;attribute float aAlpha;attribute vec3 aCol;
+    varying float vA;varying vec3 vC;
+    void main(){vA=aAlpha;vC=aCol;vec4 m=modelViewMatrix*vec4(position,1.);
+    gl_PointSize=aSize*(150./-m.z);gl_Position=projectionMatrix*m;}`,
+  fragmentShader:`varying float vA;varying vec3 vC;
+    void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;
+    gl_FragColor=vec4(vC,smoothstep(.5,.1,d)*vA);}`,
+  transparent:true,depthWrite:false
+})));
+
+/* ── the nodes ──────────────────────────────────────────────────
+   Scaled to the column, so every endpoint is on screen and the
+   filaments terminate somewhere you can see. Discs and rings, not
+   bloomed sprites — this is a diagram, not a sky.                */
+const HER = new THREE.Vector3(-.08,.18,0);
+const NODES = [
+  new THREE.Vector3(-1.52, 1.10,  .50),
+  new THREE.Vector3( 1.54,  .88, -.50),
+  new THREE.Vector3(-1.28, -.62, -.80),
+  new THREE.Vector3( 1.42, -.50,  .45)
+];
+function node(v,c,r,op){
+  const g = new THREE.Group(); g.position.copy(v);
+  const m1 = new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op});
+  g.add(new THREE.Mesh(new THREE.CircleGeometry(r,26),m1));
+  const m2 = new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op*.4,side:THREE.DoubleSide});
+  g.add(new THREE.Mesh(new THREE.RingGeometry(r*2.6,r*2.6+.011,52),m2));
+  grp.add(g);
+  return {m1,m2,op};
+}
+node(HER,'#EFE8DB',.060,1);
+const nodeMat = NODES.map((v,k)=>node(v,k===2?'#FF4E2C':'#DCBE7C',.045,.9));
+
+const ring = new THREE.Mesh(
+  new THREE.TorusGeometry(.46,.0045,3,110),
+  new THREE.MeshBasicMaterial({color:'#EFE8DB',transparent:true,opacity:.26,depthWrite:false})
+);
+ring.position.copy(HER); grp.add(ring);
+
+/* ── the filaments: the bindings, as curves ── */
+const fil = NODES.map((end,k)=>{
+  const mid = HER.clone().add(end).multiplyScalar(.5);
+  const perp = new THREE.Vector3().subVectors(end,HER).cross(new THREE.Vector3(0,0,1)).normalize();
+  mid.add(perp.multiplyScalar(k%2 ? .40 : -.40)).add(new THREE.Vector3(0,0,k%2?.30:-.24));
+  const curve = new THREE.CatmullRomCurve3([HER.clone(),mid,end.clone()],false,'catmullrom',.6);
+  const c = k===2 ? '#FF4E2C' : '#DCBE7C';
+  const mk = (rad,op)=>{
+    const m = new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,
+      blending:THREE.AdditiveBlending,depthWrite:false});
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve,80,rad,7,false),m));
+    return m;
+  };
+  return {glow:mk(.016,.05), core:mk(.0048,.3), on:false};
+});
+
+/* ── motion & projection ── */
+let W=1,H=1,px=0,py=0,tx=0,ty=0;
+function size(){
+  const r = cv.parentElement.getBoundingClientRect();
+  W=r.width; H=r.height;
+  if(renderer){ renderer.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
+  place();
+}
+addEventListener('resize',size);
+addEventListener('pointermove',e=>{ tx=(e.clientX/innerWidth-.5)*.11; ty=(e.clientY/innerHeight-.5)*.09; });
+
+const evEls=[...document.querySelectorAll('.ev')], v=new THREE.Vector3();
+let herScreen={x:0,y:0};
+function project(p){
+  v.copy(p).applyMatrix4(grp.matrixWorld).project(cam);
+  const r = cv.getBoundingClientRect();
+  return {x:(v.x*.5+.5)*W, y:(-v.y*.5+.5)*H, gx:r.left+(v.x*.5+.5)*W, gy:r.top+(-v.y*.5+.5)*H};
+}
+
+/* Labels sit in four fixed slots above the constellation — matched
+   to the quadrant of their node, so nothing reorders as the field
+   turns — and a leader curves down from each slot to its node. */
+const PAD = 20, LW = 176, leadg = document.getElementById('leadg');
+leadg.innerHTML = evEls.map((el,k)=>
+  `<path id="ld${k}" fill="none" stroke="${k===2?'#FF4E2C':'#DCBE7C'}" stroke-width="1.1" opacity=".42"/>`).join('');
+function place(){
+  if(!renderer){ wire(); return; }
+  evEls.forEach((el,k)=>{
+    const right = k===1 || k===3;
+    const x = right ? W-PAD-LW : PAD, y = k>1 ? 204 : 124;
+    el.style.left = x+'px'; el.style.top = y+'px';
+    const n  = project(NODES[+el.dataset.node]);
+    const ax = x + (right ? LW-16 : 16), ay = y + el.offsetHeight + 3;
+    document.getElementById('ld'+k)
+      .setAttribute('d',`M${ax} ${ay} C ${ax} ${ay+34} ${n.x} ${n.y-38} ${n.x} ${n.y}`);
+  });
+  const h = project(HER); herScreen = {x:h.gx,y:h.gy};
+  wire();
+}
+
+const clock = new THREE.Clock();
+const STILL = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function loop(){
+  const t = STILL ? 0 : clock.getElapsedTime();
+  px += (tx-px)*.045; py += (ty-py)*.045;
+  if(!STILL){ grp.rotation.y = Math.sin(t*.06)*.12 + px;
+              grp.rotation.x = Math.sin(t*.045)*.065 - py; }
+  ring.rotation.z = t*.085;
+  grp.updateMatrixWorld();
+  fil.forEach(f=>{
+    const g = f.on ? .13 : .03, c = f.on ? .85 : .19;
+    f.glow.opacity += (g-f.glow.opacity)*.09;
+    f.core.opacity += (c-f.core.opacity)*.09;
+  });
+  nodeMat.forEach((n,k)=>{ const a = fil[k].on ? 1 : .5;
+    n.m1.opacity += (n.op*a-n.m1.opacity)*.09; n.m2.opacity += (n.op*.4*a-n.m2.opacity)*.09; });
+  fil.forEach((f,k)=>{const e=document.getElementById('ld'+k); if(e) e.setAttribute('opacity',f.on?'.92':'.42');});
+  place();
+  renderer.render(scene,cam);
+  if(!STILL) requestAnimationFrame(loop);
+}
+
+/* ────────────────────────────────────────────────────────────────
+   THE WIRE — one curve from the live sentence into the field
+   ──────────────────────────────────────────────────────────────── */
+const wp=document.getElementById('wp'), wd=document.getElementById('wd');
+function wire(){
+  if(!ready) return;
+  if(!renderer){ wp.setAttribute('opacity','0'); wd.setAttribute('opacity','0'); return; }
+  const l = lns[i]; if(!l) return;
+  const r = l.getBoundingClientRect();
+  const x1 = Math.min(r.right+14, r.left+640), y1 = r.top + r.height/2;
+  const x2 = herScreen.x, y2 = herScreen.y;
+  const dx = (x2-x1);
+  wp.setAttribute('d',`M${x1} ${y1} C ${x1+dx*.48} ${y1} ${x2-dx*.34} ${y2-26} ${x2} ${y2}`);
+  wp.setAttribute('opacity','.34');
+  wd.setAttribute('cx',x1); wd.setAttribute('cy',y1); wd.setAttribute('opacity','.8');
+}
+
+/* ────────────────────────────────────────────────────────────────
+   THE SIGNAL — 90 days as a curve, with events on it
+   ──────────────────────────────────────────────────────────────── */
+(function signal(){
+  const d=[2,3,2,4,3,5,4,6,5,4,7,6,8,7,9,8,11,9,12,10], w=382, h=30;
+  const mx=Math.max(...d), X=k=>6+k*(w-12)/(d.length-1), Y=q=>h-7-(q/mx)*17;
+  let p=`M${X(0)} ${Y(d[0])}`;
+  for(let k=0;k<d.length-1;k++){
+    const x0=X(k),y0=Y(d[k]),x1=X(k+1),y1=Y(d[k+1]),m=(x1-x0)/2;
+    p+=` C ${x0+m} ${y0} ${x1-m} ${y1} ${x1} ${y1}`;
+  }
+  document.getElementById('sgl').setAttribute('d',p);
+  document.getElementById('sga').setAttribute('d',p+` L ${X(d.length-1)} ${h-6} L ${X(0)} ${h-6} Z`);
+  const ev=[[13,'#8A9BAA',2.4],[17,'#8A9BAA',2.4],[15,'#FF4E2C',3.4]], g=document.getElementById('sge');
+  ev.forEach(([k,c,r])=>{
+    g.insertAdjacentHTML('beforeend',
+      `<circle cx="${X(k)}" cy="${Y(d[k])}" r="${r}" fill="${c}"/>` +
+      (c==='#FF4E2C'?`<path d="M${X(k)} ${Y(d[k])+r} C ${X(k)-2} ${h-14} ${X(k)+2} ${h-11} ${X(k)} ${h-6}" fill="none" stroke="#FF4E2C" stroke-width="1" opacity=".4"/>`:''));
+  });
+})();
+
+/* the gauge: a curve filled to 0.80 */
+(function gauge(){
+  const f=document.getElementById('gf'), L=f.getTotalLength(), frac=.80;
+  f.style.strokeDasharray=`${L*frac} ${L}`;
+  const p=f.getPointAtLength(L*frac), d=document.getElementById('gd');
+  d.setAttribute('cx',p.x); d.setAttribute('cy',p.y);
+})();
+
+/* ────────────────────────────────────────────────────────────────
+   THE REVIEW LOOP
+   ──────────────────────────────────────────────────────────────── */
+const lns=[...document.querySelectorAll('.ln')];
+let i=0, red=false;
+function sync(){
+  lns.forEach((l,n)=>l.dataset.on = n===i ? '1':'0');
+  evEls.forEach(e=>e.classList.toggle('on', +e.dataset.for===i));
+  fil.forEach((f,k)=>f.on = k===i);
+  lns[i].focus({preventScroll:true});
+  wire();
+}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');
+  clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2100);}
+function redact(on){red=on;
+  document.querySelectorAll('.x').forEach(e=>e.classList.toggle('rd',on));
+  document.getElementById('rs').textContent = on
+    ? '12 of 61 survive — nothing reusable. good.'
+    : '12 of 61 words survive redaction';}
+function send(){document.getElementById('seal').classList.add('on');
+  toast('sending to aditi@jodo.in in 10s — ⌘Z to undo');}
+
+addEventListener('keydown',e=>{
+  if(e.altKey&&(e.key==='r'||e.key==='R')){e.preventDefault();redact(!red);return;}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key;
+  if(k==='j'){i=Math.min(i+1,lns.length-1);sync();e.preventDefault();}
+  else if(k==='k'){i=Math.max(i-1,0);sync();e.preventDefault();}
+  else if(k==='x'){const l=lns[i];l.dataset.cut=l.dataset.cut==='1'?'0':'1';
+    toast(l.dataset.cut==='1'?'dele — line '+(i+1)+' cut · ⌘Z to stet':'stet — let it stand');e.preventDefault();}
+  else if(k==='r'){toast('regenerating line '+(i+1)+' — same bound facts');e.preventDefault();}
+  else if(k==='e'){toast('editing line '+(i+1));e.preventDefault();}
+  else if(k==='Enter'){send();e.preventDefault();}
+});
+lns.forEach((l,n)=>l.addEventListener('click',()=>{i=n;sync();}));
+evEls.forEach(el=>el.addEventListener('click',()=>{i=+el.dataset.for;sync();}));
+document.getElementById('bsend').onclick=send;
+document.getElementById('bhold').onclick=()=>toast('held — line 3 needs a source');
+document.querySelector('.letter').addEventListener('scroll',wire,{passive:true});
+
+ready = true;
+size(); sync(); if(renderer) loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+"""Test fixtures.
+
+These tests run against a **real Postgres**, never SQLite. Every property M0
+has to prove — `FOR UPDATE SKIP LOCKED`, partial indexes, `ltree`, `halfvec`,
+a `BEFORE DELETE` trigger, `num_nonnulls` — is a Postgres property. A test
+suite that passes on SQLite would be testing a different system, which is
+exactly how §13's fake-SMTP discipline reads: fake the network, never the
+database.
+
+`ops/pg.sh up` starts one locally; CI uses a service container.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+API = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(API))
+
+#: Tables the schema seeds and the tests must not empty.
+#:
+#: `survivorship_rule` is here because migration 0002 seeds §7.3's 24 rules and
+#: a test that truncates them is a test running against a ledger with no
+#: conflict policy — where the first disagreement either crashes or overwrites.
+#: That is the condition the seed exists to prevent, so emptying it makes every
+#: survivorship test measure the wrong system.
+SEEDED = frozenset({"sector_node", "survivorship_rule", "alembic_version"})
+
+TEST_TOKEN = "test-token-not-a-secret-0123456789"
+
+
+def _admin_url(url: str) -> str:
+    base, _, _ = url.rpartition("/")
+    return f"{base}/postgres"
+
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        pytest.skip("DATABASE_URL is not set; run `bash ops/pg.sh up` first")
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix) :]
+            break
+    # A separate database, so a test run never truncates a developer's data.
+    base, _, name = url.rpartition("/")
+    test_url = f"{base}/{name}_test" if not name.endswith("_test") else url
+    admin = create_engine(_admin_url(url), isolation_level="AUTOCOMMIT", future=True)
+    target = test_url.rpartition("/")[2]
+    with admin.connect() as conn:
+        conn.execute(text(f'DROP DATABASE IF EXISTS "{target}" WITH (FORCE)'))
+        conn.execute(text(f'CREATE DATABASE "{target}"'))
+    admin.dispose()
+
+    env = {**os.environ, "DATABASE_URL": test_url, "TICK_TOKEN": TEST_TOKEN}
+    proc = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=API,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        pytest.fail(f"alembic upgrade head failed:\n{proc.stdout}\n{proc.stderr}")
+    return test_url
+
+
+@pytest.fixture(scope="session")
+def _configured(database_url: str) -> Iterator[None]:
+    """Point `margin.config` and `margin.db` at the test database."""
+    from margin import config, db
+
+    os.environ["DATABASE_URL"] = database_url
+    os.environ["TICK_TOKEN"] = TEST_TOKEN
+    os.environ.setdefault("CLAIM_BATCH", "8")
+    # §13: "fake the network, never the database". With §7.4's source cadences
+    # live, every `/tick` in this suite would fetch inc42.com, yourstory.com,
+    # entrackr.com and the YC index for real — slow, and red whenever one of
+    # them is down, which says nothing about this code. The adapters are tested
+    # against fixtures and a stubbed fetcher instead.
+    os.environ["INGEST_ENABLED"] = "false"
+    for cached in (config.settings, db.engine, db.session_factory):
+        cached.cache_clear()
+    yield
+    for cached in (config.settings, db.engine, db.session_factory):
+        cached.cache_clear()
+
+
+@pytest.fixture(scope="session")
+def engine(_configured: None) -> Iterator[Engine]:
+    from margin.db import engine as make
+
+    eng = make()
+    yield eng
+    eng.dispose()
+
+
+@pytest.fixture(autouse=True)
+def clean(engine: Engine) -> Iterator[None]:
+    """Empty every table but the seeded ones, before each test.
+
+    TRUNCATE rather than DELETE: `audit_log` refuses DELETE by trigger
+    (§9.10), and a test fixture should not be the one exception to that rule.
+    """
+    insp = __import__("sqlalchemy").inspect(engine)
+    tables = [t for t in insp.get_table_names(schema="public") if t not in SEEDED]
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE " + ", ".join(f'"{t}"' for t in tables) + " CASCADE"))
+    yield
+
+
+@pytest.fixture
+def session(engine: Engine) -> Iterator[Session]:
+    factory = sessionmaker(bind=engine, expire_on_commit=False, future=True)
+    s = factory()
+    try:
+        yield s
+        s.commit()
+    finally:
+        s.rollback()
+        s.close()
+
+
+@pytest.fixture
+def make_user(session: Session):
+    """A user row, for the per-user work kinds (§10.1 principle 5)."""
+
+    def _make(email: str = "dev@example.invalid") -> str:
+        row = session.execute(
+            text("INSERT INTO app_user (email) VALUES (:e) RETURNING user_id"), {"e": email}
+        ).one()
+        session.commit()
+        return str(row.user_id)
+
+    return _make

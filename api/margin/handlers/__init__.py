@@ -1,0 +1,109 @@
+"""The handler registry.
+
+§7.1's one architectural rule: nothing calls the next stage directly. A handler
+takes a `Lease` and a `Session` and returns a short summary; enqueueing the
+next stage is a row it writes, not a function it calls.
+
+**A kind with no handler fails loudly.** §9.11 says a retention job that
+silently stops is indistinguishable from one that is working, and the same is
+true of a stage: an item whose kind nobody implements must land in `failed`
+with that said in `last_error`, never in `done`.
+
+M0 implements the control plane, not the stages (§10.1 principle 2 — "the
+control plane precedes the data"). The kinds in `margin.work.PRIORITY` that
+have no handler here are M1–M6's, and they are listed in `UNIMPLEMENTED` so
+that the failure message names the milestone rather than looking like a bug.
+
+M1 implements four of them — `ingest`, `extract`, `resolve`, `backfill` — in
+`margin.handlers.data`, and they are gone from `UNIMPLEMENTED` accordingly. One
+of those four, `extract`, completes with a count of zero because gap **G4**
+leaves it nothing to do; that is reported in its summary rather than by leaving
+it in `UNIMPLEMENTED`, because the two conditions are different and an operator
+needs to be able to tell them apart. A kind nobody has written must fail; a
+wired stage with an empty queue must not.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Final
+
+from sqlalchemy.orm import Session
+
+from margin.work import Lease
+
+#: kind -> handler
+Handler = Callable[[Session, Lease], dict[str, object]]
+
+HANDLERS: Final[dict[str, Handler]] = {}
+
+#: Declared in §7.1's DAG, built later. The milestone each belongs to, so a
+#: `failed` row explains itself.
+UNIMPLEMENTED: Final[dict[str, str]] = {
+    "embed": "M3 — Retrieval",
+    "enrich": "M2 — Founder emails",
+    "generate": "M6 — Generation",
+    "gate": "M6 — Generation",
+    "send": "M7 — Sending",
+}
+
+
+class NoHandler(RuntimeError):
+    """Raised for a kind nothing implements. Caught by the tick, which fails
+    the row rather than the whole tick: one unknown kind must not stop the
+    queue."""
+
+
+def register(kind: str) -> Callable[[Handler], Handler]:
+    def decorate(fn: Handler) -> Handler:
+        if kind in HANDLERS:
+            raise RuntimeError(f"two handlers registered for {kind!r}")
+        HANDLERS[kind] = fn
+        return fn
+
+    return decorate
+
+
+def handler_for(kind: str) -> Handler:
+    try:
+        return HANDLERS[kind]
+    except KeyError:
+        milestone = UNIMPLEMENTED.get(kind)
+        if milestone:
+            raise NoHandler(f"work kind {kind!r} is not implemented yet ({milestone})") from None
+        raise NoHandler(f"work kind {kind!r} is unknown") from None
+
+
+def implemented() -> list[str]:
+    return sorted(HANDLERS)
+
+
+_loaded_extra = False
+
+
+def load_extra() -> list[str]:
+    """Import the handler modules named in `MARGIN_EXTRA_HANDLERS`.
+
+    Idempotent, and it raises rather than warns: a worker that silently fails
+    to load a stage would run a shorter pipeline than the one it was deployed
+    with, and the queue would fill with `failed` rows for a kind that is in
+    fact implemented.
+    """
+    global _loaded_extra
+    if _loaded_extra:
+        return []
+    import importlib
+
+    from margin.config import settings
+
+    names = [n.strip() for n in settings().extra_handler_modules.split(",") if n.strip()]
+    for name in names:
+        importlib.import_module(name)
+    _loaded_extra = True
+    return names
+
+
+# Importing the module registers the handler. Keep these at the bottom: a
+# handler module imports `register` from here.
+from margin.handlers import data as _data  # noqa: E402,F401
+from margin.handlers import retain as _retain  # noqa: E402,F401

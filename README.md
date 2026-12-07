@@ -1,0 +1,133 @@
+# InReach
+
+**A cold-outreach system that can prove every sentence it writes.**
+
+Outreach to Indian startup founders, where the ask is a job and the recipient
+owes you nothing. Every claim in a generated draft is bound to a stored fact,
+every fact to a source URL and an evidence span, and anything that cannot be
+bound does not get written.
+
+The construction document is **[BLUEPRINT.md](BLUEPRINT.md)** — the data that
+enters the system, the retrieval that ranks it, the generation that writes from
+it, the gates that refuse to send it, the interface a person reviews it in, and
+the operations that keep all of it inside a free tier. **[PLAN.md](PLAN.md)** is
+the engineering plan and the index to everything else.
+
+## Why not rank on who you know
+
+The reference tool for this problem, Mapped, ranks on *biographical
+coincidence* — its demo's `Connection` column reads "Men's Lacrosse". That
+works for investment-banking recruiting, where the ask is a coffee chat and the
+currency is tribal affiliation. It does not transfer to Indian startups, where
+the ask is a job and the recipient has no alumni obligation to the sender.
+
+So this ranks on **warrant** instead: a reason the message is worth the
+founder's time, traceable to something the company actually did. [§1 of
+PLAN.md](PLAN.md) argues the case; this is not a clone.
+
+## Status
+
+Two milestones are closed, each with an exit report that records what was
+measured **and what the measurement does not cover**.
+
+| | Milestone | Exit test | |
+|---|---|---|---|
+| **M0** | Foundations | `/tick` advances work unattended for 72 h · nightly backup green and restored once · the CI design gate · Alembic forward-only with the Appendix B diff | **[report](docs/milestones/m0-exit-report.md)** |
+| **M1** | Data | 150k companies with ≥3 facts each · DPIIT, YC, MCA, RSS with watermarks · ER with `er_decision` and a review queue | **[report](docs/milestones/m1-exit-report.md)** |
+
+M1 passes three of its five sub-tests unconditionally and two with a limit
+stated in full: the review queue is empty because no signal in this corpus
+reaches the 0.55–0.90 band, and 150,000 rows need 625.7 MB against the free
+tier's 500 MB. Both are written up rather than rounded off.
+
+**M2 — Founder emails** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
+eleven milestones in dependency order; each has an exit test someone other than
+its author can run.
+
+## Layout
+
+| Tree | Holds | Specified by |
+| --- | --- | --- |
+| [api/](api/) | the control plane (`POST /tick`), the 34-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution and its review queue, 286 tests | §7, §11.13, Appendix B |
+| [docs/](docs/) | the design language, screens, components, flow and voice, art direction | §6 |
+| [docs/adr/](docs/adr/) | four decision records, each closing a numbered gap | Appendix F |
+| [eval/](eval/) | the retrieval and gate harnesses, and the committed results | §8 |
+| [ops/](ops/) | backup, manifest, restore drill, pruner, the soak harness | §9.9, §10.2 |
+| [web/](web/) | the interface and its CI design gate | §6.6 |
+| [.github/workflows/](.github/workflows/) | `tick.yml`, `backup.yml`, `ci.yml` | §7.2, §9.9, §6.6 |
+
+One architectural rule holds the whole thing together ([§7.1](BLUEPRINT.md)):
+**nothing calls the next stage directly.** Every stage writes rows to
+`work_item` and a worker claims them under `FOR UPDATE SKIP LOCKED`, which is
+why a single scheduled `POST /tick` is the only entry point and why a tick
+returns inside its budget whether or not the queue is empty.
+
+## Running it
+
+Postgres 16 with `pgvector`, `ltree` and `pg_trgm`; Python 3.12.
+
+```bash
+cd api
+python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+cp .env.example .env          # then fill in DATABASE_URL and TICK_TOKEN
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m pytest
+```
+
+`margin/config.py` has **no default** for `DATABASE_URL` or `TICK_TOKEN`: the
+process refuses to start rather than run against a guess. The test suite needs
+a real Postgres — there are no mocks of the database, because most of what is
+being tested is a constraint the database enforces.
+
+Four CI gates run on every change, and only together do they mean anything:
+
+```
+286 passed                                                    (pytest)
+No new upgrade operations detected.                           (alembic check)
+ok  Appendix B and appendix_b.lock.json match
+    `alembic upgrade head` (34 tables)                        (schema_summary)
+ok  3 migration(s) unchanged since they were frozen           (freeze_migrations)
+```
+
+## Constraints this repository actually enforces
+
+These are not aspirations in a document; each one is a test or a hook that
+fails the build.
+
+- **No keys in the repository, ever.** `.env.example` documents the shape of
+  the environment and holds no value that is secret anywhere. Keys reach the
+  process through the environment only.
+- **No emails to real founders.** `assertSendable()` denies by default against
+  an allowlist, and `SEND_ENABLED` stays `false` until a person decides
+  otherwise. `/health` reports which way it is set.
+- **No scraping against terms of service.** No LinkedIn and no Wellfound.
+  `www.data.gov.in/robots.txt` is `Disallow: /` for every agent, so the portal
+  is never crawled — [ADR-0003](docs/adr/0003-registry-access-and-the-eligibility-proxy.md)
+  records what each Indian registry actually serves and which door is the legal
+  one. Politeness is code, not policy: RFC 9309 longest-match robots,
+  `Content-Signal`, a per-host token bucket, conditional GET, `Retry-After`.
+- **No mailbox is stored from the MCA register.** Only non-freemail domains
+  survive ingestion; the committed fixture was redacted at collection and no
+  evidence span quotes an address.
+- **The fact ledger is append-only.** `fact_id` is
+  `sha256(predicate|subject|object|source_url)` and nothing is ever updated
+  except `retracted_at`. A merge in entity resolution is an assertion resolved
+  at read time, not an edit — no fact is re-pointed, which keeps `fact_id`
+  stable and makes a split free.
+
+## A note on the name
+
+The product is **InReach**. It was called *Margin* until the rename, and the
+Python package, the databases and `margin-web` deliberately still say `margin`:
+`MANIFEST.sha256` and `appendix_b.lock.json` pin shipped migrations and the
+reflected schema under a forward-only rule, so a cosmetic rename cannot pay for
+itself. A product name and an import path are allowed to differ;
+[docs/18](docs/18-flow-and-voice.md) records the decision.
+
+## Not in this repository
+
+Saved copies of the reference tool's pages, the 11 MB YC fetch cache under
+`eval/_cache/`, and the assignment brief. The first is someone else's content
+to redistribute, the second is re-fetchable and overridable with `E0_CACHE`,
+and the third is not ours to publish. The analysis that used all three is
+committed; see [.gitignore](.gitignore) for the reasoning in place.

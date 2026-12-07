@@ -1,0 +1,152 @@
+# §9.9 — the nightly backup, and the restore drill that makes it a backup.
+#
+#   It is the one item in this document where the failure is unrecoverable, so
+#   it is specified here rather than deferred again.
+#
+#   Restore is tested monthly, because a backup that has never been restored is
+#   a belief, not a backup.
+#
+# Two jobs. The nightly dump, and — on the first of the month — a restore into
+# a scratch database that asserts the manifest's row counts. The drill is in
+# this workflow and not a separate one on purpose: a drill that lives somewhere
+# else is a drill that stops running and nobody notices.
+
+name: backup
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 19:00 UTC, as §9.9 specifies
+    - cron: "30 19 1 * *" # and the monthly restore drill, after that night's dump
+  workflow_dispatch:
+    inputs:
+      run_drill:
+        description: Run the restore drill as well
+        type: boolean
+        default: false
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: write # the dump is uploaded as a release asset
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.dump.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The client must be at least the server's major version, so it is pinned
+      # rather than taken from whatever the runner image happens to ship.
+      - name: Install the Postgres 16 client
+        run: |
+          set -euo pipefail
+          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          curl -fsS https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          pg_dump --version
+
+      - name: Dump and write the manifest
+        id: dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          bash ops/backup.sh backups
+          echo "tag=backup-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          ls -l backups
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.dump.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # The release is a private-by-repository store, not a publication.
+          # §9.9 chose it because Supabase's free plan has no PITR and this
+          # costs nothing; it is only acceptable while the repository is not
+          # public. If this repository is ever made public, this step has to
+          # move to an encrypted object store first.
+          if [ "${{ github.event.repository.private }}" != "true" ]; then
+            echo "::error::refusing to upload a database dump to a public repository's releases" >&2
+            exit 1
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --notes "Nightly backup (§9.9). Row counts in db.manifest.json."
+          gh release upload "$TAG" backups/db.dump.gz backups/db.manifest.json --clobber
+
+      - name: Prune — 7 daily, 4 weekly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ops/prune_backups.sh
+
+  drill:
+    # §9.9: monthly. Also on demand, because the first thing you want during an
+    # incident is to know the backup is good before you depend on it.
+    needs: dump
+    # Monthly, by its own cron entry, or on demand. Reading the day of the
+    # month out of a timestamp inside a condition is how a "monthly" job ends
+    # up running nightly; a second schedule entry cannot be misread.
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 19 1 * *') || (github.event_name == 'workflow_dispatch' && inputs.run_drill) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # The drill restores into a scratch database. A service container is
+        # not §9.9's "scratch Supabase project" — it does not prove the restore
+        # *target's* credentials and extensions exist, which is the one thing a
+        # real monthly drill adds. Run ops/restore_drill.sh against a real
+        # scratch project once a month as well; this job is the tripwire that
+        # catches a dump going bad between those runs.
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: drill
+          POSTGRES_DB: drill
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Install the Postgres 16 client
+        run: |
+          set -euo pipefail
+          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          curl -fsS https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+
+      - name: Fetch the dump just taken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.dump.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p backups
+          gh release download "$TAG" --dir backups --clobber
+
+      - name: Restore and assert the row counts
+        env:
+          # The drill reads the manifest for what to expect and restores into a
+          # scratch database beside it; it never touches the source.
+          DATABASE_URL: postgresql://postgres:drill@127.0.0.1:5432/drill
+          RESTORE_SCRATCH_DB: margin_restore_drill
+        run: bash ops/restore_drill.sh backups
+
+      - name: Record the drill
+        if: always()
+        run: |
+          {
+            echo "### restore drill — §9.9"
+            echo
+            echo "A backup that has never been restored is a belief, not a backup."
+            echo "Outcome: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"

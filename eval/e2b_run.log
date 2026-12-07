@@ -1,0 +1,121 @@
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights:  36%|###5      | 53/148 [00:00<00:00, 527.31it/s]Loading weights:  72%|#######1  | 106/148 [00:00<00:00, 427.63it/s]Loading weights: 100%|##########| 148/148 [00:00<00:00, 313.87it/s]
+    4/4  0s
+
+scorer self-test (gpt2)
+  template-like repetition           3.8
+  ordinary English                  48.2
+  unusual but real English         267.7
+  character noise                  110.7
+  repetition < ordinary < unusual: OK
+human 500  Qwen2.5-0.5B 500  Qwen2.5-1.5B 500
+
+scoring with gpt2 (independent) ...
+  human: scoring 500 texts
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights:  23%|##2       | 34/148 [00:00<00:00, 321.58it/s]Loading weights:  47%|####7     | 70/148 [00:00<00:00, 340.14it/s]Loading weights:  72%|#######1  | 106/148 [00:00<00:00, 348.57it/s]Loading weights:  95%|#########5| 141/148 [00:00<00:00, 347.23it/s]Loading weights: 100%|##########| 148/148 [00:00<00:00, 238.57it/s]
+    8/500  0s
+    168/500  1s
+    328/500  2s
+    488/500  3s
+  Qwen2.5-0.5B: scoring 500 texts
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights:  28%|##7       | 41/148 [00:00<00:00, 387.82it/s]Loading weights:  54%|#####4    | 80/148 [00:00<00:00, 353.12it/s]Loading weights:  78%|#######8  | 116/148 [00:00<00:00, 347.33it/s]Loading weights: 100%|##########| 148/148 [00:00<00:00, 259.47it/s]
+    8/500  0s
+    168/500  1s
+    328/500  2s
+    488/500  2s
+  Qwen2.5-1.5B: scoring 500 texts
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights:  23%|##2       | 34/148 [00:00<00:00, 334.62it/s]Loading weights:  46%|####5     | 68/148 [00:00<00:00, 312.25it/s]Loading weights:  71%|#######   | 105/148 [00:00<00:00, 328.85it/s]Loading weights:  95%|#########4| 140/148 [00:00<00:00, 327.17it/s]Loading weights: 100%|##########| 148/148 [00:00<00:00, 244.45it/s]
+    8/500  0s
+    168/500  1s
+    328/500  2s
+    488/500  3s
+
+====================================================================================
+G8  Perplexity under gpt2 (independent)
+    §7.9: reject when perplexity is implausibly LOW
+====================================================================================
+  corpus                          median       p05       p95
+  human prose                      55.07     26.01    146.21
+  Qwen2.5-0.5B                     17.56     12.95     24.30
+  Qwen2.5-1.5B                     22.85     16.11     33.28
+
+  SEPARATION (AUC; low perplexity = machine, so >0.5 = works)
+    Qwen2.5-0.5B                AUC 0.991  95% CI [0.984, 0.996]   works
+    Qwen2.5-1.5B                AUC 0.955  95% CI [0.940, 0.967]   works
+
+  THRESHOLD AT A 5% FALSE-POSITIVE BUDGET
+    reject perplexity < 26.01
+    catches 0.986 of Qwen2.5-0.5B
+    catches 0.778 of Qwen2.5-1.5B
+
+scoring with Qwen2.5-0.5B (= generator) ...
+  human: scoring 500 texts
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   8%|7         | 23/290 [00:00<00:01, 220.52it/s]Loading weights:  17%|#6        | 48/290 [00:00<00:01, 219.39it/s]Loading weights:  28%|##7       | 81/290 [00:00<00:00, 251.42it/s]Loading weights:  37%|###6      | 107/290 [00:00<00:00, 231.98it/s]Loading weights:  45%|####5     | 131/290 [00:00<00:00, 225.98it/s]Loading weights:  54%|#####4    | 157/290 [00:00<00:00, 231.64it/s]Loading weights:  62%|######2   | 181/290 [00:00<00:00, 229.66it/s]Loading weights:  70%|#######   | 204/290 [00:00<00:00, 226.16it/s]Loading weights:  79%|#######8  | 229/290 [00:00<00:00, 232.12it/s]Loading weights:  87%|########7 | 253/290 [00:01<00:00, 225.41it/s]Loading weights:  96%|#########5| 278/290 [00:01<00:00, 230.55it/s]Loading weights: 100%|##########| 290/290 [00:01<00:00, 238.56it/s]
+    8/500  0s
+    168/500  20s
+  Qwen2.5-0.5B (= generator) FAILED: AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+
+total 66s
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights:  25%|##5       | 37/148 [00:00<00:00, 330.27it/s]Loading weights:  48%|####7     | 71/148 [00:00<00:00, 324.71it/s]Loading weights:  70%|#######   | 104/148 [00:00<00:00, 299.87it/s]Loading weights:  91%|#########1| 135/148 [00:00<00:00, 284.73it/s]Loading weights: 100%|##########| 148/148 [00:00<00:00, 184.02it/s]
+    4/4  1s
+
+scorer self-test (gpt2)
+  template-like repetition           3.8
+  ordinary English                  48.2
+  unusual but real English         267.7
+  character noise                  110.7
+  repetition < ordinary < unusual: OK
+human 500  Qwen2.5-0.5B 500  Qwen2.5-1.5B 500
+
+scoring with Qwen2.5-0.5B (= generator) ...
+  human: scoring 500 texts
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   9%|8         | 26/290 [00:00<00:01, 259.93it/s]Loading weights:  20%|##        | 59/290 [00:00<00:00, 257.88it/s]Loading weights:  29%|##9       | 85/290 [00:00<00:00, 257.16it/s]Loading weights:  38%|###8      | 111/290 [00:00<00:00, 228.44it/s]Loading weights:  47%|####6     | 135/290 [00:00<00:00, 196.26it/s]Loading weights:  54%|#####3    | 156/290 [00:00<00:00, 181.68it/s]Loading weights:  60%|######    | 175/290 [00:00<00:00, 176.60it/s]Loading weights:  67%|######6   | 193/290 [00:01<00:00, 156.92it/s]Loading weights:  73%|#######3  | 213/290 [00:01<00:00, 160.50it/s]Loading weights:  79%|#######9  | 230/290 [00:01<00:00, 148.90it/s]Loading weights:  87%|########6 | 251/290 [00:01<00:00, 159.19it/s]Loading weights:  92%|#########2| 268/290 [00:01<00:00, 148.31it/s]Loading weights: 100%|##########| 290/290 [00:01<00:00, 179.73it/s]
+    4/500  0s
+    84/500  3s
+    164/500  5s
+    244/500  8s
+    324/500  10s
+    404/500  13s
+    484/500  15s
+  Qwen2.5-0.5B: scoring 500 texts
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  16%|#6        | 47/290 [00:00<00:00, 395.84it/s]Loading weights:  30%|###       | 87/290 [00:00<00:00, 374.41it/s]Loading weights:  43%|####3     | 125/290 [00:00<00:00, 347.24it/s]Loading weights:  55%|#####5    | 160/290 [00:00<00:00, 325.29it/s]Loading weights:  67%|######6   | 193/290 [00:00<00:00, 318.05it/s]Loading weights:  78%|#######7  | 225/290 [00:00<00:00, 316.79it/s]Loading weights:  91%|######### | 263/290 [00:00<00:00, 330.50it/s]Loading weights: 100%|##########| 290/290 [00:00<00:00, 341.66it/s]
+    4/500  0s
+    84/500  3s
+    164/500  5s
+    244/500  6s
+    324/500  8s
+    404/500  10s
+    484/500  12s
+  Qwen2.5-1.5B: scoring 500 texts
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  14%|#3        | 40/290 [00:00<00:00, 301.36it/s]Loading weights:  30%|###       | 87/290 [00:00<00:00, 378.06it/s]Loading weights:  43%|####3     | 126/290 [00:00<00:00, 382.52it/s]Loading weights:  57%|#####6    | 165/290 [00:00<00:00, 382.15it/s]Loading weights:  70%|#######   | 204/290 [00:00<00:00, 355.94it/s]Loading weights:  83%|########3 | 241/290 [00:00<00:00, 357.48it/s]Loading weights:  96%|#########5| 278/290 [00:00<00:00, 358.21it/s]Loading weights: 100%|##########| 290/290 [00:00<00:00, 371.74it/s]
+    4/500  0s
+    84/500  2s
+    164/500  4s
+    244/500  5s
+    324/500  7s
+    404/500  9s
+    484/500  11s
+
+====================================================================================
+G8  Perplexity under Qwen2.5-0.5B (= generator)
+    §7.9: reject when perplexity is implausibly LOW
+====================================================================================
+  corpus                          median       p05       p95
+  human prose                      33.45     15.67     82.50
+  Qwen2.5-0.5B                      5.59      4.23      7.00
+  Qwen2.5-1.5B                      7.16      5.20     10.77
+
+  SEPARATION (AUC; low perplexity = machine, so >0.5 = works)
+    Qwen2.5-0.5B                AUC 1.000  95% CI [1.000, 1.000]   works
+    Qwen2.5-1.5B                AUC 0.998  95% CI [0.996, 1.000]   works
+
+  THRESHOLD AT A 5% FALSE-POSITIVE BUDGET
+    reject perplexity < 15.67
+    catches 1.000 of Qwen2.5-0.5B
+    catches 1.000 of Qwen2.5-1.5B
+
+total 80s

@@ -1,0 +1,2795 @@
+{
+  "affiliation": {
+    "checks": [
+      [
+        "ck_affiliation_valid_range",
+        "valid_to IS NULL OR valid_to >= valid_from"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "person_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "company_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "role",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "valid_from",
+        "nullable": false,
+        "type": "date"
+      },
+      {
+        "default": null,
+        "name": "valid_to",
+        "nullable": true,
+        "type": "date"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_affiliation_company_id",
+        [
+          "company_id"
+        ],
+        "company",
+        [
+          "company_id"
+        ]
+      ],
+      [
+        "fk_affiliation_person_id",
+        [
+          "person_id"
+        ],
+        "person",
+        [
+          "person_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_affiliation_current",
+        [
+          "company_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "company_id",
+      "person_id",
+      "role"
+    ],
+    "unique": []
+  },
+  "app_user": {
+    "checks": [
+      [
+        "ck_app_user_role",
+        "role = ANY (ARRAY['user'::text, 'admin'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "email",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "display_name",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "'UTC'::text",
+        "name": "timezone",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'user'::text",
+        "name": "role",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "deleted_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_app_user_email",
+        [
+          "email"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "user_id"
+    ],
+    "unique": []
+  },
+  "audit_log": {
+    "checks": [
+      [
+        "ck_audit_log_action",
+        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "nextval('\"public\".audit_log_audit_id_seq'::regclass)",
+        "name": "audit_id",
+        "nullable": false,
+        "type": "bigint"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "actor",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "action",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "subject",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "trace_id",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_audit_log_action_at",
+        [
+          "action",
+          "at"
+        ],
+        false
+      ],
+      [
+        "ix_audit_log_user_id_at",
+        [
+          "at",
+          "user_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "audit_id"
+    ],
+    "unique": []
+  },
+  "candidate_score": {
+    "checks": [
+      [
+        "ck_candidate_score_axes_range",
+        "fit >= 0::double precision AND fit <= 1::double precision AND warrant >= 0::double precision AND warrant <= 1::double precision AND receptivity >= 0::double precision AND receptivity <= 1::double precision"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "person_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "profile_version",
+        "nullable": false,
+        "type": "integer"
+      },
+      {
+        "default": null,
+        "name": "fit",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "warrant",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "receptivity",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": "now()",
+        "name": "computed_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_candidate_score_person_id",
+        [
+          "person_id"
+        ],
+        "person",
+        [
+          "person_id"
+        ]
+      ],
+      [
+        "fk_candidate_score_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [],
+    "primary_key": [
+      "person_id",
+      "profile_version",
+      "user_id"
+    ],
+    "unique": []
+  },
+  "company": {
+    "checks": [
+      [
+        "ck_company_sector_depth",
+        "sector IS NULL OR nlevel(sector) <= 3"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "company_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "entity_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "name",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "domain",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "cin",
+        "nullable": true,
+        "type": "varchar(21)"
+      },
+      {
+        "default": null,
+        "name": "sector",
+        "nullable": true,
+        "type": "ltree"
+      },
+      {
+        "default": null,
+        "name": "hq_city",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "'Asia/Kolkata'::text",
+        "name": "hq_timezone",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "description",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "tech_csv",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "recent_text",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "search",
+        "nullable": true,
+        "type": "tsvector"
+      },
+      {
+        "default": null,
+        "name": "embedding",
+        "nullable": true,
+        "type": "halfvec(384)"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_company_entity_id",
+        [
+          "entity_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ],
+      [
+        "fk_company_sector",
+        [
+          "sector"
+        ],
+        "sector_node",
+        [
+          "path"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_company_cin",
+        [
+          "cin"
+        ],
+        true
+      ],
+      [
+        "ix_company_domain",
+        [
+          "domain"
+        ],
+        false
+      ],
+      [
+        "ix_company_embedding",
+        [
+          "embedding"
+        ],
+        false
+      ],
+      [
+        "ix_company_search",
+        [
+          "search"
+        ],
+        false
+      ],
+      [
+        "ix_company_sector",
+        [
+          "sector"
+        ],
+        false
+      ],
+      [
+        "uq_company_entity_id",
+        [
+          "entity_id"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "company_id"
+    ],
+    "unique": [
+      [
+        "uq_company_entity_id",
+        [
+          "entity_id"
+        ]
+      ]
+    ]
+  },
+  "draft": {
+    "checks": [
+      [
+        "ck_draft_state",
+        "state = ANY (ARRAY['generating'::text, 'gating'::text, 'review'::text, 'approved'::text, 'held'::text, 'rejected'::text, 'sent'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "draft_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "person_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "profile_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": "'generating'::text",
+        "name": "state",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "model",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_draft_person_id",
+        [
+          "person_id"
+        ],
+        "person",
+        [
+          "person_id"
+        ]
+      ],
+      [
+        "fk_draft_profile_id",
+        [
+          "profile_id"
+        ],
+        "profile",
+        [
+          "profile_id"
+        ]
+      ],
+      [
+        "fk_draft_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_draft_user_id_state",
+        [
+          "state",
+          "user_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "draft_id"
+    ],
+    "unique": []
+  },
+  "draft_binding": {
+    "checks": [
+      [
+        "ck_draft_binding_span_order",
+        "span_end > span_start AND span_start >= 0"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "draft_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "ordinal",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": null,
+        "name": "fact_id",
+        "nullable": false,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "span_start",
+        "nullable": false,
+        "type": "integer"
+      },
+      {
+        "default": null,
+        "name": "span_end",
+        "nullable": false,
+        "type": "integer"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_draft_binding_fact_id",
+        [
+          "fact_id"
+        ],
+        "fact",
+        [
+          "fact_id"
+        ]
+      ],
+      [
+        "fk_draft_binding_sentence",
+        [
+          "draft_id",
+          "ordinal"
+        ],
+        "draft_sentence",
+        [
+          "draft_id",
+          "ordinal"
+        ]
+      ]
+    ],
+    "indexes": [],
+    "primary_key": [
+      "draft_id",
+      "fact_id",
+      "ordinal"
+    ],
+    "unique": []
+  },
+  "draft_sentence": {
+    "checks": [],
+    "columns": [
+      {
+        "default": null,
+        "name": "draft_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "ordinal",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": null,
+        "name": "text",
+        "nullable": false,
+        "type": "text"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_draft_sentence_draft_id",
+        [
+          "draft_id"
+        ],
+        "draft",
+        [
+          "draft_id"
+        ]
+      ]
+    ],
+    "indexes": [],
+    "primary_key": [
+      "draft_id",
+      "ordinal"
+    ],
+    "unique": []
+  },
+  "email_candidate": {
+    "checks": [
+      [
+        "ck_email_candidate_confidence_range",
+        "confidence >= 0::double precision AND confidence <= 1::double precision"
+      ],
+      [
+        "ck_email_candidate_confirmed_needs_evidence",
+        "status <> 'confirmed'::text OR evidence_url IS NOT NULL"
+      ],
+      [
+        "ck_email_candidate_status",
+        "status = ANY (ARRAY['confirmed'::text, 'inferred'::text, 'guessed'::text, 'unverifiable'::text, 'suppressed'::text, 'bounced'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "person_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "address",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "address_sha256",
+        "nullable": false,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "pattern",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "status",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "confidence",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "mx_ok",
+        "nullable": true,
+        "type": "boolean"
+      },
+      {
+        "default": null,
+        "name": "domain_catch_all",
+        "nullable": true,
+        "type": "boolean"
+      },
+      {
+        "default": null,
+        "name": "found_via",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "evidence_url",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "last_checked_at",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "bounced_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_email_candidate_person_id",
+        [
+          "person_id"
+        ],
+        "person",
+        [
+          "person_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_email_candidate_status",
+        [
+          "status"
+        ],
+        false
+      ],
+      [
+        "uq_email_candidate_person_id",
+        [
+          "address_sha256",
+          "person_id"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "id"
+    ],
+    "unique": [
+      [
+        "uq_email_candidate_person_id",
+        [
+          "address_sha256",
+          "person_id"
+        ]
+      ]
+    ]
+  },
+  "email_pattern": {
+    "checks": [],
+    "columns": [
+      {
+        "default": null,
+        "name": "domain",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "pattern",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "0",
+        "name": "weight",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": "0",
+        "name": "observed_bounces",
+        "nullable": false,
+        "type": "integer"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [],
+    "primary_key": [
+      "domain",
+      "pattern"
+    ],
+    "unique": []
+  },
+  "entity": {
+    "checks": [
+      [
+        "ck_entity_kind",
+        "kind = ANY (ARRAY['company'::text, 'person'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "entity_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "kind",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "canonical_name",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_entity_canonical_name",
+        [
+          "canonical_name"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "entity_id"
+    ],
+    "unique": []
+  },
+  "entity_block": {
+    "checks": [],
+    "columns": [
+      {
+        "default": null,
+        "name": "block_key",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "entity_id",
+        "nullable": false,
+        "type": "uuid"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_entity_block_entity_id",
+        [
+          "entity_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_entity_block_entity_id",
+        [
+          "entity_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "block_key",
+      "entity_id"
+    ],
+    "unique": []
+  },
+  "entity_merge": {
+    "checks": [
+      [
+        "ck_entity_merge_not_self",
+        "surviving_id <> absorbed_id"
+      ],
+      [
+        "ck_entity_merge_reversal_is_attributed",
+        "(reversed_at IS NULL) = (reversed_by IS NULL)"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "surviving_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "absorbed_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": "now()",
+        "name": "decided_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": "true",
+        "name": "reversible",
+        "nullable": false,
+        "type": "boolean"
+      },
+      {
+        "default": null,
+        "name": "reversed_at",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "reversed_by",
+        "nullable": true,
+        "type": "text"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_entity_merge_absorbed_id",
+        [
+          "absorbed_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ],
+      [
+        "fk_entity_merge_surviving_id",
+        [
+          "surviving_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_entity_merge_surviving",
+        [
+          "surviving_id"
+        ],
+        false
+      ],
+      [
+        "one_live_absorber",
+        [
+          "absorbed_id"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "absorbed_id",
+      "surviving_id"
+    ],
+    "unique": []
+  },
+  "er_decision": {
+    "checks": [
+      [
+        "ck_er_decision_decision",
+        "decision = ANY (ARRAY['auto_merge'::text, 'pending'::text, 'rejected'::text, 'human_merge'::text, 'human_split'::text])"
+      ],
+      [
+        "ck_er_decision_human_decisions_are_attributed",
+        "(decision = ANY (ARRAY['human_merge'::text, 'human_split'::text])) = (decided_by IS NOT NULL)"
+      ],
+      [
+        "ck_er_decision_pair_sorted",
+        "left_id < right_id"
+      ],
+      [
+        "ck_er_decision_score_range",
+        "score >= 0::double precision AND score <= 1::double precision"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "pair_id",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "left_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "right_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "score",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "signals",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": null,
+        "name": "decision",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "decided_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "decided_by",
+        "nullable": true,
+        "type": "text"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_er_decision_left_id",
+        [
+          "left_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ],
+      [
+        "fk_er_decision_right_id",
+        [
+          "right_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_er_decision_decision",
+        [
+          "decision",
+          "score"
+        ],
+        false
+      ],
+      [
+        "ix_er_decision_left_id",
+        [
+          "left_id"
+        ],
+        false
+      ],
+      [
+        "ix_er_decision_right_id",
+        [
+          "right_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "pair_id"
+    ],
+    "unique": []
+  },
+  "fact": {
+    "checks": [
+      [
+        "ck_fact_confidence_range",
+        "confidence >= 0::double precision AND confidence <= 1::double precision"
+      ],
+      [
+        "ck_fact_valid_range",
+        "valid_to IS NULL OR valid_to >= valid_from"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "fact_id",
+        "nullable": false,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "subject_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "predicate",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "object_json",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": null,
+        "name": "valid_from",
+        "nullable": false,
+        "type": "date"
+      },
+      {
+        "default": null,
+        "name": "valid_to",
+        "nullable": true,
+        "type": "date"
+      },
+      {
+        "default": "now()",
+        "name": "asserted_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "retracted_at",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "source_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "extractor",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "confidence",
+        "nullable": false,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "evidence_span",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "evidence_hash",
+        "nullable": false,
+        "type": "varchar(64)"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_fact_source_id",
+        [
+          "source_id"
+        ],
+        "source",
+        [
+          "source_id"
+        ]
+      ],
+      [
+        "fk_fact_subject_id",
+        [
+          "subject_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_fact_asof",
+        [
+          "subject_id",
+          "valid_from",
+          "valid_to"
+        ],
+        false
+      ],
+      [
+        "ix_fact_live",
+        [
+          "predicate",
+          "subject_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "fact_id"
+    ],
+    "unique": []
+  },
+  "gate_result": {
+    "checks": [
+      [
+        "ck_gate_result_outcome",
+        "outcome = ANY (ARRAY['pass'::text, 'reject'::text, 'abstain'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "draft_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "gate",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "outcome",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "score",
+        "nullable": true,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "threshold",
+        "nullable": true,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "duration_ms",
+        "nullable": false,
+        "type": "integer"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_gate_result_draft_id",
+        [
+          "draft_id"
+        ],
+        "draft",
+        [
+          "draft_id"
+        ]
+      ]
+    ],
+    "indexes": [],
+    "primary_key": [
+      "draft_id",
+      "gate"
+    ],
+    "unique": []
+  },
+  "ingest_watermark": {
+    "checks": [],
+    "columns": [
+      {
+        "default": null,
+        "name": "source_key",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "cursor",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": null,
+        "name": "last_success_at",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "backoff_until",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": "0",
+        "name": "consecutive_failures",
+        "nullable": false,
+        "type": "integer"
+      },
+      {
+        "default": null,
+        "name": "last_run_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [],
+    "primary_key": [
+      "source_key"
+    ],
+    "unique": []
+  },
+  "mailbox": {
+    "checks": [
+      [
+        "ck_mailbox_provider",
+        "provider = ANY (ARRAY['gmail'::text, 'smtp'::text])"
+      ],
+      [
+        "ck_mailbox_status",
+        "status = ANY (ARRAY['connected'::text, 'revoked'::text, 'error'::text])"
+      ],
+      [
+        "ck_mailbox_token_nonce_paired",
+        "(refresh_token IS NULL) = (token_nonce IS NULL)"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "mailbox_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "provider",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "address",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "display_name",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "refresh_token",
+        "nullable": true,
+        "type": "bytea"
+      },
+      {
+        "default": null,
+        "name": "token_nonce",
+        "nullable": true,
+        "type": "bytea"
+      },
+      {
+        "default": "'{}'::text[]",
+        "name": "scopes",
+        "nullable": false,
+        "type": "text[]"
+      },
+      {
+        "default": "'connected'::text",
+        "name": "status",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "5",
+        "name": "daily_cap",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": "1",
+        "name": "warmup_day",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": null,
+        "name": "history_id",
+        "nullable": true,
+        "type": "bigint"
+      },
+      {
+        "default": null,
+        "name": "last_polled_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_mailbox_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "uq_mailbox_user_id",
+        [
+          "address",
+          "provider",
+          "user_id"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "mailbox_id"
+    ],
+    "unique": [
+      [
+        "uq_mailbox_user_id",
+        [
+          "address",
+          "provider",
+          "user_id"
+        ]
+      ]
+    ]
+  },
+  "message": {
+    "checks": [
+      [
+        "ck_message_classification",
+        "classification IS NULL OR (classification = ANY (ARRAY['positive'::text, 'referral'::text, 'decline'::text, 'later'::text, 'auto_reply'::text, 'bounce'::text, 'unclear'::text]))"
+      ],
+      [
+        "ck_message_direction",
+        "direction = ANY (ARRAY['outbound'::text, 'inbound'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "message_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "thread_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "direction",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "rfc_message_id",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "in_reply_to",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "body_text",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "classification",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "received_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_message_thread_id",
+        [
+          "thread_id"
+        ],
+        "thread",
+        [
+          "thread_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_message_rfc_message_id",
+        [
+          "rfc_message_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "message_id"
+    ],
+    "unique": []
+  },
+  "outbox": {
+    "checks": [
+      [
+        "ck_outbox_state",
+        "state = ANY (ARRAY['queued'::text, 'leased'::text, 'sent'::text, 'bounced'::text, 'suppressed'::text, 'uncertain'::text, 'failed'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "outbox_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "mailbox_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "idempotency_key",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "draft_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "recipient",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'queued'::text",
+        "name": "state",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "lease_until",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": "0",
+        "name": "attempts",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": null,
+        "name": "provider_msg_id",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "rfc_message_id",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "thread_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "unsubscribe_token",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_outbox_draft_id",
+        [
+          "draft_id"
+        ],
+        "draft",
+        [
+          "draft_id"
+        ]
+      ],
+      [
+        "fk_outbox_mailbox_id",
+        [
+          "mailbox_id"
+        ],
+        "mailbox",
+        [
+          "mailbox_id"
+        ]
+      ],
+      [
+        "fk_outbox_thread_id",
+        [
+          "thread_id"
+        ],
+        "thread",
+        [
+          "thread_id"
+        ]
+      ],
+      [
+        "fk_outbox_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_outbox_created_at",
+        [
+          "created_at"
+        ],
+        false
+      ],
+      [
+        "ix_outbox_state",
+        [
+          "created_at",
+          "state"
+        ],
+        false
+      ],
+      [
+        "uq_outbox_idempotency_key",
+        [
+          "idempotency_key"
+        ],
+        true
+      ],
+      [
+        "uq_outbox_unsubscribe_token",
+        [
+          "unsubscribe_token"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "outbox_id"
+    ],
+    "unique": [
+      [
+        "uq_outbox_idempotency_key",
+        [
+          "idempotency_key"
+        ]
+      ],
+      [
+        "uq_outbox_unsubscribe_token",
+        [
+          "unsubscribe_token"
+        ]
+      ]
+    ]
+  },
+  "outreach_event": {
+    "checks": [],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "event_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "draft_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "person_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "type",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "payload",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "now()",
+        "name": "occurred_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_outreach_event_draft_id",
+        [
+          "draft_id"
+        ],
+        "draft",
+        [
+          "draft_id"
+        ]
+      ],
+      [
+        "fk_outreach_event_person_id",
+        [
+          "person_id"
+        ],
+        "person",
+        [
+          "person_id"
+        ]
+      ],
+      [
+        "fk_outreach_event_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_outreach_event_user_id_occurred_at",
+        [
+          "occurred_at",
+          "user_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "event_id"
+    ],
+    "unique": []
+  },
+  "person": {
+    "checks": [],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "person_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "entity_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "name",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "public_role",
+        "nullable": true,
+        "type": "text"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_person_entity_id",
+        [
+          "entity_id"
+        ],
+        "entity",
+        [
+          "entity_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "uq_person_entity_id",
+        [
+          "entity_id"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "person_id"
+    ],
+    "unique": [
+      [
+        "uq_person_entity_id",
+        [
+          "entity_id"
+        ]
+      ]
+    ]
+  },
+  "product_event": {
+    "checks": [],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "event_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "name",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "payload",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "now()",
+        "name": "at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_product_event_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_product_event_name_at",
+        [
+          "at",
+          "name"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "event_id"
+    ],
+    "unique": []
+  },
+  "profile": {
+    "checks": [
+      [
+        "ck_profile_version_positive",
+        "version >= 1"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "profile_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": "1",
+        "name": "version",
+        "nullable": false,
+        "type": "integer"
+      },
+      {
+        "default": null,
+        "name": "resume_ref",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "facts",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "preferences",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "voice",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "constraints",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "now()",
+        "name": "updated_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_profile_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "uq_profile_user_id",
+        [
+          "user_id",
+          "version"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "profile_id"
+    ],
+    "unique": [
+      [
+        "uq_profile_user_id",
+        [
+          "user_id",
+          "version"
+        ]
+      ]
+    ]
+  },
+  "quota_ledger": {
+    "checks": [
+      [
+        "ck_quota_ledger_non_negative",
+        "used >= 0 AND limit_val >= 0"
+      ],
+      [
+        "ck_quota_ledger_user_scope_matches",
+        "user_scope = COALESCE(user_id, '00000000-0000-0000-0000-000000000000'::uuid)"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "resource",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'00000000-0000-0000-0000-000000000000'::uuid",
+        "name": "user_scope",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "window_start",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": "0",
+        "name": "used",
+        "nullable": false,
+        "type": "bigint"
+      },
+      {
+        "default": null,
+        "name": "limit_val",
+        "nullable": false,
+        "type": "bigint"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_quota_ledger_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [],
+    "primary_key": [
+      "resource",
+      "user_scope",
+      "window_start"
+    ],
+    "unique": []
+  },
+  "raw_document": {
+    "checks": [],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "doc_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "source_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "body",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "fetched_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_raw_document_source_id",
+        [
+          "source_id"
+        ],
+        "source",
+        [
+          "source_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_raw_document_fetched_at",
+        [
+          "fetched_at"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "doc_id"
+    ],
+    "unique": []
+  },
+  "sector_node": {
+    "checks": [
+      [
+        "ck_sector_node_depth_matches",
+        "depth >= 1 AND depth <= 3 AND depth = nlevel(path)"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "path",
+        "nullable": false,
+        "type": "ltree"
+      },
+      {
+        "default": null,
+        "name": "label",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "depth",
+        "nullable": false,
+        "type": "smallint"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [],
+    "primary_key": [
+      "path"
+    ],
+    "unique": []
+  },
+  "source": {
+    "checks": [],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "source_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "kind",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "url",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "fetched_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "robots_ok",
+        "nullable": false,
+        "type": "boolean"
+      },
+      {
+        "default": null,
+        "name": "evidence_hash",
+        "nullable": false,
+        "type": "varchar(64)"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_source_url_fetched_at",
+        [
+          "fetched_at",
+          "url"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "source_id"
+    ],
+    "unique": []
+  },
+  "suppression": {
+    "checks": [
+      [
+        "ck_suppression_address_xor_domain",
+        "num_nonnulls(address_sha256, domain) = 1"
+      ],
+      [
+        "ck_suppression_reason",
+        "reason = ANY (ARRAY['unsubscribe'::text, 'bounce'::text, 'complaint'::text, 'erasure'::text, 'manual'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "suppression_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "address_sha256",
+        "nullable": true,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "domain",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "reason",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_suppression_address_sha256",
+        [
+          "address_sha256"
+        ],
+        true
+      ],
+      [
+        "ix_suppression_domain",
+        [
+          "domain"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "suppression_id"
+    ],
+    "unique": []
+  },
+  "survivorship_rule": {
+    "checks": [
+      [
+        "ck_survivorship_rule_strategy",
+        "strategy = ANY (ARRAY['most_recent'::text, 'highest_tier'::text, 'most_specific'::text, 'manual'::text])"
+      ],
+      [
+        "ck_survivorship_rule_tier_order_required",
+        "strategy <> 'highest_tier'::text OR tier_order IS NOT NULL"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "predicate",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "strategy",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "tier_order",
+        "nullable": true,
+        "type": "text[]"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [],
+    "primary_key": [
+      "predicate"
+    ],
+    "unique": []
+  },
+  "template": {
+    "checks": [],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "template_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "kind",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "body",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "false",
+        "name": "is_default",
+        "nullable": false,
+        "type": "boolean"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_template_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_template_user_id_kind",
+        [
+          "kind",
+          "user_id"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "template_id"
+    ],
+    "unique": []
+  },
+  "thread": {
+    "checks": [
+      [
+        "ck_thread_state",
+        "state = ANY (ARRAY['open'::text, 'replied'::text, 'closed'::text, 'bounced'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "thread_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "person_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "provider_thread_id",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "'open'::text",
+        "name": "state",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "last_event_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_thread_person_id",
+        [
+          "person_id"
+        ],
+        "person",
+        [
+          "person_id"
+        ]
+      ],
+      [
+        "fk_thread_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_thread_user_id_state",
+        [
+          "state",
+          "user_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "thread_id"
+    ],
+    "unique": []
+  },
+  "user_setting": {
+    "checks": [
+      [
+        "ck_user_setting_daily_target_range",
+        "daily_target >= 0 AND daily_target <= 100"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": "'{1,2,3,4,5}'::smallint[]",
+        "name": "send_days",
+        "nullable": false,
+        "type": "smallint[]"
+      },
+      {
+        "default": "'09:00-17:00'::text",
+        "name": "send_window",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "10",
+        "name": "daily_target",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": null,
+        "name": "signature",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::text[]",
+        "name": "never_mention",
+        "nullable": false,
+        "type": "text[]"
+      },
+      {
+        "default": "now()",
+        "name": "updated_at",
+        "nullable": false,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_user_setting_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [],
+    "primary_key": [
+      "user_id"
+    ],
+    "unique": []
+  },
+  "work_item": {
+    "checks": [
+      [
+        "ck_work_item_lease_matches_state",
+        "(state = 'leased'::text) = (lease_until IS NOT NULL)"
+      ],
+      [
+        "ck_work_item_priority_range",
+        "priority >= 1 AND priority <= 9"
+      ],
+      [
+        "ck_work_item_state",
+        "state = ANY (ARRAY['ready'::text, 'leased'::text, 'done'::text, 'failed'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "nextval('\"public\".work_item_work_id_seq'::regclass)",
+        "name": "work_id",
+        "nullable": false,
+        "type": "bigint"
+      },
+      {
+        "default": null,
+        "name": "kind",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "subject_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": true,
+        "type": "uuid"
+      },
+      {
+        "default": "5",
+        "name": "priority",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "payload",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "'ready'::text",
+        "name": "state",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "lease_until",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": "0",
+        "name": "attempts",
+        "nullable": false,
+        "type": "smallint"
+      },
+      {
+        "default": "now()",
+        "name": "not_before",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "dedupe_key",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "last_error",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "finished_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_work_item_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_work_item_kind",
+        [
+          "kind",
+          "not_before",
+          "priority"
+        ],
+        false
+      ],
+      [
+        "ix_work_item_lease_until",
+        [
+          "lease_until"
+        ],
+        false
+      ],
+      [
+        "uq_work_item_dedupe_key",
+        [
+          "dedupe_key"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "work_id"
+    ],
+    "unique": [
+      [
+        "uq_work_item_dedupe_key",
+        [
+          "dedupe_key"
+        ]
+      ]
+    ]
+  }
+}

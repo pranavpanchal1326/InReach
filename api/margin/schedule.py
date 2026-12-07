@@ -1,0 +1,193 @@
+"""Cadences — what the tick enqueues without being asked.
+
+ADR-0002 moved the *schedule* outside the compute. This module is the other
+half of that: the **cadences** stay inside, as data, so that a twenty-minute
+cron that knows nothing about the pipeline still produces hourly, daily and
+weekly work.
+
+The whole mechanism is one line of arithmetic. Each cadence's `dedupe_key`
+carries the period bucket it belongs to, so enqueueing it is idempotent on
+`work_item.dedupe_key` (§7.11) and the cron may fire twice, late, or not at all:
+
+- fires twice in a bucket → the second insert is a no-op
+- fires late → the bucket is still due, so the work happens, just later
+- is dropped → the next tick picks the bucket up
+
+That is what makes the system *late, never wrong* (ADR-0002 consequence 3),
+and it is why nothing here needs a lock or a leader.
+
+M0 declared one cadence, because M0 built the control plane and not the stages
+(§10.1 principle 2): declaring §7.4's source cadences before their handlers
+existed would only have manufactured `failed` rows. M1 brings the handlers, so
+the source cadences arrive with them — read off the source registry by
+`source_cadences()` rather than written out a second time here, because a
+cadence stated twice is a cadence that will eventually disagree with itself.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
+from typing import Final
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from margin import work
+
+#: The watermark row under which the control plane records its own liveness.
+#: §9.4 pages on "no successful tick in 2 h"; that alert needs somewhere to
+#: read the last success from, and a watermark is exactly what this is.
+TICK_WATERMARK: Final = "control_plane.tick"
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Cadence:
+    """A periodic unit of work."""
+
+    source_key: str
+    kind: str
+    every: timedelta
+    #: Offset into the period, so a nightly job can be nightly at a time.
+    offset: timedelta = timedelta()
+    priority: int | None = None
+    #: JSON, as `work_item.payload` stores it. An `ingest` needs to be told
+    #: which source it is for, and a cadence is the only thing that knows.
+    payload: str = "{}"
+
+    def bucket(self, now: datetime) -> datetime:
+        """The start of the period `now` falls in, after the offset."""
+        epoch = datetime(1970, 1, 1, tzinfo=UTC) + self.offset
+        periods = (now - epoch) // self.every
+        return epoch + periods * self.every
+
+    def dedupe_key(self, now: datetime) -> str:
+        return f"cadence:{self.source_key}@{self.bucket(now).isoformat()}"
+
+
+CADENCES: Final[tuple[Cadence, ...]] = (
+    # §9.11 — retention runs nightly, in the same tick loop as everything else.
+    # 19:30 UTC puts it half an hour after §9.9's backup, so a night's deletions
+    # are always in the following morning's dump rather than straddling it.
+    Cadence("retain.nightly", "retain", timedelta(days=1), offset=timedelta(hours=19, minutes=30)),
+)
+
+#: Each source's cadence spreads across the period rather than landing on the
+#: hour with every other one, so a monthly registry import and an hourly feed
+#: do not arrive in the same tick and compete for the same budget.
+_SOURCE_OFFSETS: Final[dict[str, timedelta]] = {
+    "rss_funding": timedelta(minutes=5),
+    "yc": timedelta(hours=2, minutes=20),
+    "mca": timedelta(hours=3, minutes=40),
+    "dpiit": timedelta(hours=4, minutes=50),
+}
+
+
+def source_cadences() -> tuple[Cadence, ...]:
+    """§7.4's per-source cadences, read off the source registry.
+
+    Built from `SourceSpec.cadence` rather than written out again here, because
+    a cadence stated in two places is a cadence that will disagree with itself:
+    §7.4's table says YC is daily and RSS hourly, the adapter says so in its
+    spec, and this function is the one that turns that into queue rows. A new
+    source gets a cadence by being registered, not by being remembered.
+
+    A source whose `runnable()` is false still gets its cadence. That is
+    deliberate — an operator-file source with no file produces one `ingest` a
+    month that reports itself disabled, which is visible in `/ingest/status`,
+    where a silently absent cadence would not be.
+
+    Returns nothing when `INGEST_ENABLED` is false. That gate is a scheduling
+    gate and not an ingest gate: a row already in the queue still runs, so an
+    operator can enqueue one by hand with it off. See `config.ingest_enabled`
+    for why the test suite turns it off.
+    """
+    from margin.config import settings
+    from margin.ingest import REGISTRY, load_sources
+
+    if not settings().ingest_enabled:
+        return ()
+    load_sources()
+    return tuple(
+        Cadence(
+            source_key=spec.key,
+            kind="ingest",
+            every=spec.cadence,
+            offset=_SOURCE_OFFSETS.get(spec.key, timedelta()),
+            payload=json.dumps({"source_key": spec.key}),
+        )
+        for spec in (REGISTRY[k] for k in sorted(REGISTRY))
+    )
+
+
+def all_cadences() -> tuple[Cadence, ...]:
+    """The control plane's own, plus every registered source's."""
+    return CADENCES + source_cadences()
+
+
+def due(
+    session: Session, *, now: datetime | None = None, cadences: Iterable[Cadence] | None = None
+) -> dict[str, int]:
+    """Enqueue every cadence whose current bucket has not been enqueued.
+
+    Returns the work ids created, keyed by `source_key`; a cadence already
+    present for this bucket is simply absent from the result.
+    """
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    created: dict[str, int] = {}
+    for cadence in cadences if cadences is not None else all_cadences():
+        work_id = work.enqueue(
+            session,
+            cadence.kind,
+            priority=cadence.priority,
+            payload=cadence.payload,
+            dedupe_key=cadence.dedupe_key(now),
+            not_before=cadence.bucket(now).isoformat(),
+        )
+        if work_id is not None:
+            created[cadence.source_key] = work_id
+    return created
+
+
+def record_tick(session: Session, *, cursor: str) -> None:
+    """Mark a successful tick. §9.4's liveness alert reads this row.
+
+    The trace id is wrapped in `{"trace": ...}` because §7.4 specifies
+    `cursor jsonb NOT NULL` and migration 0002 made the column match the
+    specification. The shape is the one that migration chose when it converted
+    the rows already there, so a cursor written before 0002 and one written
+    after read the same way — which matters, because §7.12's forensics read
+    this column by hand.
+    """
+    session.execute(
+        text(
+            """
+            INSERT INTO ingest_watermark (source_key, cursor, last_success_at,
+                                          consecutive_failures)
+            VALUES (:key, jsonb_build_object('trace', CAST(:cursor AS text)), now(), 0)
+            ON CONFLICT (source_key) DO UPDATE
+               SET cursor = excluded.cursor,
+                   last_success_at = now(),
+                   consecutive_failures = 0,
+                   backoff_until = NULL
+            """
+        ),
+        {"key": TICK_WATERMARK, "cursor": cursor},
+    )
+
+
+def seconds_since_last_tick(session: Session) -> float | None:
+    """`None` when no tick has ever succeeded — which `/health` must not read
+    as "fresh". §9.4 treats a stale control plane as high severity."""
+    row = session.execute(
+        text(
+            "SELECT extract(epoch FROM now() - last_success_at) AS age "
+            "FROM ingest_watermark WHERE source_key = :key"
+        ),
+        {"key": TICK_WATERMARK},
+    ).first()
+    if row is None or row.age is None:
+        return None
+    return float(row.age)
