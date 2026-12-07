@@ -124,6 +124,15 @@ reflected schema under a forward-only rule, so a cosmetic rename cannot pay for
 itself. A product name and an import path are allowed to differ;
 [docs/18](docs/18-flow-and-voice.md) records the decision.
 
+## Licence
+
+[MIT](LICENSE), which is the licence every dependency in
+[§4 of BLUEPRINT.md](BLUEPRINT.md) already carries, so there is nothing to
+reconcile. Two things it does not cover, neither of them bundled here: the
+three typefaces ([§3.2](BLUEPRINT.md)) are OFL 1.1 and are referenced rather
+than committed, and the reference material described below is not ours to
+license.
+
 ## Not in this repository
 
 Saved copies of the reference tool's pages, the 11 MB YC fetch cache under
