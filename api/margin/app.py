@@ -56,11 +56,13 @@ from margin.retrieval import search
 from margin.config import settings
 from margin.db import session as db_session
 from margin.handlers import implemented, load_extra
+from margin.account import consent, crypto
+from margin.account.routes import router as account_router
+from margin.problem import PROBLEM, problem
 from margin.tick import run_tick
 
 log = logging.getLogger("margin.app")
 
-PROBLEM = "application/problem+json"
 
 #: §9.4: "No successful tick in 2 h | high | Control plane is down". `/health`
 #: reports unhealthy at that boundary so an uptime check can page on it without
@@ -78,6 +80,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     loaded = load_extra()
     if loaded:
         log.info("loaded handler modules", extra={"modules": loaded})
+    # §11.3: "redaction filter drops anything token-shaped". Installed on the
+    # root logger at startup rather than per module, because the log line this
+    # exists to catch is the one somebody adds in a hurry.
+    crypto.install_redaction()
     yield
 
 
@@ -91,22 +97,6 @@ app = FastAPI(
 )
 
 
-def problem(
-    request: Request, *, code: int, title: str, detail: str | None = None
-) -> JSONResponse:
-    """RFC 9457. `type` is a document, not a URL that has to resolve."""
-    body: dict[str, Any] = {
-        "type": f"about:margin/{title.lower().replace(' ', '-')}",
-        "title": title,
-        "status": code,
-        "instance": str(request.url.path),
-        "trace_id": getattr(request.state, "trace_id", None),
-    }
-    if detail:
-        body["detail"] = detail
-    return JSONResponse(body, status_code=code, media_type=PROBLEM)
-
-
 @app.middleware("http")
 async def attach_trace(request: Request, call_next):  # noqa: ANN001, ANN201
     trace = request.headers.get("Idempotency-Key") or f"tr_{secrets.token_hex(8)}"
@@ -117,6 +107,13 @@ async def attach_trace(request: Request, call_next):  # noqa: ANN001, ANN201
     response: Response = await call_next(request)
     response.headers["X-Trace-Id"] = trace
     return response
+
+
+# Part XI — identity, the mailbox, and the recipient's two routes. A router
+# rather than more of this module: `margin.account` owns the account layer, and
+# the alternative is a 900-line `app.py` whose sections are the only thing
+# separating two concerns.
+app.include_router(account_router)
 
 
 def require_tick_token(
@@ -217,6 +214,13 @@ async def health(request: Request) -> JSONResponse:
             # mostly unembedded measures the embed queue rather than the
             # retriever. This is the number that says which is being measured.
             retrieval = search.coverage(s)
+            # Part XI. Counts and two booleans: whether this deployment can
+            # hold a grant at all, and how many people have asked not to be
+            # contacted. An operator reading a 503 from `/mailbox/callback`
+            # should not have to guess which of the two secrets is missing,
+            # and §11.5's list is the one number whose growth is a product
+            # signal rather than a fault.
+            suppression = consent.status(s)
     except Exception as exc:  # noqa: BLE001
         return problem(
             request,
@@ -238,6 +242,17 @@ async def health(request: Request) -> JSONResponse:
         "failed_items": uncertain,
         "handlers": implemented(),
         "retrieval": retrieval,
+        "account": {
+            # Named, never shown. §9.5's filter would redact the value anyway;
+            # this says whether there is one.
+            "mailbox_key_set": bool(settings().mailbox_key.strip()),
+            "oauth_configured": bool(
+                settings().google_client_id.strip()
+                and settings().google_client_secret.strip()
+            ),
+            "auth_link_in_response": settings().auth_link_in_response,
+            "suppression": suppression,
+        },
         "send_enabled": settings().send_enabled,
     }
     code = status.HTTP_200_OK if not stale else status.HTTP_503_SERVICE_UNAVAILABLE
@@ -364,17 +379,28 @@ async def er_decide(
                 # §9.10's append-only record of who changed what. A merge
                 # decided by a person is precisely the kind of action that has
                 # to be reconstructable later.
+                #
+                # The action is `er_decision` and the decision goes in the
+                # subject. This was `f"er.{body.decision}"` until M4, which
+                # migration 0001's CHECK on this column did not permit — so
+                # this insert raised, the route answered 503 for every call it
+                # was ever given, and no test had exercised it. Two ways to
+                # fix it and this is the better one: §9.10's vocabulary is a
+                # closed list of *kinds* of action, deliberately small so that
+                # a reader can hold it, and adding one member per decision
+                # value would make it grow with the ER model. The subject
+                # already carries the pair; carrying the verdict beside it
+                # keeps the log's shape and loses nothing.
                 s.execute(
                     text(
                         """
                         INSERT INTO audit_log (actor, action, subject, trace_id)
-                        VALUES (:actor, :action, :subject, :trace)
+                        VALUES (:actor, 'er_decision', :subject, :trace)
                         """
                     ),
                     {
                         "actor": body.decided_by,
-                        "action": f"er.{body.decision}",
-                        "subject": pair_id,
+                        "subject": f"{pair_id}:{body.decision}",
                         "trace": idempotency_key,
                     },
                 )

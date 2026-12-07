@@ -59,7 +59,8 @@ GROUPS: Final[list[tuple[str, str, list[list[str]]]]] = [
         "**Per user** — row-level security on `user_id`, asserted in CI:",
         "user",
         [
-            ["app_user", "profile", "user_setting", "template"],
+            ["app_user", "login_token", "user_session"],
+            ["profile", "user_setting", "template"],
             ["mailbox"],
             [
                 "candidate_score",

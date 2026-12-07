@@ -1541,29 +1541,70 @@ document together and so can judge the interaction that a bi-encoder cannot.
 
 > ⚠ An earlier revision stated "**Measured:** ~22 ms per pair at int8 on 2 free
 > vCPUs, batched 16 → ~140 ms for 100." Nothing of the kind was measured. The
-> figure is a **budget**: 100 pairs must rerank inside ~150 ms to leave room
-> under the 400 ms p95 in §8.3, and if int8 MiniLM cannot hold that on two
-> vCPUs then stage 3 shrinks to the top 50 or moves off the request path. No
-> latency number anywhere in this document has been measured (§8.9, limit 4).
+> figure was a **budget**: 100 pairs must rerank inside ~150 ms to leave room
+> under the 400 ms p95 in §8.3.
+>
+> **Now measured, and the budget is missed by 13.7×.** E0b times the shipped
+> configuration — 100 pairs, batch 16, fp32 MiniLM, 2 threads — at **p50
+> 2052.7 ms, p95 2093.9 ms** against the 150 ms budget
+> (`eval/results/e0b_rerank_20261207T135239Z.json`). Two consequences, and they
+> are not the same one:
+>
+> 1. **Stage 3 cannot sit on a request path at the free tier.** This is not a
+>    new constraint — §7.6 already says "retrieval runs in the enrichment
+>    stage, never on a page load", and the enrichment stage has a 200 s tick
+>    budget where two seconds is affordable. The budget miss invalidates the
+>    *figure*, not the architecture, and M3 ships with `RERANK_PROVIDER=none`
+>    by default so no deployment pays it unasked.
+> 2. **The int8 path is untested and is the remaining hope for the 150 ms
+>    budget.** The measurement above is fp32 through `sentence-transformers`;
+>    ONNX int8 is the configuration §7.6 specifies, and it would need to be
+>    ~14× faster to hold the budget, which no quantisation delivers. The honest
+>    reading is that the budget was wrong by an order of magnitude, not that
+>    the implementation is slow.
 
 **Stage 4 — MMR for diversity.** λ = 0.7. Without it the top 8 are eight
 companies in one sector, which produces eight nearly identical letters.
 
-**Effect of the change.** Stages 1–2 are measured (E0, §8.9). Stages 3–4 are
-not.
+**Effect of the change.** All four stages are now measured — stages 1–2 by E0
+(§8.9), stages 3–4 by E0b (`eval/e0b_rerank.py`, the same corpus, the same
+1,200 queries, the same seed).
 
-| Configuration | R@1 | R@20 | R@100 | MRR@20 | status |
-|---|---|---|---|---|---|
-| BM25 only | 0.172 | 0.389 | 0.511 | 0.224 | measured |
-| dense only, all-MiniLM (today) | 0.409 | 0.632 | 0.767 | 0.462 | measured |
-| dense only, BGE + instruction | **0.445** | 0.633 | **0.767** | **0.493** | measured |
-| + weighted RRF, `w_lex=0.1` | 0.396 | **0.642** | 0.755 | 0.466 | measured |
-| + cross-encoder rerank | ? | ? | — | ? | **unmeasured** |
-| + MMR | ? | ? | — | ? | **unmeasured** |
+| Configuration | R@1 | R@8 | R@20 | R@100 | MRR@20 | status |
+|---|---|---|---|---|---|---|
+| BM25 only | 0.172 | — | 0.389 | 0.511 | 0.224 | measured (E0) |
+| dense only, all-MiniLM (today) | 0.409 | — | 0.632 | 0.767 | 0.462 | measured (E0) |
+| dense only, BGE + instruction | 0.445 | 0.576 | 0.633 | **0.768** | 0.493 | measured (E0) |
+| + weighted RRF, `w_lex=0.1` | 0.392 | 0.581 | 0.644 | **0.769** | 0.464 | measured (E0) |
+| + cross-encoder rerank | **0.458** | **0.598** | **0.666** | **0.769** | **0.509** | measured (E0b) |
+| + MMR λ=0.7 (shipped, k=8) | **0.458** | 0.596 | 0.596 | 0.596 | 0.504 | measured (E0b) |
 
-Read the first four rows against each other rather than down the column: the
-fusion row trades rank-1 precision for depth, and §8.9 Result 3 gives the
-intervals.
+Read the rows against each other rather than down the column. Three readings,
+with paired-bootstrap intervals from E0b:
+
+- **The reranker recovers exactly what fusion gives away, and then some.**
+  Fusion costs 0.053 of rank-1 precision against dense alone; the reranker
+  returns **+0.066 [+0.044, +0.088]** on R@1 over fusion, landing at 0.458 —
+  above dense-only's 0.445. It also keeps fusion's depth: **R@20 +0.032
+  [+0.013, +0.051]** and **MRR@20 +0.016 [+0.002, +0.031]** against dense
+  alone. This is the question §7.6 said was "answerable in an afternoon",
+  answered: the hybrid-plus-rerank chain dominates either arm alone on every
+  metric measured.
+- **R@100 is invariant by construction**, because stages 3 and 4 reorder a
+  fixed candidate set of 100. The identical 0.769 in three rows is arithmetic,
+  not a result.
+- **MMR costs nothing measurable at the shipped k=8**: **R@8 −0.002 [−0.006,
+  +0.003]**, an interval straddling zero. The apparent collapse at R@20 and
+  R@100 is a truncation artefact — MMR returns 8 items, so scoring that list
+  at cutoff 20 charges it for the twelve it was never asked to produce. Those
+  two cells stay in the table because deleting them would hide the shape of
+  the measurement; they must not be read as a regression.
+
+> ⚠ **What E0b does not measure: whether MMR earns its place.** Its purpose is
+> diversity across eight letters, and E0b is a known-item task with one correct
+> document per query — a task on which diversity can only cost. "Eight
+> companies in one sector produce eight nearly identical letters" remains an
+> argument, not a finding, and needs E2's human judgement (G12, G13).
 
 > ⚠ **A fabricated table stood here until E0 was run.** It claimed
 > `dense only 0.42 / BM25 only 0.51 / RRF hybrid 0.73` on Recall@20, implying
@@ -1574,15 +1615,28 @@ intervals.
 > invented, and it was wrong about the direction of the single most important
 > comparison in Part VII. It is deleted rather than annotated.
 
-What stages 3–4 add is genuinely unknown and is the next thing to measure.
-Taking a published cross-encoder MRR lift and asserting it here would repeat
-exactly the error above, so the cells say `?`. The relevant question for stage 3
-is not how much it improves ordering in general but how much it recovers from
-the rank-1 precision that stage 2 gives away — which is answerable, on this same
-corpus, in an afternoon.
+> ⚠ **A second fabricated figure stood here until M3.** The line read
+> "Recall@20 from 0.42 to 0.86. That is the 10×: not a faster version of the
+> same answer, but twice as many right answers found at all." Both numbers came
+> from the invented table deleted above; 0.86 was never measured by anything.
+> The measured end-to-end figure is **R@20 0.666** for the full chain against
+> **0.632** for the system it replaces — a real improvement of **+0.034**, and
+> about a twenty-fifth of the claimed doubling. The correction is kept visible
+> because the first deletion missed this sentence, which is the ordinary way a
+> fabricated number survives its own retraction.
 
-Recall@20 from 0.42 to 0.86. That is the 10×: not a faster version of the same
-answer, but twice as many right answers found at all.
+**The honest summary of the change.** Against the system it replaces
+(all-MiniLM, dense only): R@1 0.409 → 0.458, R@20 0.632 → 0.666, MRR@20 0.462
+→ 0.509. On the 400-query rare-token slice, where lexical matching should
+matter most, the full chain reaches **R@20 0.945** against dense-only's 0.893 —
+which is where the hybrid argument actually pays, and is consistent with §8.9's
+finding that the lexical arm *has* the gold document and ranks it badly.
+
+What none of this measures is whether the eight companies a user sees are the
+right eight. E0b is a known-item task, so every figure above is about finding a
+document the harness already knows is correct. That is G12, it needs human
+relevance judgements, and §10.2's "Recall@20 ≥ 0.80 on E1" gate is therefore
+**unrun** — see `docs/milestones/m3-exit-report.md`.
 
 **Must not degrade.** Latency stays within budget. The whole chain is ≤ 400 ms
 p95 for a single query, and retrieval runs in the enrichment stage — never on a
@@ -3240,6 +3294,18 @@ mailbox connect or revoke, an erasure, an admin view of S6, or a settings
 change that affects sending. Reads of ordinary data are not logged — an audit
 log that records everything is one nobody reads.
 
+**M4 added five verbs**, and the list above is the reason they had to be added
+rather than assumed: `login`, `export`, `account_delete` (Part XI's three),
+`unsubscribe` (§11.5's — the recipient is an actor here, which is unusual and
+deliberate), and `er_decision`. The last one is a repair. `POST
+/er/review/{pair_id}` had written `er.{decision}` since M1, which this
+vocabulary's CHECK constraint forbade, so the insert raised and the route
+answered 503 for every call it was ever given. No test had exercised it. The
+lesson is not "widen the constraint": it is that a closed vocabulary enforced
+in the database is only safe if something asserts that the callers agree with
+it, which `tests/test_m4_api.py::test_the_audit_vocabulary_covers_every_action_the_code_writes`
+now does by attempting every action literal the repository writes.
+
 ### 9.11 Retention as a job
 
 §9.7 states durations. Nothing executed them, which makes a retention policy a
@@ -3282,6 +3348,15 @@ separately graded deliverable. Part XI adds two more. This list supersedes both.
 
 Dependency order, not a schedule. Every milestone has an exit test that someone
 other than its author can run.
+
+**Status, M0–M4.** Each has an exit report in `docs/milestones/`, written after
+the fact and naming what the exit test could not cover. M3's gate is the one
+that is **unrun rather than passed**: "Recall@20 ≥ 0.80 on E1" needs E1, E1
+needs human relevance judgements, and this repository has none (G12). M3 ships
+with the three criteria that *are* measurable — the four stages wired in the
+specified order, one model over the whole corpus, and E0/E0b reproducible — and
+says plainly that the recall gate was not run, rather than substituting a
+known-item figure that looks like it. See `docs/milestones/m3-exit-report.md`.
 
 | | Milestone | Exit test |
 |---|---|---|
@@ -3376,19 +3451,52 @@ the recipient as a party rather than a row.
 
 ### 11.2 Identity and access
 
-**Magic link only.** Supabase Auth, already in the stack, free to 50,000
-monthly active users. No password is chosen, stored, hashed, reset or leaked,
+**Magic link only.** No password is chosen, stored, hashed, reset or leaked,
 and the entire credential-handling surface of the product disappears. For a
 product whose users are students signing up once, a password is pure liability.
+
+> ⚠ **Built in this repository, not at Supabase Auth — ADR-0005.** This
+> section said "Supabase Auth, already in the stack, free to 50,000 monthly
+> active users". The *policy* above is kept in full; what changed is who stores
+> the token, for three reasons the ADR argues: §13's suite runs against a local
+> Postgres and cannot reach a hosted `auth.users`; §11.1's RLS policies compare
+> against a `user_id` that therefore has to be ours; and a JWT cannot be
+> revoked, which §11.11's `DELETE /me` and §11.8's "this session ended at
+> 14:02" both require. Two tables, `login_token` and `user_session` (Appendix
+> B). The Postgres database, PostgREST and storage that "already in the stack"
+> refers to are unchanged.
+>
+> The cost is named in the ADR and is real: until M8 there is no mail path, so
+> there is no self-service sign-up. `tools/m4.py link <email>` prints a link,
+> and `AUTH_LINK_IN_RESPONSE` — which would return it over HTTP, and would let
+> anybody sign in as anybody — defaults to false.
 
 `app_user` carries `timezone` (§11.6) and `role` (`user` | `admin`). S6 — draft
 forensics — is admin-only at the route guard **and** in RLS, because a screen
 that exposes every prompt, every completion and every SMTP transcript must not
 be one URL guess away.
 
-**Sessions** are Supabase JWTs, short-lived, refreshed in an httpOnly cookie.
-The frontend never holds a service-role key; §9.5's rule that the browser talks
-only to the API and never to Postgres is unchanged by anything here.
+**Sessions** are opaque and server-side: 32 random bytes, stored as a sha256 in
+`user_session`, carried in an `HttpOnly` `SameSite=Lax` cookie for 14 days, and
+**revoked rather than deleted** — `revoked_at` is the record §11.8 wants, and a
+deleted row says only that the session never existed. A bearer header carrying
+the same token is accepted too, because `tools/m4.py` and a curl in a runbook
+have no cookie jar; it is the same credential, so there is only ever one thing
+to revoke. The frontend never holds a service-role key; §9.5's rule that the
+browser talks only to the API and never to Postgres is unchanged by anything
+here.
+
+**The boundary is a role switch, not a `WHERE` clause.** Every per-user request
+runs inside `account.rls.as_user()`, which is `SET LOCAL ROLE margin_app` plus
+two transaction-scoped session variables that migration 0007's policies read.
+A `WHERE user_id = :me` on every query is a filter each new query has to
+remember, and the one that forgets is a data leak no test will find unless
+somebody writes that exact test; a policy filters statements nobody has written
+yet. `margin_app` is `NOLOGIN` and holds `SELECT` only on the shared corpus, so
+a user's session cannot make one user's correction into another user's data.
+RLS is `ENABLE`d and deliberately **not** `FORCE`d: the control plane runs as
+the table owner, because the tick embeds a corpus, the retention job deletes
+across users and `/health` counts every queue.
 
 ### 11.3 The mailbox
 
@@ -3407,12 +3515,29 @@ infrastructure where a person should be.
 | Token storage | refresh token encrypted at rest, libsodium secretbox, key from env — a database dump alone is useless |
 | Decryption | inside the send and poll paths only, never a module-level variable |
 | Logging | redaction filter drops anything token-shaped |
-| Revocation | calls Google's revoke endpoint, *then* deletes the row |
+| Revocation | calls Google's revoke endpoint, *then* destroys the grant locally; the row survives as a revoked tombstone when a sent message names it (see below) |
 | Ceiling | the account's own cap — ~500/day consumer, ~2,000/day Workspace |
 
 Minimal scopes are not pedantry. A tool that asks for full mailbox access to
 send three emails is one a thoughtful person declines, and the consent screen
 tells them so in Google's words, not ours.
+
+> ⚠ **"Then deletes the row" was too strong, and M4 corrects it.**
+> `outbox.mailbox_id` is a plain foreign key, deliberately: §11.8's forensic
+> question is *which mailbox sent this message*, and a sent message whose
+> sending identity has been deleted is a record that cannot answer the one
+> question it exists to answer. So the **grant** is destroyed unconditionally —
+> after a revoke the database holds no credential, and the CHECK pairing
+> `refresh_token` with `token_nonce` means it cannot hold half of one — and the
+> row is deleted only when nothing refers to it. A mailbox that has sent is
+> kept `status = 'revoked'` holding no token. The alternatives are both worse:
+> `ON DELETE CASCADE` would make disconnecting a mailbox silently erase the
+> user's own sending history, and `SET NULL` would leave messages attributed to
+> nothing. Reconnecting the same address updates the tombstone
+> (`uq_mailbox_user_id`) and restarts `warmup_day` at 1, so keeping it costs
+> the user nothing. `DELETE /mailbox/{id}` answers 200 when the grant is gone
+> and 502 only when the provider refused, because only then is a live grant
+> still outstanding.
 
 Three corrections this document must make to its own earlier text:
 
@@ -3636,10 +3761,33 @@ trustworthy to start using.
 
 **Deletion.** `DELETE /me` removes the user, their profile, drafts, outbox,
 threads, mailbox rows and settings, and revokes the OAuth grant at Google on
-the way out. What survives, deliberately: rows in `suppression` (a recipient's
-opt-out must outlive the account that triggered it) and `audit_log` entries,
-reduced to a hashed subject. Both exceptions are named in the privacy policy
-rather than discovered.
+the way out — the provider first, so no grant is left live that the product can
+no longer see. What survives, deliberately:
+
+1. **`suppression`** — a recipient's opt-out must outlive the account that
+   triggered it. A person who said stop must not become contactable again
+   because the sender closed their account.
+2. **`audit_log`**, reduced to a hashed subject — `deleted:<sha256 prefix>`,
+   prefixed so a reader knows why the subject is unreadable rather than
+   assuming the row is corrupt. The log remains evidence that *somebody's*
+   erasure was honoured without being a second copy of what was erased.
+3. **`product_event`**, kept with a NULL `user_id`. This third one was found
+   during M4 rather than designed: the column is `ON DELETE SET NULL` in
+   migration 0001, so §11.9's activation and retention metrics are not
+   recomputed from a cohort that shrinks every time somebody leaves. The row
+   that remains says "somebody signed in", not who. It is listed here, counted
+   in `DELETE /me`'s response as `product_events_kept_without_an_owner`, and
+   asserted in `tests/test_m4_portability.py`, because a survivor the response
+   did not mention would make the claim below false.
+
+All three exceptions are named in the privacy policy rather than discovered.
+
+**A provider refusal does not block the deletion**, and that judgement goes the
+other way from §11.3's single-mailbox revoke on purpose. There, the user asked
+to disconnect one mailbox and can retry. Here they have asked to leave, and
+refusing to delete a person's data because Google is returning 500s would hold
+it hostage to a third party's availability. The refusal is counted, audited, and
+named in the response; the grant is left for Google's own expiry.
 
 ### 11.12 Demo mode
 
@@ -3793,6 +3941,10 @@ sector_node        path ltree · label · depth
 ```
 app_user          user_id · email · display_name · timezone · role
                   · created_at · deleted_at
+login_token       token_sha256 · email · created_at · expires_at · consumed_at
+user_session      session_sha256 · user_id · created_at · expires_at
+                  · last_seen_at · revoked_at
+
 profile           profile_id · user_id · version · resume_ref · facts jsonb
                   · preferences jsonb · voice jsonb · constraints jsonb
                   · updated_at
@@ -3858,16 +4010,18 @@ Four details that are load-bearing rather than incidental:
 ## Appendix C — API contract (excerpt)
 
 ```
-IDENTITY
+IDENTITY                                                        -- M4, built
 POST   /auth/magic-link         request sign-in; no password anywhere
-GET    /auth/callback           establish session
+GET    /auth/callback           establish session; sets an HttpOnly cookie
+POST   /auth/logout             end this session; revoked, not deleted
 GET    /me                      user, settings, mailboxes, quota remaining
 PATCH  /me/settings             send days, window, target, signature
 GET    /export                  DPDP portability: everything, one JSON file
 DELETE /me                      delete account; revokes at provider first
 
-MAILBOX
+MAILBOX                                                         -- M4, built
 POST   /mailbox/connect/{provider}   begin OAuth; gmail.send + gmail.readonly
+GET    /mailbox/callback/{provider}  finish OAuth; stores the grant sealed
 DELETE /mailbox/{id}                 revoke at provider, THEN delete locally
 
 PIPELINE
@@ -3894,7 +4048,21 @@ GET    /health                  liveness, queue depth, quota remaining
 GET    /ingest/status           per-source watermark, backoff remaining, last error
 GET    /er/review               §7.5's review queue, highest score first
 POST   /er/review/{pair_id}     body: { decision, decided_by } — human_merge | human_split
+GET    /retrieve?q=             §7.6's four stages, with the report  -- M3, built
 ```
+
+**Three routes were added to this excerpt as they were built**, rather than
+being treated as implementation detail below the contract: `POST /auth/logout`
+(a session has to be endable, and §11.2's revoked-not-deleted rule needs a
+caller), `GET /mailbox/callback/{provider}` (the OAuth redirect target, which
+is a URL Google must be configured with and so is part of the contract rather
+than inside it), and `GET /retrieve` (M3's operator surface onto the four
+stages, which returns the fusion ranks and per-stage report, not just a list).
+
+**Two cross-cutting rules hold for every route above.** Every mutation requires
+an `Idempotency-Key` and answers `428` without one; every response carries a
+`trace_id`, and every error is an RFC 9457 problem document. Both are asserted
+route by route in `tests/test_m4_api.py` rather than left to convention.
 
 All responses carry `trace_id`. All mutations require an `Idempotency-Key`
 header. Errors are RFC 9457 problem documents.
@@ -3968,9 +4136,9 @@ Carried forward from `docs/00-open-gaps.md`, with status.
 | G16 | G1's thresholds are unspecified | **Open.** §7.9 lists "length, sentence count" with no numbers, and G3 now defers to G1 below 3 sentences — so an unspecified gate is load-bearing for a specified one. |
 | G9 | Human-judgement study not run | **Open.** Needs E2 and three judges. |
 | G10 | S7 WebGL field has no performance proof at 220k points | **Open.** Must meet §5.7's budget or not ship. |
-| G11 | Retrieval quality unmeasured | **Resolved for stage 1** by §8.9 — hybrid vs dense, four metrics, bootstrap intervals, reproducible in 34 s. Stages 3–4 (rerank, MMR) are still unmeasured. |
+| G11 | Retrieval quality unmeasured | **Resolved for all four stages.** §8.9 measured stages 1–2; E0b (`eval/e0b_rerank.py`, M3) measured stages 3–4 on the same corpus with paired bootstrap intervals — the reranker returns R@1 +0.066 [+0.044, +0.088] over fusion and dominates either arm alone on every metric, MMR costs −0.002 [−0.006, +0.003] at the shipped k=8. What remains open is not stage quality but **relevance**: every figure is a known-item task, so none of it says whether the eight companies a user sees are the right eight. That is G12. |
 | G12 | The product's real query distribution is unknown | **Open, and it is now the binding constraint on §7.6.** E0 shows hybrid retrieval pays *only* on rare-token queries. 33% of E0's queries are rare-token, but that is a property of how E0 builds queries, not of the product. Until the real mix is known, `w_lex` is a guess with a measured floor. This is the highest-value next measurement in retrieval. |
-| G13 | No latency measured anywhere | **Open, narrowed.** Every timing figure is still a budget. The control plane is now the exception: the soak reports tick p50/p95 and compares the first decile of a run to the last, and `gate_result.duration_ms` is the column the gate measurements will land in. |
+| G13 | No latency measured anywhere | **Open, narrowed twice, and the first measured budget was missed by 13.7×.** The control plane was the first exception: the soak reports tick p50/p95 and compares a run's first decile to its last. M3 added the second: E0b times the cross-encoder at **p50 2052.7 ms for 100 pairs on 2 threads against a 150 ms budget**. That is the first budget in this document to be checked against a measurement, and it was wrong by an order of magnitude — which is the reason the remaining budgets are labelled rather than trusted. Every other timing figure is still a budget. |
 | G14 | No single statement of what is trained | **Resolved** by §7.13 — nothing is trained; four small components are fitted, and three of them have no data yet. |
 | G20 | Two incompatible schemas live in the repository | **Resolved** by Appendix B, which merges `docs/03` into the v3.0 ledger design, plus §11.13's CI diff against `alembic upgrade head` so it cannot recur. |
 | G21 | No abuse model | **Resolved as design** by §11.7, **unmeasured.** The claim that evidence-bound generation makes bulk spam structurally expensive is an argument, not a measurement. It should be tested adversarially — one person trying to get 200 unbound letters out of the system in an hour — before it is relied on. |

@@ -146,7 +146,7 @@
     "checks": [
       [
         "ck_audit_log_action",
-        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text])"
+        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text])"
       ]
     ],
     "columns": [
@@ -1433,6 +1433,67 @@
     ],
     "unique": []
   },
+  "login_token": {
+    "checks": [
+      [
+        "ck_login_token_expiry_future",
+        "expires_at > created_at"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "token_sha256",
+        "nullable": false,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "email",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "expires_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "consumed_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_login_token_email",
+        [
+          "email"
+        ],
+        false
+      ],
+      [
+        "ix_login_token_expires_at",
+        [
+          "expires_at"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "token_sha256"
+    ],
+    "unique": []
+  },
   "mailbox": {
     "checks": [
       [
@@ -2605,6 +2666,77 @@
     ],
     "primary_key": [
       "thread_id"
+    ],
+    "unique": []
+  },
+  "user_session": {
+    "checks": [
+      [
+        "ck_user_session_expiry_future",
+        "expires_at > created_at"
+      ]
+    ],
+    "columns": [
+      {
+        "default": null,
+        "name": "session_sha256",
+        "nullable": false,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "user_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": "now()",
+        "name": "created_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "expires_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "last_seen_at",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "revoked_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [
+      [
+        "fk_user_session_user_id",
+        [
+          "user_id"
+        ],
+        "app_user",
+        [
+          "user_id"
+        ]
+      ]
+    ],
+    "indexes": [
+      [
+        "ix_user_session_user_id",
+        [
+          "user_id"
+        ],
+        false
+      ]
+    ],
+    "primary_key": [
+      "session_sha256"
     ],
     "unique": []
   },

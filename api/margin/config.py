@@ -166,6 +166,55 @@ class Settings(BaseSettings):
     as well as in assert_sendable(), because two independent controls is the
     point of a control."""
 
+    # ── M4, the account layer (Part XI) ────────────────────────────────
+    mailbox_key: str = Field("", alias="MAILBOX_KEY")
+    """Base64 of 32 random bytes — the libsodium secretbox key for §11.3's
+    refresh tokens.
+
+    Empty by default, and empty disables **one** route rather than degrading
+    the system: a mailbox cannot be connected and `margin.account.crypto`
+    says so. There is deliberately no generated fallback. A key invented at
+    startup encrypts a token the next restart cannot read, and that failure
+    arrives a day later as an unexplained reauthorisation prompt rather than
+    at the moment it was caused.
+
+        python -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())"
+    """
+
+    google_client_id: str = Field("", alias="GOOGLE_CLIENT_ID")
+    """OAuth client for §11.3's Gmail grant. Empty means the mailbox routes
+    report themselves unconfigured — the same shape as `DATA_GOV_API_KEY`."""
+
+    google_client_secret: str = Field("", alias="GOOGLE_CLIENT_SECRET")
+    """The other half. §0.4: read from the environment and nowhere else."""
+
+    public_base_url: str = Field("http://localhost:8000", alias="PUBLIC_BASE_URL")
+    """Where a recipient's one-click unsubscribe link points (§11.5), and where
+    a sign-in link resolves.
+
+    It has to be configuration rather than a request header: the sign-in link
+    and the `List-Unsubscribe` URL are both minted in a background path with no
+    request to read a `Host` from, and trusting `Host` on the routes that do
+    have one is how a link ends up pointing at an attacker's domain."""
+
+    auth_link_in_response: bool = Field(False, alias="AUTH_LINK_IN_RESPONSE")
+    """Whether `POST /auth/magic-link` returns the link in its response body.
+
+    **False by default, and it must stay false anywhere reachable:** with it
+    on, any caller can sign in as any address by typing it. It exists because
+    no mail path exists until M8 and §0.4 makes adding a second one a decision
+    rather than a convenience, so a local developer needs *some* way to finish
+    a sign-in. `tools/m4.py link` is the other, and is the supported one."""
+
+    session_cookie: str = Field("margin_session", alias="SESSION_COOKIE")
+    """§11.2: "refreshed in an httpOnly cookie". The name is configurable so a
+    deployment can scope two environments on one domain without one signing the
+    other out."""
+
+    cookie_secure: bool = Field(True, alias="COOKIE_SECURE")
+    """`Secure` on the session cookie. True by default and turned off only for
+    a local HTTP dev server: a default of false is a default that ships."""
+
     @field_validator("database_url")
     @classmethod
     def _require_psycopg_driver(cls, v: str) -> str:

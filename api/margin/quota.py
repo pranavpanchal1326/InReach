@@ -217,6 +217,50 @@ def consume(session: Session, resource: str, n: int, *, user_id: str | None = No
     return row is not None
 
 
+def set_limit(
+    session: Session, resource: str, *, user_id: str | None, limit: int
+) -> int:
+    """Set one scope's ceiling for the current window, up or down.
+
+    `_ensure` only ever moves a limit **downwards** inside a window, which is
+    the right default for a platform resource whose real ceiling it discovers
+    (a GitHub token added mid-hour must not raise the budget retroactively).
+    A per-user send cap is the opposite case: §11.3's warmup ladder raises it
+    on purpose, daily, and a user who connects a second mailbox has genuinely
+    more capacity from that moment. So this is an explicit write rather than a
+    change to `_ensure`'s `least()` — the two cases want opposite behaviour and
+    conflating them would make the warmup ladder silently stop climbing.
+
+    Bounded by `limit_for`'s platform figure: a user's ceiling is their
+    mailboxes' capacity *or* the platform's cap, whichever is lower. §11.7's
+    controls are per-recipient and per-domain and are global; this one is the
+    per-user ceiling and must not exceed what the platform can honour.
+    """
+    if limit < 0:
+        raise ValueError("a quota ceiling is not negative")
+    bounded = min(limit, limit_for(resource)[0])
+    window = window_start(resource)
+    _ensure(session, resource, user_id, window)
+    session.execute(
+        text(
+            """
+            UPDATE quota_ledger SET limit_val = :limit
+             WHERE resource = :resource
+               AND user_scope = CAST(coalesce(:user_id, :platform) AS uuid)
+               AND window_start = :window
+            """
+        ),
+        {
+            "resource": resource,
+            "user_id": user_id,
+            "platform": PLATFORM_SCOPE,
+            "window": window,
+            "limit": bounded,
+        },
+    )
+    return bounded
+
+
 def admits(session: Session, kind: str, *, user_id: str | None = None) -> bool:
     """§7.11's admission rule: may a worker claim an item of this kind at all?
 

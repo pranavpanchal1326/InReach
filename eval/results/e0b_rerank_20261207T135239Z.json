@@ -1,0 +1,200 @@
+{
+  "benchmark": "E0b \u2014 BLUEPRINT \u00a77.6 stages 3 and 4",
+  "at": "2026-12-07T13:52:39Z",
+  "seed": 20261206,
+  "corpus": {
+    "documents": 4590,
+    "queries": 1200,
+    "rare_slice": 400
+  },
+  "configuration": {
+    "w_lex": 0.1,
+    "fusion_depth": 200,
+    "candidates": 100,
+    "rerank_depth": 20,
+    "top_k": 8,
+    "mmr_lambda": 0.7,
+    "dense_model": "BAAI/bge-small-en-v1.5",
+    "rerank_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  },
+  "environment": {
+    "device_for_quality": "cuda",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "rerank_wall_s": 43.3
+  },
+  "results": {
+    "dense only, BGE + instruction": {
+      "R@1": 0.445,
+      "R@10": 0.5933333333333334,
+      "R@20": 0.6333333333333333,
+      "R@100": 0.7675,
+      "MRR@20": 0.4932257317809755,
+      "R@8": 0.5758333333333333
+    },
+    "+ weighted RRF, w_lex=0.1": {
+      "R@1": 0.39166666666666666,
+      "R@10": 0.5958333333333333,
+      "R@20": 0.6441666666666667,
+      "R@100": 0.7691666666666667,
+      "MRR@20": 0.4636200429615677,
+      "R@8": 0.5808333333333333
+    },
+    "+ cross-encoder rerank": {
+      "R@1": 0.4575,
+      "R@10": 0.6158333333333333,
+      "R@20": 0.6658333333333334,
+      "R@100": 0.7691666666666667,
+      "MRR@20": 0.5093265605545985,
+      "R@8": 0.5975
+    },
+    "+ MMR lambda=0.7": {
+      "R@1": 0.4575,
+      "R@10": 0.5958333333333333,
+      "R@20": 0.5958333333333333,
+      "R@100": 0.5958333333333333,
+      "MRR@20": 0.5039722222222222,
+      "R@8": 0.5958333333333333
+    }
+  },
+  "results_rare_slice": {
+    "dense only, BGE + instruction": {
+      "R@1": 0.7525,
+      "R@10": 0.865,
+      "R@20": 0.8925,
+      "R@100": 0.97,
+      "MRR@20": 0.790868627534746,
+      "R@8": 0.8575
+    },
+    "+ weighted RRF, w_lex=0.1": {
+      "R@1": 0.7775,
+      "R@10": 0.88,
+      "R@20": 0.9125,
+      "R@100": 0.975,
+      "MRR@20": 0.8156939865689865,
+      "R@8": 0.8725
+    },
+    "+ cross-encoder rerank": {
+      "R@1": 0.76,
+      "R@10": 0.915,
+      "R@20": 0.945,
+      "R@100": 0.975,
+      "MRR@20": 0.8141188943280661,
+      "R@8": 0.8975
+    },
+    "+ MMR lambda=0.7": {
+      "R@1": 0.76,
+      "R@10": 0.9,
+      "R@20": 0.9,
+      "R@100": 0.9,
+      "MRR@20": 0.8106517857142856,
+      "R@8": 0.9
+    }
+  },
+  "intervals": {
+    "+ cross-encoder rerank - + weighted RRF, w_lex=0.1": {
+      "R@1": [
+        0.0658,
+        0.0442,
+        0.0883
+      ],
+      "R@20": [
+        0.0217,
+        0.0033,
+        0.0392
+      ],
+      "R@100": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "MRR@20": [
+        0.0457,
+        0.0298,
+        0.0619
+      ],
+      "R@8": [
+        0.0167,
+        -0.0017,
+        0.0342
+      ]
+    },
+    "+ cross-encoder rerank - dense only, BGE + instruction": {
+      "R@1": [
+        0.0125,
+        -0.0067,
+        0.0317
+      ],
+      "R@20": [
+        0.0325,
+        0.0133,
+        0.0508
+      ],
+      "R@100": [
+        0.0017,
+        -0.0025,
+        0.0067
+      ],
+      "MRR@20": [
+        0.0161,
+        0.0016,
+        0.031
+      ],
+      "R@8": [
+        0.0217,
+        0.0025,
+        0.0408
+      ]
+    },
+    "+ MMR lambda=0.7 - + cross-encoder rerank": {
+      "R@1": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "R@20": [
+        -0.07,
+        -0.0842,
+        -0.0558
+      ],
+      "R@100": [
+        -0.1733,
+        -0.195,
+        -0.1525
+      ],
+      "MRR@20": [
+        -0.0054,
+        -0.007,
+        -0.0038
+      ],
+      "R@8": [
+        -0.0017,
+        -0.0058,
+        0.0025
+      ]
+    }
+  },
+  "latency_cpu": {
+    "skipped": false,
+    "pairs": 100,
+    "threads": 2,
+    "batch": 16,
+    "runs_ms": [
+      1963.2,
+      2061.1,
+      2052.7,
+      2049.6,
+      2102.1
+    ],
+    "p50_ms": 2052.7,
+    "p95_ms": 2093.9,
+    "budget_ms": 150.0,
+    "within_budget": false
+  },
+  "caveats": [
+    "Known-item task, one correct document per query. This is not E1 and says nothing about whether the eight companies a user sees are the right eight (G12).",
+    "R@100 is invariant under stages 3 and 4 by construction: both reorder a fixed candidate set of 100.",
+    "MMR is measured for what it costs on a single-answer task. Its benefit is diversity across eight letters and needs a human.",
+    "One corpus, one query-construction method, one reranker."
+  ]
+}

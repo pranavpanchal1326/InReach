@@ -19,10 +19,21 @@ dependencies = [
   # — which is exactly why it has to be declared. An undeclared dependency
   # that the tests never need is one a deploy discovers in production.
   "dnspython>=2.7",
+  # M4. libsodium secretbox for `mailbox.refresh_token` (§11.3: "encrypted at
+  # rest with a key the application holds"). Not optional and not lazy: a
+  # deployment that can accept an OAuth grant but cannot encrypt it would
+  # store a live Gmail credential in plaintext, so the import failing at start
+  # is the correct outcome and `account.crypto` raises accordingly.
+  "pynacl>=1.5",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3", "httpx>=0.28"]
+# M3's dense arm. `retrieval.embed` imports this lazily and names this extra in
+# its error message: the shipped default is the offline `hashing` provider, and
+# a 90 MB torch dependency is not something `pip install margin-api` should
+# pull in to run a control plane that may never embed anything.
+embed = ["sentence-transformers>=3.3"]
 
 [build-system]
 requires = ["setuptools>=75"]

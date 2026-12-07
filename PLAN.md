@@ -83,14 +83,19 @@ BLUEPRINT.md's section numbers are the specification each one answers to.
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 34-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution and its review queue, 286 tests | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution and its review queue, hybrid retrieval, the account layer and its RLS boundary, 803 tests | §7, §11.13, Appendix B |
 | [ops/](ops/) | backup, manifest, restore drill, pruner, the soak harness | §9.9, §10.2 |
 | [web/scripts/](web/scripts/) | the CI design gate, the contrast measurement, the Appendix A parity check | §6.6 |
 | [.github/workflows/](.github/workflows/) | `tick.yml`, `backup.yml`, `ci.yml` | §7.2, §9.9, §6.6 |
 
 Milestone exit reports record what was measured and what the measurement does
 not cover: **[M0 — Foundations](docs/milestones/m0-exit-report.md)**,
-**[M1 — Data](docs/milestones/m1-exit-report.md)**.
+**[M1 — Data](docs/milestones/m1-exit-report.md)**,
+**[M2 — Founder emails](docs/milestones/m2-exit-report.md)**,
+**[M3 — Retrieval](docs/milestones/m3-exit-report.md)**,
+**[M4 — Account layer](docs/milestones/m4-exit-report.md)**. Two of the five
+report a criterion they could not meet: M3's recall gate is unrun because E1
+does not exist, and M4's "revoke verified at Google" is verified against a stub.
 
 ## Design thesis
 

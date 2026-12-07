@@ -579,6 +579,67 @@ class AppUser(Base):
     )
 
 
+class LoginToken(Base):
+    """A magic link, as a hash. §11.2, and ADR-0005 for why it is ours.
+
+    No password is chosen, stored, hashed, reset or leaked — §11.2's decision
+    is unchanged. What is stored is `sha256` of a token that exists exactly
+    once, in the link that was sent, so a database dump yields no usable
+    credential.
+
+    Keyed on the **email** rather than on a user id: §11.2's sign-in is also
+    the sign-up, and the `app_user` row may not exist when the link is issued.
+    """
+
+    __tablename__ = "login_token"
+
+    token_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = _now()
+    expires_at: Mapped[str] = mapped_column(DateTime(timezone=True), nullable=False)
+    #: Single-use, enforced in the `UPDATE` that consumes it so two requests
+    #: racing on one link cannot both win.
+    consumed_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("expires_at > created_at", name="expiry_future"),
+        Index("ix_login_token_email", "email"),
+        Index(
+            "ix_login_token_expires_at",
+            "expires_at",
+            postgresql_where=text("consumed_at IS NULL"),
+        ),
+    )
+
+
+class UserSession(Base):
+    """A session, as a hash. Revoked rather than deleted.
+
+    §11.8's forensics and §9.10's audit log both need to be able to read back
+    *when* a session ended, which a `DELETE` destroys.
+    """
+
+    __tablename__ = "user_session"
+
+    session_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("app_user.user_id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[str] = _now()
+    expires_at: Mapped[str] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("expires_at > created_at", name="expiry_future"),
+        Index(
+            "ix_user_session_user_id",
+            "user_id",
+            postgresql_where=text("revoked_at IS NULL"),
+        ),
+    )
+
+
 class Profile(Base):
     """`version` is the invalidation handle (Appendix B note 1)."""
 

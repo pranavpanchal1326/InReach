@@ -27,20 +27,37 @@ PLAN.md](PLAN.md) argues the case; this is not a clone.
 
 ## Status
 
-Two milestones are closed, each with an exit report that records what was
+Five milestones are closed, each with an exit report that records what was
 measured **and what the measurement does not cover**.
 
 | | Milestone | Exit test | |
 |---|---|---|---|
 | **M0** | Foundations | `/tick` advances work unattended for 72 h · nightly backup green and restored once · the CI design gate · Alembic forward-only with the Appendix B diff | **[report](docs/milestones/m0-exit-report.md)** |
 | **M1** | Data | 150k companies with ≥3 facts each · DPIIT, YC, MCA, RSS with watermarks · ER with `er_decision` and a review queue | **[report](docs/milestones/m1-exit-report.md)** |
+| **M2** | Founder emails | 100 real founders through the full waterfall · the six-status distribution by mail provider · one `confirmed` address traced to its artefact | **[report](docs/milestones/m2-exit-report.md)** |
+| **M3** | Retrieval | hybrid fusion, cross-encoder rerank, MMR · Recall@20 ≥ 0.80 on E1 | **[report](docs/milestones/m3-exit-report.md)** |
+| **M4** | Account layer | sign-in, mailbox connect, revoke verified at Google, per-user quota · RLS asserted against a second user | **[report](docs/milestones/m4-exit-report.md)** |
 
-M1 passes three of its five sub-tests unconditionally and two with a limit
-stated in full: the review queue is empty because no signal in this corpus
-reaches the 0.55–0.90 band, and 150,000 rows need 625.7 MB against the free
-tier's 500 MB. Both are written up rather than rounded off.
+Each report leads with what it could not establish, because that is the part
+worth reading:
 
-**M2 — Founder emails** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
+- **M1** passes three of five sub-tests unconditionally and two with a limit
+  stated in full: the review queue is empty because no signal in this corpus
+  reaches the 0.55–0.90 band, and 150,000 rows need 625.7 MB against the free
+  tier's 500 MB.
+- **M2**'s headline result is that the expensive half of the waterfall cannot
+  pay for itself on this population — 87 of 100 domains are behind a provider
+  that answers identically for a real mailbox and an invented one. No `RCPT TO`
+  was performed; port 25 is blocked where this was built.
+- **M3**'s gate is **unrun, not passed.** "Recall@20 ≥ 0.80 on E1" needs human
+  relevance judgements and E1 does not exist. What could be measured was: the
+  cross-encoder returns R@1 +0.066 [+0.044, +0.088] over fusion, MMR costs
+  nothing measurable at k=8, and the 150 ms rerank budget was missed by 13.7×.
+- **M4** passes four criteria and fails one honestly: "revoke verified at
+  Google" is verified against a stub, because nothing here has ever held a real
+  OAuth grant.
+
+**M5 — Profile intake** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
 eleven milestones in dependency order; each has an exit test someone other than
 its author can run.
 

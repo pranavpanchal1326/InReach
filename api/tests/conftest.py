@@ -12,6 +12,7 @@ database.
 
 from __future__ import annotations
 
+import base64
 import os
 import subprocess
 import sys
@@ -89,6 +90,16 @@ def _configured(database_url: str) -> Iterator[None]:
     # them is down, which says nothing about this code. The adapters are tested
     # against fixtures and a stubbed fetcher instead.
     os.environ["INGEST_ENABLED"] = "false"
+    # M4. A fixed key, so a sealed row written by one test can be opened by
+    # another and `test_m4_mailbox` can assert on the ciphertext. Not a secret
+    # by any reading: it encrypts refresh tokens that do not exist, in a
+    # database this fixture drops at the start of every run.
+    os.environ.setdefault("MAILBOX_KEY", base64.b64encode(b"m4-test-key-not-a-secret-32bytes").decode())
+    os.environ.setdefault("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.invalid")
+    os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test-client-secret")
+    # `TestClient` speaks http://testserver, and a `Secure` cookie is not sent
+    # back over it. Production default stays true (config.py).
+    os.environ.setdefault("COOKIE_SECURE", "false")
     for cached in (config.settings, db.engine, db.session_factory):
         cached.cache_clear()
     yield
