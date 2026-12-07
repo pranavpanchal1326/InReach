@@ -50,3 +50,30 @@ tidying.
   on any run with evictions: the work committed, and the HTTP response
   reporting it died with the process. The two being equal on a run with
   `evictions_attempted > 0` means no eviction landed mid-answer.
+
+---
+
+# M2 — the founder-email waterfall
+
+| File | What it is |
+| --- | --- |
+| `m2_exit_test_20261207T125504Z.json` | M2's four exit criteria with the evidence for each, plus the full measurement: the six-status distribution per candidate and per founder, **broken down by mail provider**, the provider mix of the cohort's 100 domains, and both cost routes dated 2026-12-07. 4/4. |
+
+Read it with `docs/milestones/m2-exit-report.md`, and read two caveats before
+any number in it:
+
+1. **`inferred` and `bounced` are 0 by construction, not by measurement.** No
+   `RCPT TO` was performed — outbound port 25 is blocked on the machine this
+   ran on, as `docs/21` point 3 predicts. The two statuses that only a live
+   mail server can produce were unreachable, so their zeroes say nothing about
+   how rare they are. `domains_by_catch_all` is `unknown` for all 79 probed
+   domains for the same reason.
+2. **`collectors.git_commit.could_not_run: 100`** means GitHub refused the run
+   with a 403: the unauthenticated 60-requests-an-hour budget was already
+   spent. That is the honest reading of a `found: 0` on that route, and the
+   reason the collector reports `ran: false` rather than "no org corroborated"
+   is itself a fix this milestone made.
+
+The number worth taking from the file is `rcpt_signal_available`: 87 of the
+cohort's 100 domains are behind a mail provider that answers identically for a
+real mailbox and an invented one, and 4 are not.

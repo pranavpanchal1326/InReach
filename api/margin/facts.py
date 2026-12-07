@@ -74,6 +74,20 @@ SINGLE_VALUED: Final[frozenset[str]] = frozenset(
         "focus_sector",
         "located_in",
         "yc_batch",
+        # ── M2 ────────────────────────────────────────────────────────────
+        # A person has one GitHub account per login, and the login is the
+        # account: two live values for one person means the resolver merged
+        # two people, which is why this is single-valued rather than a set.
+        "github_login",
+        # The role a person declares in their own profile text. Single-valued
+        # because it is a claim about *now*; a founder who becomes a CTO has a
+        # newer claim, not a second one.
+        "declares_role",
+        # The GitHub organisation a company published, as distinct from one
+        # `discover.github_org_guesses` derived from the domain. The whole
+        # value of the predicate is that it carries no guess, so a second live
+        # value means two publishers disagree and somebody should look.
+        "has_github_org",
     }
 )
 
@@ -85,6 +99,21 @@ MULTI_VALUED: Final[frozenset[str]] = frozenset(
         "has_open_role",
         "uses_technology",
         "operates_in",
+        # ── M2 ────────────────────────────────────────────────────────────
+        # Multi-valued on purpose: `docs/21`'s premise is that a founder's
+        # address is published in more than one place, and the waterfall wants
+        # every artefact it can corroborate against, not the single survivor
+        # of a precedence fight. Two addresses for one person is normal (a
+        # personal one on a commit, a work one on a profile) and neither is
+        # evidence against the other.
+        "public_email",
+        # The address a company filed with the registrar. Multi-valued because
+        # a company may have filed more than once, and an older filing is
+        # history rather than a contradiction.
+        "registered_email",
+        # `person` -> the company whose repository they have commits in. Not
+        # `employs`: a commit is evidence of a contribution, not of a payroll.
+        "commits_to",
     }
 )
 

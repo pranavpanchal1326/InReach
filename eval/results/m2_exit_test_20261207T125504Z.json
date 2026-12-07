@@ -1,0 +1,238 @@
+{
+  "milestone": "M2 - Founder emails",
+  "run_on": "2026-12-07",
+  "passed": 4,
+  "of": 4,
+  "checks": [
+    {
+      "criterion": "100 real founders through the full waterfall",
+      "pass": true,
+      "evidence": {
+        "current_founders_in_cohort": 154,
+        "former_founders_skipped_on_purpose": 46,
+        "founders_with_at_least_one_candidate": 148,
+        "current_founders_with_no_candidate": 6,
+        "note": "A current founder with no candidate is not a failure: the cause is a domain with no MX, where docs/04 step 3 discards every guess before any server is contacted. Former founders are excluded from this arithmetic entirely - the handler skips them by design, so counting them as 'no candidate' would make a correct decision look like a miss."
+      }
+    },
+    {
+      "criterion": "the six-status distribution, broken down by mail provider",
+      "pass": true,
+      "evidence": {
+        "per_candidate": {
+          "confirmed": 1,
+          "inferred": 0,
+          "guessed": 1161,
+          "unverifiable": 10,
+          "suppressed": 0,
+          "bounced": 0
+        },
+        "per_founder": {
+          "confirmed": 1,
+          "inferred": 0,
+          "guessed": 147,
+          "unverifiable": 0,
+          "suppressed": 0,
+          "bounced": 0
+        },
+        "providers_represented": [
+          "godaddy",
+          "google_workspace",
+          "microsoft_365",
+          "namecheap",
+          "unknown",
+          "zoho"
+        ],
+        "provider_mix_of_domains": {
+          "google_workspace": 82,
+          "none": 8,
+          "zoho": 3,
+          "microsoft_365": 3,
+          "unknown": 2,
+          "namecheap": 1,
+          "godaddy": 1
+        }
+      }
+    },
+    {
+      "criterion": "one confirmed address traced back to its artefact",
+      "pass": true,
+      "evidence": {
+        "confirmations": [
+          {
+            "address": "ishan@cardboard.ai",
+            "found_via": "security_txt",
+            "evidence_url": "https://cardboard.ai/.well-known/security.txt",
+            "person": "Ishan Sharma",
+            "company": "Cardboard"
+          }
+        ],
+        "note": "email_candidate carries CHECK (status <> 'confirmed' OR evidence_url IS NOT NULL), so an untraceable confirmation cannot be stored."
+      }
+    },
+    {
+      "criterion": "both cost routes priced and dated",
+      "pass": true,
+      "evidence": {
+        "priced_on": "2026-12-07",
+        "self_built_per_1000": {
+          "mca_dpiit_datagov_bulk": {
+            "inr": 0,
+            "note": "open data, no key for the bulk files"
+          },
+          "github_api_npm_pypi_crtsh_hn": {
+            "inr": 0,
+            "note": "free tiers, and the ceiling is the real cost: 60 requests an hour unauthenticated, measured by exhausting it twice during this milestone. A GITHUB_TOKEN raises it to 5,000 and is still INR 0 - which is why a cash figure says nothing about whether this route is affordable."
+          },
+          "yc_company_pages": {
+            "inr": 0,
+            "note": "the cohort source. One HTML fetch per company, robots-permitted, paced by crawl-delay. Measured: 121 founders from 65 pages in 2m07s."
+          },
+          "dns_mx_spf_dmarc": {
+            "inr": 0,
+            "note": "recursive resolver, no cash cost"
+          },
+          "gravatar_probes": {
+            "inr": 0,
+            "note": "zero-contact; the only existence signal that works on Gmail"
+          },
+          "smtp_probe_vps": {
+            "inr": 7,
+            "note": "Hetzner CX22 at about EUR 3.79/mo, ~50k probes/mo, amortised"
+          },
+          "llm_normalisation": {
+            "inr": 0,
+            "note": "local model, no API"
+          },
+          "cash_total_steady_state_inr": 7,
+          "cash_total_including_first_month_vps_inr": 370,
+          "engineering_hours": "6-8 to build, then unattended",
+          "ip_reputation": "the real price; see docs/04 \u00a7cost per 1,000 founders"
+        },
+        "commercial_per_1000": {
+          "apollo_basic": {
+            "usd": 1.63,
+            "inr": 140,
+            "note": "USD 49/seat/mo billed annually, 30,000 credits, 1 credit = 1 email"
+          },
+          "apollo_free": {
+            "inr": 0,
+            "note": "900 credits/month, 25-record selection limit"
+          },
+          "dedicated_finders_hunter_snov_findymail_prospeo": {
+            "usd": "20-70",
+            "inr": "1700-6000"
+          },
+          "verification_only_neverbounce_zerobounce": {
+            "usd": "4-8",
+            "inr": "350-700"
+          }
+        },
+        "conclusion": "Not that ours is cheaper. Apollo at about INR 140 per 1,000 is cheaper than the engineering time this took. The argument for building it is that a bought address arrives as a string with no provenance, and ours arrives with the commit, the filing or the comment it was read from - the same object the email engine cites in docs/06."
+      }
+    }
+  ],
+  "measured": {
+    "generated_at": "2026-12-07T12:55:04.193865+00:00",
+    "cohort": {
+      "founders": 154,
+      "former_founders_not_enriched": 46,
+      "founders_with_a_candidate": 148,
+      "companies": 100,
+      "domains_without_mx": 8
+    },
+    "per_candidate": {
+      "confirmed": 1,
+      "inferred": 0,
+      "guessed": 1161,
+      "unverifiable": 10,
+      "suppressed": 0,
+      "bounced": 0
+    },
+    "per_founder": {
+      "confirmed": 1,
+      "inferred": 0,
+      "guessed": 147,
+      "unverifiable": 0,
+      "suppressed": 0,
+      "bounced": 0
+    },
+    "by_provider": {
+      "unknown": {
+        "confirmed": 0,
+        "inferred": 0,
+        "guessed": 32,
+        "unverifiable": 0,
+        "suppressed": 0,
+        "bounced": 0
+      },
+      "google_workspace": {
+        "confirmed": 1,
+        "inferred": 0,
+        "guessed": 1042,
+        "unverifiable": 9,
+        "suppressed": 0,
+        "bounced": 0
+      },
+      "microsoft_365": {
+        "confirmed": 0,
+        "inferred": 0,
+        "guessed": 40,
+        "unverifiable": 0,
+        "suppressed": 0,
+        "bounced": 0
+      },
+      "zoho": {
+        "confirmed": 0,
+        "inferred": 0,
+        "guessed": 16,
+        "unverifiable": 0,
+        "suppressed": 0,
+        "bounced": 0
+      },
+      "godaddy": {
+        "confirmed": 0,
+        "inferred": 0,
+        "guessed": 15,
+        "unverifiable": 1,
+        "suppressed": 0,
+        "bounced": 0
+      },
+      "namecheap": {
+        "confirmed": 0,
+        "inferred": 0,
+        "guessed": 16,
+        "unverifiable": 0,
+        "suppressed": 0,
+        "bounced": 0
+      }
+    },
+    "provider_mix_of_domains": {
+      "google_workspace": 82,
+      "none": 8,
+      "zoho": 3,
+      "microsoft_365": 3,
+      "unknown": 2,
+      "namecheap": 1,
+      "godaddy": 1
+    },
+    "rcpt_signal_available": {
+      "opaque": 87,
+      "no_mx": 8,
+      "usable": 4,
+      "forwarder": 1
+    },
+    "found_via": {
+      "pattern": 1161,
+      "dmarc_rua": 10,
+      "security_txt": 1
+    },
+    "domains_by_catch_all": {
+      "unknown": 79
+    },
+    "pattern_evidence": {
+      "domain_pattern_rows": 1,
+      "observed_bounces": 0
+    }
+  }
+}

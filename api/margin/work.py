@@ -42,7 +42,21 @@ PRIORITY: Final[dict[str, int]] = {
 }
 
 #: Kinds whose work is per-user and must carry `user_id` (§10.1 principle 5).
-USER_SCOPED: Final[frozenset[str]] = frozenset({"generate", "gate", "send", "enrich"})
+#:
+#: **`enrich` was here and is not any more (M2).** §7.11's `kind` enum lists it
+#: beside `generate`, `gate` and `send`, which is why it was grouped with
+#: them; Appendix B settles it the other way. `email_candidate`,
+#: `email_pattern` and `person` are all in the **shared corpus** half — "one
+#: copy, read by every user" (§11.1) — so the work that fills them is corpus
+#: work and carries no `user_id`.
+#:
+#: The cost of the old grouping was not cosmetic. A per-user `enrich` probes
+#: the same founder's mailbox once per user, so N users means N `RCPT`
+#: conversations against one mail server for one address — multiplying the
+#: single cost `docs/04` says nobody prices, the probing IP's reputation, by
+#: the size of the user base. The per-user half of M2 is which founders a
+#: given user is shown (`candidate_score`, M3), not whether a mailbox exists.
+USER_SCOPED: Final[frozenset[str]] = frozenset({"generate", "gate", "send"})
 
 #: Retry backoff, in seconds, indexed by attempt. Short enough that a transient
 #: failure clears within one tick; long enough that a broken source is not

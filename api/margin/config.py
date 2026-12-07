@@ -61,6 +61,26 @@ class Settings(BaseSettings):
     refresh path, not a bulk-load path, which is why `mca` has a second mode
     reading an operator-supplied snapshot (ADR-0003)."""
 
+    github_token: str = Field("", alias="GITHUB_TOKEN")
+    """Token for `api.github.com`, which serves `docs/21`'s Source B.
+
+    Empty by default, and empty is a supported configuration rather than a
+    degraded one: every GitHub route reports itself refused rather than
+    failing, and M2's cohort builder does not need the API at all.
+
+    What the token buys, measured rather than assumed: **the rate limit goes
+    from 60 requests an hour to 5,000.** That is the whole of it — no endpoint
+    opens up, no field appears — which is why it is worth stating that the
+    unauthenticated figure is the one that bites. M2 exhausted 60 twice in a
+    single afternoon reading 20 organisations' event feeds.
+
+    `quota.limit_for` reads this, so the ledger's ceiling matches the real
+    ceiling. Before it did, `LIMITS` claimed 5,000 unconditionally, the ledger
+    never refused anything, and GitHub did the refusing with a 403 — a budget
+    control that could not fire, in front of the one rate-limited route in the
+    system. §0.4's "no keys in the repo, ever" applies here as to every other
+    credential: this is read from the environment and nowhere else."""
+
     snapshot_dir: str = Field("", alias="MARGIN_SNAPSHOT_DIR")
     """Directory holding operator-supplied source snapshots.
 

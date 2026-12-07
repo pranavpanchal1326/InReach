@@ -14,6 +14,10 @@ control plane precedes the data"). The kinds in `margin.work.PRIORITY` that
 have no handler here are M1–M6's, and they are listed in `UNIMPLEMENTED` so
 that the failure message names the milestone rather than looking like a bug.
 
+M2 implements `enrich` in `margin.handlers.emails`, and it is gone from
+`UNIMPLEMENTED` accordingly. It is also no longer in `work.USER_SCOPED`: the
+tables it fills are shared-corpus tables, and that constant says why.
+
 M1 implements four of them — `ingest`, `extract`, `resolve`, `backfill` — in
 `margin.handlers.data`, and they are gone from `UNIMPLEMENTED` accordingly. One
 of those four, `extract`, completes with a count of zero because gap **G4**
@@ -41,7 +45,6 @@ HANDLERS: Final[dict[str, Handler]] = {}
 #: `failed` row explains itself.
 UNIMPLEMENTED: Final[dict[str, str]] = {
     "embed": "M3 — Retrieval",
-    "enrich": "M2 — Founder emails",
     "generate": "M6 — Generation",
     "gate": "M6 — Generation",
     "send": "M7 — Sending",
@@ -106,4 +109,5 @@ def load_extra() -> list[str]:
 # Importing the module registers the handler. Keep these at the bottom: a
 # handler module imports `register` from here.
 from margin.handlers import data as _data  # noqa: E402,F401
+from margin.handlers import emails as _emails  # noqa: E402,F401
 from margin.handlers import retain as _retain  # noqa: E402,F401

@@ -13,6 +13,12 @@ dependencies = [
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
   "python-multipart>=0.0.20",   # §7.2 posts budget_ms as a form field
+  # M2. MX, SPF and DMARC lookups for the founder-email waterfall. A direct
+  # dependency of `margin.emails.dnsq` only: the module imports it lazily and
+  # every test drives a `DictResolver` instead, so the suite passes without it
+  # — which is exactly why it has to be declared. An undeclared dependency
+  # that the tests never need is one a deploy discovers in production.
+  "dnspython>=2.7",
 ]
 
 [project.optional-dependencies]

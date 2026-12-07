@@ -60,6 +60,36 @@ MAX_BYTES: Final = 2_000_000
 #: §7.4's `httpx.get(url, timeout=20, ...)`.
 TIMEOUT: Final = 20.0
 
+#: Request headers that are credentials, lower-cased. Dropped when a redirect
+#: leaves the host the caller chose.
+#:
+#: This is not hypothetical and it is not a GitHub quirk. `safe_fetch` forwards
+#: the caller's `headers` verbatim down a redirect chain, which is right for
+#: `Accept` and wrong for anything that authenticates: a caller that decides
+#: "this URL is on api.github.com, so the token may go" has decided about a
+#: host that a `302` can change. One redirect is enough to put a bearer token
+#: in a stranger's access log, and every check this module performs on a
+#: redirect — the fresh DNS resolution, the IP pin, the robots lookup — is
+#: about *reaching* the new host safely, not about what we hand it when we get
+#: there.
+#:
+#: Cross-host only. A redirect within the same host is the ordinary case
+#: (`/orgs/x` to a canonical path, `http` to `https`) and dropping the
+#: credential there would break authenticated fetches for no gain.
+CREDENTIAL_HEADERS: Final[frozenset[str]] = frozenset(
+    {"authorization", "proxy-authorization", "cookie", "x-api-key", "api-key"}
+)
+
+
+def _headers_for_redirect(
+    headers: dict[str, str] | None, from_host: str, to_host: str
+) -> dict[str, str] | None:
+    """The caller's headers, minus any credential, when the host changes."""
+    if not headers or from_host.casefold() == to_host.casefold():
+        return headers
+    return {k: v for k, v in headers.items() if k.lower() not in CREDENTIAL_HEADERS}
+
+
 #: A redirect chain longer than this is a loop or a crawl trap.
 MAX_HOPS: Final = 4
 
@@ -347,7 +377,9 @@ def safe_fetch(
                     str(nxt),
                     max_bytes=max_bytes,
                     validators=None,  # a validator belongs to the URL it came from
-                    headers=headers,
+                    # A credential belongs to the host it was issued for, and a
+                    # redirect can name any host at all.
+                    headers=_headers_for_redirect(headers, host, nxt.host or host),
                     client=client,
                     charge_quota=charge_quota,
                     _hops=_hops + 1,
