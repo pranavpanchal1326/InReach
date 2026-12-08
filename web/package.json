@@ -3,14 +3,44 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "The CI design-system gate (BLUEPRINT.md §6.6). The application itself lands at M6.",
+  "description": "The InReach web client (BLUEPRINT.md Part VI) and the CI design-system gate (§6.6).",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
     "gate": "node scripts/gate.mjs",
     "lint:css": "stylelint \"../prototype/**/*.css\" \"../prototype/**/*.html\" \"./**/*.css\"",
-    "contrast": "node scripts/contrast.mjs"
+    "contrast": "node scripts/contrast.mjs",
+    "budgets": "node scripts/budgets.mjs",
+    "visual": "playwright test",
+    "visual:update": "playwright test --update-snapshots"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "^26.1.0",
     "postcss-html": "^1.8.0",
-    "stylelint": "^16.10.0"
+    "stylelint": "^16.10.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-virtual": "^3.14.32",
+    "cmdk": "^1.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

@@ -220,8 +220,8 @@ class Scored:
 #: `ix_fact_live` is partial on (migration 0001), so this is an index scan.
 _LIVE_FACTS = text(
     """
-    SELECT f.fact_id, f.predicate, f.object_json, f.valid_from, f.confidence,
-           f.evidence_span, s.url AS source_url, s.kind AS source_kind
+    SELECT f.fact_id, f.subject_id, f.predicate, f.object_json, f.valid_from,
+           f.confidence, f.evidence_span, s.url AS source_url, s.kind AS source_kind
       FROM fact f
       JOIN source s ON s.source_id = f.source_id
      WHERE f.subject_id = ANY(CAST(:entities AS uuid[]))
@@ -691,6 +691,121 @@ def score_person(
         blended=blended,
         abstentions=abstentions,
     )
+
+
+def score_many(
+    session: Session,
+    *,
+    profile: dict[str, Any] | None,
+    person_ids: Sequence[str],
+    today: date | None = None,
+) -> list[Scored]:
+    """Score a page of people in two queries rather than two per person.
+
+    M7's list needs the **reasons**, not just the three numbers:
+    `candidate_score` stores the axes and §7.7's whole argument is that "the
+    score's job is to write the email's first line", so a row with no reason
+    is a row that cannot say why it is where it is. The reasons are not stored
+    — they are a function of the profile and the ledger, both of which move —
+    so the list recomputes them for the page it is about to render.
+
+    Two queries for fifty rows rather than a hundred. That is the only reason
+    this function exists beside `score_person`, and it is enough of one: the
+    per-person form issues `_PERSON_CONTEXT` and `_LIVE_FACTS` each time, and a
+    fifty-row page of S2 would be a hundred round trips to a database that is
+    one network hop away on the free tier.
+
+    Order follows `person_ids`, so a caller that has already ranked by the
+    stored axes keeps its order and does not re-sort on a recomputed blend —
+    which would be the one way this function could change what the user sees.
+    """
+    ids = [str(p) for p in dict.fromkeys(person_ids) if p]
+    if not ids:
+        return []
+    contexts = {
+        str(r["person_id"]): dict(r)
+        for r in session.execute(_PERSON_CONTEXT, {"people": ids}).mappings()
+    }
+    entities: list[str] = []
+    for ctx in contexts.values():
+        entities.extend(str(e) for e in (ctx.get("person_entity"), ctx.get("company_entity")) if e)
+    rows = live_facts(session, entities)
+    by_entity: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        by_entity.setdefault(str(row["subject_id"]), []).append(row)
+
+    out: list[Scored] = []
+    for person_id in ids:
+        ctx = contexts.get(person_id, {})
+        facts: list[dict[str, Any]] = []
+        for entity in (ctx.get("person_entity"), ctx.get("company_entity")):
+            if entity:
+                facts.extend(by_entity.get(str(entity), ()))
+        axis_fit = capability_fit(profile, ctx, facts)
+        axis_warrant = warrant(profile, ctx, facts)
+        axis_receptivity = receptivity(facts, today=today)
+        blended, abstentions = fuse(axis_fit, axis_warrant, axis_receptivity)
+        out.append(
+            Scored(
+                person_id=person_id,
+                company_id=str(ctx["company_id"]) if ctx.get("company_id") else None,
+                fit=axis_fit,
+                warrant=axis_warrant,
+                receptivity=axis_receptivity,
+                blended=blended,
+                abstentions=abstentions,
+            )
+        )
+    return out
+
+
+# ════════════════════════════════════════════════════════════════════════
+# tiers — §5.2's product decision, with §8.4's measurement behind it
+# ════════════════════════════════════════════════════════════════════════
+
+#: §5.2: "Tiers, not ranks. A numeric rank implies a precision the model does
+#: not have." The bands are 0.25 wide, which is **four times** §8.4's 0.058
+#: 95th-percentile score delta between runs — so a row's tier is stable under
+#: the non-determinism that makes its rank meaningless. That ratio is the
+#: whole justification for these two numbers; they are not tuned to produce a
+#: pleasant distribution, and nothing has measured what distribution they
+#: produce on a real corpus.
+TIER_STRONG_FLOOR: Final = 0.55
+TIER_WORTH_FLOOR: Final = 0.30
+
+#: docs/16's third tier is "THIN EVIDENCE · 23 — we don't recommend writing",
+#: and it is the Don't-Send gate (docs/06 ②) made legible at list level.
+#:
+#: **It is an approximation of that gate and not the gate**, which is worth
+#: being exact about because the two can disagree. The gate runs
+#: `generate.evidence.select` — four term scores, a specificity cut, an IDF
+#: lookup — and needs `MIN_STRONG_FACTS` facts to survive it. Running that for
+#: every row of a 220,000-row list is not affordable, so the list asks the
+#: cheap question that correlates with it: did the three axes produce at least
+#: two reasons? A row in `worth` can still be refused when it is drafted, and
+#: §5.4's refusal state is where the user finds out. The honest consequence is
+#: that this tier under-counts rather than over-counts refusals, which is the
+#: safe direction: a list that promised a letter and then declined is worse
+#: than one that warned and then delivered.
+MIN_REASONS_TO_RECOMMEND: Final = 2
+
+
+def tier(scored: Scored, *, has_address: bool = True) -> str:
+    """`'strong'`, `'worth'` or `'thin'` for one scored row.
+
+    `has_address` is a hard gate on the top two tiers rather than a column in
+    the list, because §5.2's question is "decide who is worth a letter" and
+    there is no letter to a person this corpus has no address for. M2's
+    waterfall is what fills that in, and a candidate it could not resolve
+    belongs with the ones there is nothing to say to.
+    """
+    if not has_address or len(scored.reasons) < MIN_REASONS_TO_RECOMMEND:
+        return "thin"
+    if scored.blended < TIER_WORTH_FLOOR:
+        return "thin"
+    if scored.blended >= TIER_STRONG_FLOOR:
+        return "strong"
+    return "worth"
 
 
 _UPSERT_SCORE = text(

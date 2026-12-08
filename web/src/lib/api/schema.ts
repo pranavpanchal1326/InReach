@@ -1,0 +1,304 @@
+/**
+ * The response shapes the screens read, and why they are written here.
+ *
+ * §6.2 says `lib/api/` holds a "generated client from the OpenAPI contract",
+ * and §6.1 is emphatic about why: "Hand-written Zod would be a second source
+ * of truth that drifts silently". That reasoning is right and this file is
+ * the exception to it, stated rather than hidden.
+ *
+ * **Generating these types today would produce `unknown`.** Every route in
+ * the API returns `fastapi.responses.JSONResponse` and declares no
+ * `response_model` — the bodies are assembled as dicts in
+ * `margin/listing.py`, `margin/generate/store.py` and
+ * `margin/deliver/outbox.py`, which is deliberate (`read_draft`'s docstring:
+ * the same dict is what `eval/e3_golden.py` diffs). FastAPI therefore
+ * publishes those operations with no response schema at all, so
+ * `openapi-typescript` emits an empty object for each and a generated client
+ * would type every field `unknown`. A generator that produces nothing is not
+ * a source of truth; it is a build step that looks like one.
+ *
+ * **So the drift is caught at runtime instead, not by eye.** `expect()` in
+ * `client.ts` asserts the top-level keys each screen depends on and throws
+ * naming the route and the missing key. That turns a backend rename from a
+ * blank screen into one legible error, which is the property the generated
+ * client was wanted for. It does not check nested fields, and this comment is
+ * the honest limit of it.
+ *
+ * **What would remove the exception**, recorded in `docs/00-open-gaps.md`:
+ * add `response_model=` to the eleven routes the frontend reads and run
+ * `openapi-typescript` in the same CI step as the gate. That is a backend
+ * change with its own exit criteria, and inventing it inside M7's frontend
+ * would have made two half-contracts instead of one.
+ */
+
+/** §7.7's three axes. `null` is an abstention; 0 is a measurement. */
+export interface Axis {
+  value: number | null;
+  abstained: boolean;
+  reasons: Reason[];
+  note: string | null;
+}
+
+export interface Reason {
+  axis: string;
+  text: string;
+  fact_id: string;
+  weight: number;
+}
+
+export type Tier = 'strong' | 'worth' | 'thin';
+
+export interface ListRow {
+  person_id: string;
+  name: string;
+  role: string | null;
+  company: {
+    company_id: string | null;
+    name: string | null;
+    domain: string | null;
+    sector: string | null;
+    city: string | null;
+    hiring: boolean;
+  };
+  tier: Tier;
+  axes: { fit: Axis; warrant: Axis; receptivity: Axis };
+  blended: number;
+  abstentions: string[];
+  reasons: Reason[];
+  /** One count per bucket, oldest first. §5.2's signal strip. */
+  signal: number[];
+  address_status: string | null;
+  has_address: boolean;
+  draft: { draft_id: string; state: string } | null;
+  computed_at: string | null;
+}
+
+export interface ListResponse {
+  tiers: Record<Tier, number>;
+  rows: ListRow[];
+  total: number;
+  scored: number;
+  capped: boolean;
+  cap: number;
+  profile_version: number;
+  signal_days: number;
+  weights: Record<string, number>;
+  fitted: boolean;
+  tier_floors: { strong: number; worth: number; min_reasons: number };
+  trace_id: string;
+}
+
+export interface Binding {
+  fact_id: string;
+  /** `[start, end]` character offsets into the sentence text. */
+  span: [number, number];
+  predicate: string | null;
+  object_text: string | null;
+  source_url: string | null;
+  source_kind: string | null;
+  observed: string | null;
+  fetched_at: string | null;
+  confidence: number | null;
+  retracted: boolean;
+  valid_to: string | null;
+}
+
+export interface Sentence {
+  ordinal: number;
+  text: string;
+  bindings: Binding[];
+}
+
+export interface GateResult {
+  gate: string;
+  outcome: string;
+  score: number | null;
+  threshold: number | null;
+  duration_ms: number;
+  detail: Record<string, unknown>;
+}
+
+/** One fact the selector weighed. `margin/generate/evidence.py::Candidate`. */
+export interface EvidenceCandidate {
+  fact_id: string;
+  predicate: string | null;
+  text: string | null;
+  source: string | null;
+  source_kind: string | null;
+  observed: string | null;
+  age_days: number | null;
+  relevance: number;
+  specificity: number;
+  recency: number;
+  provenance: number;
+  score: number;
+  strong: boolean;
+  selected: boolean;
+  /** Why it lost: the cap it hit, or null if it simply scored lower. */
+  dropped_for: string | null;
+  reason: string | null;
+}
+
+/** The whole selection, stored on the draft. docs/06's "considered, not used". */
+export interface EvidenceSelection {
+  chosen: EvidenceCandidate[];
+  considered: EvidenceCandidate[];
+  sendable: boolean;
+  refusal: string | null;
+  specificity_median: number;
+  strong_count: number;
+  corpus_size: number;
+  specificity_measurable: boolean;
+  thresholds: Record<string, number>;
+}
+
+export interface Draft {
+  draft_id: string;
+  user_id: string;
+  state: string;
+  model: string | null;
+  subject: string | null;
+  created_at: string | null;
+  regenerations: number;
+  recipient: {
+    person_id: string;
+    name: string;
+    role: string | null;
+    company_id: string | null;
+    company: string | null;
+    domain: string | null;
+  };
+  profile_id: string;
+  sentences: Sentence[];
+  body: string;
+  provenance_map: Record<string, Binding[]>;
+  gates: GateResult[];
+  only_for_them: number | null;
+  /** Partial because an older draft predates fields the selector now stores. */
+  evidence: Partial<EvidenceSelection>;
+  retracted_citations: number;
+  gate_providers?: Record<string, unknown>;
+  trace_id: string;
+}
+
+export interface QueueRow {
+  draft_id: string;
+  state: string;
+  subject: string | null;
+  model: string | null;
+  created_at: string | null;
+  regenerations: number;
+  recipient: string;
+  company: string | null;
+  bindings: number;
+  only_for_them: number | null;
+  failed_gate: string | null;
+}
+
+export interface QueueResponse {
+  state: string | null;
+  drafts: QueueRow[];
+  counts: Record<string, number>;
+  queue_clear: boolean;
+  trace_id: string;
+}
+
+export type OutboxState =
+  | 'queued'
+  | 'leased'
+  | 'sent'
+  | 'bounced'
+  | 'suppressed'
+  | 'uncertain'
+  | 'failed';
+
+export interface OutboxRow {
+  outbox_id: string;
+  draft_id: string;
+  state: OutboxState;
+  recipient: string;
+  domain: string | null;
+  subject: string | null;
+  person: string | null;
+  company: string | null;
+  attempts: number;
+  created_at: string | null;
+  sent_at: string | null;
+  not_before: string | null;
+  bounce_class: string | null;
+  dsn_status: string | null;
+  last_error: string | null;
+  provider_msg_id: string | null;
+  rfc_message_id: string | null;
+  thread_id: string | null;
+}
+
+export interface OutboxResponse {
+  state: string | null;
+  messages: OutboxRow[];
+  counts: Record<string, number>;
+  /** §9.3's number 6. Must be zero, and is surfaced on its own for that reason. */
+  needs_adjudication: number;
+  trace_id: string;
+}
+
+export interface ApproveResponse {
+  draft_id: string;
+  state: string;
+  idempotency_key: string | null;
+  outbox: {
+    outbox_id: string;
+    /** §7.10's `sha256(draft_id || recipient || body_hash)`. Not the header. */
+    idempotency_key: string;
+    recipient: string;
+    mailbox_id: string;
+    state: string;
+    created: boolean;
+    work_id: number | null;
+  };
+  detail: string;
+  trace_id: string;
+}
+
+export interface Mailbox {
+  mailbox_id: string;
+  provider: string;
+  address: string;
+  display_name: string | null;
+  scopes: string[];
+  status: string;
+  /** §7.6's warmup ladder, already applied: today's ceiling for this mailbox. */
+  daily_cap: number;
+  warmup_day: number;
+  holds_grant: boolean;
+  history_id: number | null;
+  last_polled_at: string | null;
+}
+
+export interface Me {
+  user_id: string;
+  email: string;
+  role: string;
+  timezone: string;
+  settings: {
+    send_days: number[];
+    send_window: string;
+    daily_target: number;
+    signature: string | null;
+    never_mention: string[];
+  } | null;
+  active_sessions: number;
+  mailboxes: Mailbox[];
+  /** Keyed by resource. `smtp_sends` is the per-user one (§11.3's correction 2). */
+  quota_remaining: Record<string, number>;
+  trace_id: string;
+}
+
+/** RFC 9457. Every refusal in this API has this shape — see `margin/problem.py`. */
+export interface Problem {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  trace_id?: string;
+}

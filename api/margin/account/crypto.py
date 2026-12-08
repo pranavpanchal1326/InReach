@@ -35,6 +35,8 @@ arrives a day later as an unexplained reauthorisation prompt.
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import logging
 import re
 from typing import Final
@@ -70,6 +72,27 @@ def _key() -> bytes:
     if len(key) != KEY_BYTES:
         raise KeyMissing(f"MAILBOX_KEY must decode to {KEY_BYTES} bytes, got {len(key)}")
     return key
+
+
+def derive(label: str, *parts: str) -> bytes:
+    """32 bytes derived from `MAILBOX_KEY`, bound to `label` and `parts`.
+
+    HMAC-SHA256 rather than a bare hash, because the input is attacker-visible
+    in one case that matters: an unsubscribe token is a function of a draft id
+    and a recipient address, and a recipient who could compute other people's
+    tokens from their own would hold a capability over somebody else's mailbox.
+    Keying it is what makes the token unguessable while leaving it *stable* —
+    which is the property §7.10's idempotency key needs and random tokens
+    cannot give (`deliver.render`'s docstring has the whole argument).
+
+    `label` is domain separation and is not optional. One key with two uses is
+    how a derivation for one purpose becomes an oracle for another, so every
+    caller names its purpose and its version: `"unsubscribe-token:v1"`.
+    """
+    if not label or ":" not in label:
+        raise ValueError("a derivation label is 'purpose:version', e.g. 'thing:v1'")
+    message = b"\x00".join([label.encode(), *(p.encode() for p in parts)])
+    return hmac.new(_key(), message, hashlib.sha256).digest()
 
 
 def _box():  # noqa: ANN202 - the type is only known with PyNaCl present

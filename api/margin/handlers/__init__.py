@@ -37,10 +37,14 @@ removed from. The stage between retrieval and generation was folded into
 whole candidate set against a profile is minutes of work and the tick is
 bounded.
 
-`send` is the last kind without a handler, and the milestone named against it
-has moved: §7.10's outbox and `assert_sendable` are M8 — Delivery in §10.2's
-eleven, not M7, which is the review interface. The string a `failed` row
-carries should name the milestone that will fix it.
+M8 implements `send` in `margin.handlers.delivery`, and `UNIMPLEMENTED` is
+now **empty** — every kind in §7.1's DAG has a handler. The dictionary stays
+rather than being deleted: it is the mechanism that makes an unimplemented
+stage fail loudly with a milestone named, and a future kind added to
+`work.PRIORITY` with no handler should land in `failed` saying which milestone
+owes it rather than looking like a bug. `send` stays in `work.USER_SCOPED`,
+where §7.11's enum put it and where Appendix B agrees: `outbox`, `thread` and
+`message` are all in the per-user half.
 
 M1 implements four of them — `ingest`, `extract`, `resolve`, `backfill` — in
 `margin.handlers.data`, and they are gone from `UNIMPLEMENTED` accordingly. One
@@ -67,9 +71,7 @@ HANDLERS: Final[dict[str, Handler]] = {}
 
 #: Declared in §7.1's DAG, built later. The milestone each belongs to, so a
 #: `failed` row explains itself.
-UNIMPLEMENTED: Final[dict[str, str]] = {
-    "send": "M8 — Delivery",
-}
+UNIMPLEMENTED: Final[dict[str, str]] = {}
 
 
 class NoHandler(RuntimeError):
@@ -130,6 +132,7 @@ def load_extra() -> list[str]:
 # Importing the module registers the handler. Keep these at the bottom: a
 # handler module imports `register` from here.
 from margin.handlers import data as _data  # noqa: E402,F401
+from margin.handlers import delivery as _delivery  # noqa: E402,F401
 from margin.handlers import emails as _emails  # noqa: E402,F401
 from margin.handlers import generation as _generation  # noqa: E402,F401
 from margin.handlers import retain as _retain  # noqa: E402,F401

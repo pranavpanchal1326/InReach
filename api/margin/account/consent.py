@@ -42,6 +42,7 @@ an error the recipient has to think about.
 
 from __future__ import annotations
 
+import base64
 import dataclasses
 import hashlib
 import logging
@@ -49,6 +50,8 @@ from typing import Any, Final
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from margin.account import crypto
 
 log = logging.getLogger("margin.account.consent")
 
@@ -66,6 +69,38 @@ def address_hash(address: str) -> str:
     silently suppress somebody who never asked.
     """
     return hashlib.sha256((address or "").strip().lower().encode()).hexdigest()
+
+
+#: Bytes of entropy in an unsubscribe token. A recipient-facing capability URL
+#: with no login behind it, so it is sized as a credential: 32 bytes is 43
+#: url-safe characters and is not guessable in any number of tries this product
+#: could survive serving.
+TOKEN_BYTES: Final = 32
+
+
+def mint_token(*, draft_id: str, recipient: str) -> str:
+    """The unsubscribe token for one letter. Deterministic, and unguessable.
+
+    **Derived rather than random, and §7.10 is why.** The token appears in the
+    letter — in both headers and in the visible line — so it is part of the
+    bytes `body_hash` covers, and `idempotency_key` is
+    `sha256(draft_id || recipient || body_hash)`. A token minted from
+    `secrets.token_urlsafe` would therefore give the same letter a different
+    key on every render, and "a duplicate send is impossible, not unlikely"
+    would be false: two approvals of one draft would write two rows and send
+    two letters. M8 shipped that bug and `tests/test_m8_outbox.py::
+    test_enqueueing_the_same_draft_twice_writes_one_row` is what found it.
+
+    Determinism does not cost secrecy, because the derivation is keyed
+    (`crypto.derive`). It does mean the token is stable across a regeneration
+    of the same draft to the same recipient, which is correct: it is one
+    letter's unsubscribe link, and a recipient who kept the first mail should
+    not find a dead link in it.
+    """
+    digest = crypto.derive(
+        "unsubscribe-token:v1", str(draft_id), (recipient or "").strip().lower()
+    )
+    return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
 def headers(*, token: str, base_url: str, mailto: str) -> dict[str, str]:

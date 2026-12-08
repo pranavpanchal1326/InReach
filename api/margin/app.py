@@ -58,6 +58,9 @@ from margin.db import session as db_session
 from margin.handlers import implemented, load_extra
 from margin.account import consent, crypto
 from margin.account.routes import router as account_router
+from margin.deliver import outbox as outbox_mod
+from margin.deliver.routes import router as deliver_router
+from margin.listing import router as list_router
 from margin.generate import gates as gates_mod
 from margin.generate.routes import router as draft_router
 from margin.profile.routes import router as profile_router
@@ -129,6 +132,14 @@ app.include_router(account_router)
 # matches in declaration order.
 app.include_router(profile_router)
 app.include_router(draft_router)
+
+# M7 and M8 — S2's list, and the delivery surface. Same argument as above:
+# `margin.listing` owns `GET /list` and `margin.deliver` owns the three outbox
+# routes, so neither lands in this module. The list router is declared before
+# the deliver router only for readability; no path of either can shadow the
+# other.
+app.include_router(list_router)
+app.include_router(deliver_router)
 
 
 def require_tick_token(
@@ -243,6 +254,11 @@ async def health(request: Request) -> JSONResponse:
             # still equal. A deployment that believes it is running the
             # specified gate and is not should find that out in one request.
             fitting = rank.sent_letters_for_fitting(s)
+            # M8. §9.3's dashboard number 6 — and `uncertain` is the one that
+            # must be zero. Reported here because an ambiguous send is the one
+            # state in this system that nothing clears on its own: it needs a
+            # person, and a number nobody can see is a person nobody asks.
+            delivery = outbox_mod.stats(s)
     except Exception as exc:  # noqa: BLE001
         return problem(
             request,
@@ -281,6 +297,17 @@ async def health(request: Request) -> JSONResponse:
             "suppression": suppression,
         },
         "send_enabled": settings().send_enabled,
+        "delivery": {
+            **delivery,
+            # The two controls §0.4 names, reported rather than described. A
+            # deployment that believes it cannot send should be able to check.
+            "transport": settings().send_transport,
+            "environment": settings().margin_env,
+            "allowlisted_addresses": len(
+                [a for a in settings().send_allowlist.split(",") if a.strip()]
+            ),
+            "require_auth": settings().send_require_auth,
+        },
     }
     code = status.HTTP_200_OK if not stale else status.HTTP_503_SERVICE_UNAVAILABLE
     return JSONResponse(body, status_code=code)

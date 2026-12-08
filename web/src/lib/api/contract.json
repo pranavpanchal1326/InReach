@@ -1,0 +1,16 @@
+{
+  "$comment": "The keys each screen reads, named once. src/lib/api/client.ts asserts them at runtime; api/tests/test_m7_contract.py drives every route listed here and asserts the live response carries them. Two readers, one file — which is the only reason the hand-written types in schema.ts are defensible. Adding a route to the client means adding it here, and the Python test fails until it knows how to build data for it.",
+  "GET /me": ["user_id", "mailboxes", "quota_remaining"],
+  "GET /list": ["tiers", "rows", "total", "capped", "tier_floors", "weights"],
+  "GET /queue": ["drafts", "counts", "queue_clear"],
+  "GET /draft/{id}": [
+    "draft_id",
+    "state",
+    "sentences",
+    "gates",
+    "recipient",
+    "provenance_map"
+  ],
+  "GET /outbox": ["messages", "counts", "needs_adjudication"],
+  "POST /draft/{id}/approve": ["draft_id", "state", "outbox"]
+}

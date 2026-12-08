@@ -3395,6 +3395,17 @@ M5's F1 passes under a stated bias — its labelled set was written by the
 extractor's author and now scores 1.000, so it has stopped discriminating
 (§8.2's E5) — and M4's "revoke verified at Google" is verified against a stub.
 
+Three further clauses are **unrun rather than passed**, and each is named in
+its own report and in `docs/00-open-gaps.md` so that it survives being read
+once: M6's "calibrated against E2" (no such corpus exists here), M7's "10
+drafts reviewed end to end by a person who did not build it" (nobody outside
+this repository has opened the screens), and M8's "one-click unsubscribe works
+from a real client" (observable only from a real mailbox, which §0.4 keeps
+out). M8 also substitutes twenty distinct `.invalid` domains for "20 messages
+to self-addresses", because §7.10's own per-domain bucket refuses twenty
+letters to one address — the substitution is in the drill's machine-readable
+report, not only in prose.
+
 | | Milestone | Exit test |
 |---|---|---|
 | **M0** | Foundations | `/tick` advances work unattended for 72 h · **nightly backup green and restored once** (§9.9) · `tokens.css` and the CI design gate · Alembic forward-only with the Appendix B diff job |
@@ -3426,6 +3437,13 @@ Not all of it. Stated honestly:
   M7 (S2 and S4), and M8 **to self-addresses only**.
 - **Ships specified but not built:** S3, S5, S6, S7, S8; M9's reply loop; the
   full MCA import; the fitted ranking weights; the four legal documents.
+- **Two corrections after the fact.** **S5 shipped**, roughly, because M8's
+  `uncertain` rows are resolvable only by a person and a state that must be
+  zero needs a screen that leads with it. And **M8 does not send to
+  self-addresses**: §7.10's per-domain bucket is 1 per domain per 6 h, so
+  twenty letters to one address is the pattern it refuses. The drill uses
+  twenty distinct `.invalid` domains and says so —
+  `docs/milestones/m8-exit-report.md` §1.
 - **Deliberately not built:** anything requiring a paid tier, any send to a
   real founder, billing, and teams.
 
@@ -4006,7 +4024,9 @@ gate_result       draft_id · gate · outcome · score · threshold · duration_
 outbox            outbox_id · user_id · mailbox_id · idempotency_key
                   · draft_id · recipient · state · lease_until · attempts
                   · provider_msg_id · rfc_message_id · thread_id
-                  · unsubscribe_token · created_at
+                  · unsubscribe_token · created_at · payload jsonb
+                  · last_error · not_before · sent_at · bounce_class
+                  · dsn_status · recipient_domain
 thread            thread_id · user_id · person_id · provider_thread_id · state
                   · last_event_at
 message           message_id · thread_id · direction · rfc_message_id
@@ -4079,6 +4099,15 @@ POST   /queue/fill              body: { count?, person_ids? } — the batch of t
 GET    /person/{id}             profile, facts with provenance, timeline
 GET    /field?projection=umap   cached 2-D coordinates for S7
 
+THE LIST                                                        -- M7, built
+GET    /list                    S2: tiers, counts, a reason on every row
+                                ?tier= &q= &sector= &city= &hiring= &limit= &offset=
+
+DELIVERY                                                        -- M8, built
+GET    /outbox                  what left, what waits, and `needs_adjudication`
+POST   /outbox/{id}/adjudicate  body: { verdict, note? } — §7.10's human verdict
+POST   /outbox/{id}/bounce      body: { raw } or { status, diagnostic?, complaint? }
+
 REPLIES
 GET    /threads?state=replied   S5 thread list
 GET    /thread/{id}             messages, classification, bindings still attached
@@ -4096,7 +4125,7 @@ POST   /er/review/{pair_id}     body: { decision, decided_by } — human_merge |
 GET    /retrieve?q=             §7.6's four stages, with the report  -- M3, built
 ```
 
-**Five routes were added to this excerpt as they were built**, rather than
+**Nine routes were added to this excerpt as they were built**, rather than
 being treated as implementation detail below the contract: `POST /auth/logout`
 (a session has to be endable, and §11.2's revoked-not-deleted rule needs a
 caller), `GET /mailbox/callback/{provider}` (the OAuth redirect target, which
@@ -4107,7 +4136,26 @@ stages, which returns the fusion ranks and per-stage report, not just a list),
 Monday against Monday's companies is incomplete rather than wrong on Friday —
 the user has no other way to ask for the difference), and `POST /queue/fill`
 (the design thesis's "batch of ten", which cannot be a client-side loop over
-some other route because the batch is where the three bounds meet).
+some other route because the batch is where the three bounds meet). M7 and M8
+added four more, and the first of them is the clearest case of the rule:
+
+- **`GET /list`** (M7). §5.2's screen is *"decide who is worth a letter"* over
+  the whole candidate set, before any draft exists. `GET /queue?state=review`
+  is drafts and `GET /person/{id}` is one person; the list was specified in
+  §5.2 with no endpoint under it — the same shape of gap §11.5 found in the
+  unsubscribe promise. It is here rather than improvised in the frontend
+  because the tier it returns reads `fuse()` and not the stored score columns
+  (§7.7), and a client that recomputed tiers from the columns would divide by
+  three where `fuse()` renormalises.
+- **`GET /outbox`** (M8) reports `needs_adjudication` as its own number rather
+  than as one state among seven, because §9.3's dashboard number 6 is that it
+  must be zero.
+- **`POST /outbox/{id}/adjudicate`** (M8) is the only way an `uncertain` row
+  ever leaves, since §7.10 forbids retrying one automatically.
+- **`POST /outbox/{id}/bounce`** (M8) ingests a DSN — raw, preferably — and is
+  what closes §7.4's loop into `email_pattern`. Its body validator requires
+  one of the two forms, because a bounce route whose empty body meant "hard
+  bounce" would suppress an address on a malformed request.
 
 **`POST /queue/fill` reports its three bounds separately.** The batch is
 limited by the user's `daily_target` (§11.6), by the route's own `MAX_BATCH`,
@@ -4152,14 +4200,30 @@ a compliance badge.
 
 ```
 GLOBAL      ⌘K  command palette      ⌘/  shortcuts      Esc  dismiss
-LIST (S2)   j k move   Enter open   d draft   e archive   / filter   x select
-REVIEW (S4) j k line   x cut   r regenerate   e edit   ⏎ approve
+LIST (S2)   j k move   ⇧J ⇧K tier   Enter open draft   d draft   / filter
+            t fold the declined tier
+REVIEW (S4) j k line   x mark   r regenerate   e edit   ⏎ approve
             ⌥R redaction test   ⌘⏎ approve and advance   [ ] prev/next draft
+OUTBOX (S5) u only the uncertain   a all states
 PROFILE(S3) j k fact   Enter source   d draft
 ```
 
 Every binding appears in the status bar or the command palette. No shortcut is
-undiscoverable.
+undiscoverable — and as of M7 that is enforced rather than promised: a binding
+is `{ label, run }`, the registry **throws** on an empty label, and both the
+status bar and the palette render `registry.visible()` rather than a list
+written beside it.
+
+**Three of S2's bindings changed in M7, because this table and
+[16](docs/16-screens.md) disagreed.** docs/16 maps `x` to "dismiss (which is a
+training label, not a hide)"; this appendix mapped it to "select" and `e` to
+"archive". No route records a dismissal label, nothing selects more than one
+row, and there is no archive — so rather than bind three keys to nothing, M7
+ships docs/16's `⇧J`/`⇧K` tier jump, binds `Enter` to the row's draft (S3,
+which docs/16 gives `Enter`, is not built), adds `t` for docs/16's signature
+fold, and leaves `x` unbound with the reason in
+`docs/00-open-gaps.md` G12. `x` in S4 marks a line rather than cutting one:
+no route removes a sentence, and `r` is what acts on the mark.
 
 ## Appendix E — The ban list as lint configuration
 

@@ -147,7 +147,9 @@ structure in [15](docs/15-design-language.md) through [18](docs/18-flow-and-voic
 
 - **No paid API keys. No keys in the repo, ever.** Enforced by a `gitleaks` pre-commit
   hook, not by discipline. Local Ollama is the default inference path.
-- **No emails to real founders.** Enforced by `assertSendable()` in the send path with a
-  deny-by-default allowlist, plus a test that asserts it throws. A control, not a policy.
+- **No emails to real founders.** Enforced by `assert_sendable()` in the send path
+  (`api/margin/deliver/guard.py`, built in M8) with a deny-by-default
+  allowlist, plus a test that asserts it throws, and `SEND_ENABLED` defaulting
+  false as a second, independent control. A control, not a policy.
 - **No scraping against terms of service.** No LinkedIn, no Wellfound. Stated openly in
   the methodology doc rather than quietly avoided.

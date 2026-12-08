@@ -22,17 +22,18 @@ companies nobody chose, and the status bar would show an exhausted quota at
 3 p.m. with nothing reviewed. So the user asks, and the number they ask for is
 bounded by what the quota will actually admit.
 
-**`POST /draft/{id}/approve` does not write `outbox`, and Appendix C says it
-should.** §7.10's transactional outbox is M8's, `send` is the last kind still
-in `handlers.UNIMPLEMENTED`, and a queue of outbox rows with no handler to
-drain them is worse than none: `/health` would report a growing send backlog
-on a deployment where sending is off by two independent controls (§0.4's
-`SEND_ENABLED` and `assert_sendable`). So approval moves the draft to
-`approved`, writes §9.10's `approve` audit row, and returns the idempotency
-key that M8's outbox row will carry — which is the part of the contract that
-has to be stable now, because it is the key the caller must be able to retry
-with. The gap is named in `docs/milestones/m6-exit-report.md` rather than left
-for a reader to find.
+**`POST /draft/{id}/approve` writes `outbox`, and it does so in the same
+transaction as the state change.** M6 shipped this route without the outbox
+row, because §7.10's outbox was M8's and a queue with no handler to drain it
+would have had `/health` reporting a growing send backlog on a deployment
+where sending is off by two independent controls (§0.4's `SEND_ENABLED` and
+`assert_sendable`). M8 built the handler, so the gap named in
+`docs/milestones/m6-exit-report.md` is closed: `outbox.enqueue` renders the
+message, derives §7.10's content-hash idempotency key, inserts under
+`ON CONFLICT (idempotency_key) DO NOTHING`, and enqueues the `send` work item
+— all inside the RLS transaction that moved the draft to `approved`. Either
+both happen or neither does, which is the only arrangement under which a
+retried approval cannot produce a second message.
 
 **`GET /draft/{id}` is the forensics surface and it is guarded twice.** §11.2:
 "S6 — draft forensics — is admin-only at the route guard **and** in RLS,
@@ -59,6 +60,8 @@ from sqlalchemy import text
 from margin import quota, work
 from margin.account import rls, web
 from margin.db import session as db_session
+from margin.deliver import guard
+from margin.deliver import outbox as outbox_mod
 from margin.generate import gates as gates_mod
 from margin.generate import store as draft_store
 from margin.problem import problem
@@ -123,10 +126,19 @@ _TOP_CANDIDATES = text(
        -- M2's six statuses both live here: a candidate with no usable address
        -- is not a candidate, and discovering that after spending 6.5k tokens
        -- is the wrong order.
+       --
+       -- The statuses are `deliver.guard.SENDABLE_STATUSES` and were written
+       -- here as `('confirmed','probable')` until M8. `probable` is `docs/04`
+       -- §6's prose name for the schema's `guessed` (`emails.waterfall`'s
+       -- mapping table) and is not in `email_candidate.status`' CHECK — so the
+       -- filter matched `confirmed` alone. The safe direction, and still a
+       -- query that did not do what it said. One constant now, in the
+       -- schema's own vocabulary, shared with the send path: a draft is only
+       -- queued for a person the outbox would in fact accept.
        AND EXISTS (
              SELECT 1 FROM email_candidate ec
               WHERE ec.person_id = cs.person_id
-                AND ec.status IN ('confirmed','probable')
+                AND ec.status = ANY(:sendable)
                 AND ec.bounced_at IS NULL
                 AND NOT EXISTS (
                       SELECT 1 FROM suppression s
@@ -382,11 +394,40 @@ async def approve(
                 # Idempotent: approving twice is one approval. Appendix C's
                 # contract is that the caller gets the key back, so it gets
                 # the same answer rather than a conflict.
+                #
+                # M8 adds the outbox row to that answer, and re-enqueues
+                # nothing: `outbox_mod.enqueue` is itself idempotent on the
+                # content hash, but calling it here would re-render the letter
+                # to recompute that hash — and a signature edited since the
+                # first approval would produce a *second* row for the same
+                # draft. So this reads what the first approval wrote.
+                existing = scoped.execute(
+                    text(
+                        "SELECT outbox_id, idempotency_key, recipient, mailbox_id, state "
+                        "  FROM outbox WHERE draft_id = CAST(:d AS uuid) "
+                        "   AND user_id = margin_current_user() "
+                        " ORDER BY created_at LIMIT 1"
+                    ),
+                    {"d": draft_id},
+                ).mappings().first()
                 return JSONResponse(
                     {
                         "draft_id": draft_id,
                         "state": "approved",
                         "idempotency_key": idempotency_key,
+                        "outbox": (
+                            {
+                                "outbox_id": str(existing["outbox_id"]),
+                                "idempotency_key": existing["idempotency_key"],
+                                "recipient": existing["recipient"],
+                                "mailbox_id": str(existing["mailbox_id"]),
+                                "state": existing["state"],
+                                "created": False,
+                                "work_id": None,
+                            }
+                            if existing is not None
+                            else None
+                        ),
                         "detail": "already approved",
                         "trace_id": request.state.trace_id,
                     }
@@ -437,6 +478,46 @@ async def approve(
                 ),
                 {"d": draft_id},
             )
+            # M8. The outbox row is written **inside the same transaction as
+            # the state change**, which is the whole of §7.10's "transactional
+            # outbox": an `approved` draft with no outbox row would be a letter
+            # the user believes is on its way and nothing is carrying, and an
+            # outbox row with an unapproved draft would be the reverse. One
+            # commit, both or neither.
+            #
+            # It runs under the RLS scope deliberately: every row it writes —
+            # `outbox`, and `work_item` for the `send` stage — is this user's,
+            # and the policy is what proves it rather than the `user_id` this
+            # function happens to pass.
+            try:
+                queued = outbox_mod.enqueue(
+                    scoped, user_id=principal.user_id, draft_id=draft_id
+                )
+            except outbox_mod.NotSendable as exc:
+                # **Rolled back explicitly, and it has to be.** `db.session`
+                # commits on a normal exit from its `with` block, and returning
+                # a response is a normal exit — so without this line the
+                # `UPDATE draft SET state = 'approved'` above would land while
+                # the outbox row did not, which is precisely the half-state
+                # §7.10's "transactional outbox" is named after. M8 shipped that
+                # and `tests/test_m8_api.py::
+                # test_approve_with_nothing_to_send_it_with_is_a_409_and_the_draft_does_not_move`
+                # is what found it, because it is only observable from outside
+                # the function.
+                scoped.rollback()
+                # The draft stays in `review`. The
+                # three reasons a caller can act on are named in the detail:
+                # no mailbox (connect one — §5.0 asks at exactly this moment),
+                # no address (M2 found none usable), no subject (it is a
+                # refusal, not a letter).
+                return problem(
+                    request,
+                    code=status.HTTP_409_CONFLICT,
+                    title="Nothing to send it with"
+                    if exc.reason in ("no_mailbox", "no_address")
+                    else "Not a sendable draft",
+                    detail=exc.detail,
+                )
             scoped.commit()
         s.execute(
             text(
@@ -456,11 +537,33 @@ async def approve(
             "draft_id": draft_id,
             "state": "approved",
             # Appendix C: "enqueues to outbox; returns the idempotency key".
-            # The key is returned and is the one M8's outbox row will carry;
-            # the outbox write is M8's. See the module docstring.
+            # Both halves are true as of M8, and the two keys in this response
+            # are **not the same thing** — which M6 could not show, because it
+            # had only one.
+            #
+            # `idempotency_key` is the caller's header, echoed: it is what a
+            # client retries with, and Appendix C's cross-cutting rule is about
+            # that key. `outbox.idempotency_key` is §7.10's
+            # `sha256(draft_id || recipient || body_hash)`, which is the
+            # database-enforced unique one. The second is what makes a double
+            # send impossible even for a client that sends a fresh header every
+            # time, so it is the one that matters and it is reported where it
+            # cannot be mistaken for the echo.
             "idempotency_key": idempotency_key,
-            "outbox": None,
-            "detail": "Approved. §7.10's outbox is M8; nothing has been sent.",
+            "outbox": {
+                "outbox_id": queued.outbox_id,
+                "idempotency_key": queued.idempotency_key,
+                "recipient": queued.recipient,
+                "mailbox_id": queued.mailbox_id,
+                "state": queued.state,
+                "created": queued.created,
+                "work_id": queued.work_id,
+            },
+            "detail": (
+                "Approved and queued. Nothing is sent until a tick claims it, and "
+                "`assert_sendable` refuses every address outside "
+                "MARGIN_SEND_ALLOWLIST (§0.4, §7.10)."
+            ),
             "trace_id": request.state.trace_id,
         }
     )
@@ -703,6 +806,7 @@ async def fill_queue(
                             "version": int(profile["version"]),
                             "profile_id": str(profile["profile_id"]),
                             "limit": count,
+                            "sendable": list(guard.SENDABLE_STATUSES),
                         },
                     ).mappings()
                 ]

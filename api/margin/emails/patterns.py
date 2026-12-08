@@ -223,6 +223,17 @@ def observe_bounce(session: Session, address: str, pattern: str | None) -> None:
     bounce is counted, and the address is suppressed. Suppression last, so a
     failure between them leaves a pattern that has learned from the bounce
     rather than an address nobody can explain the suppression of.
+
+    **The `VALUES` row inserts `-:w`, not `:w`.** M8 found it the other way
+    round, and the consequence was the opposite of the intent: the first
+    bounce at a domain with no prior row wrote `weight = +2.0`, which
+    `load_prior` reads as two *positive* observations, which puts the pattern
+    that just bounced at the head of `confirmed_patterns` and has `collapse`
+    lock the whole domain onto it. One sign, and it turned the feedback loop
+    into a reinforcement of its own worst evidence.
+    `tests/test_m8_bounce.py::test_a_hard_bounce_decrements_the_pattern_that_produced_it`
+    is what holds it, because it asserts the stored weight rather than that
+    the function ran.
     """
     dom = str(address).rsplit("@", 1)[1].casefold() if "@" in str(address) else ""
     if pattern and not pattern.startswith("role:") and dom:
@@ -230,7 +241,7 @@ def observe_bounce(session: Session, address: str, pattern: str | None) -> None:
             text(
                 """
                 INSERT INTO email_pattern (domain, pattern, weight, observed_bounces)
-                VALUES (:d, :p, :w, 1)
+                VALUES (:d, :p, -:w, 1)
                 ON CONFLICT (domain, pattern)
                 DO UPDATE SET weight = email_pattern.weight - :w,
                               observed_bounces = email_pattern.observed_bounces + 1

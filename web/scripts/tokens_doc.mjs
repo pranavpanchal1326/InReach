@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
 
-const css = readFileSync(resolve(REPO, 'prototype/tokens.css'), 'utf8');
+const css = readFileSync(resolve(REPO, 'web/src/tokens/tokens.css'), 'utf8');
 const doc = readFileSync(resolve(REPO, 'BLUEPRINT.md'), 'utf8');
 
 // Not anchored to the start of a line: tokens.css packs the space scale four

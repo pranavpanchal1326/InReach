@@ -1,0 +1,323 @@
+{
+  "at": "2026-12-07T23:15:52.104355+00:00",
+  "controls": {
+    "send_enabled": false,
+    "allowlisted": 0,
+    "allowlist_digests": [],
+    "environment": "development",
+    "production": false,
+    "transport": "record",
+    "outbox_dir": null,
+    "require_auth": true,
+    "can_reach_a_mailbox": false,
+    "domain_bucket": {
+      "window_hours": 6,
+      "per_window": 1,
+      "per_day": 3
+    },
+    "warmup_ladder": [
+      [
+        1,
+        5
+      ],
+      [
+        4,
+        10
+      ],
+      [
+        8,
+        20
+      ],
+      [
+        12,
+        40
+      ],
+      [
+        16,
+        70
+      ],
+      [
+        21,
+        100
+      ]
+    ],
+    "sendable_address_statuses": [
+      "confirmed",
+      "inferred"
+    ]
+  },
+  "outbox": {
+    "email": "drill@example.invalid",
+    "sends_remaining_today": 80,
+    "aggregate": {
+      "by_state": {
+        "sent": 19,
+        "bounced": 1
+      },
+      "uncertain": 0,
+      "oldest_uncertain": null,
+      "bounces": {
+        "hard_user": 1
+      },
+      "suppression": {
+        "addresses": 1,
+        "domains": 0,
+        "unsubscribes": 0
+      }
+    },
+    "messages": [
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill02.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:07.805759+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill03.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:07.865196+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill06.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.049019+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill08.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.191796+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill09.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.253316+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill12.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.426536+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill14.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.538678+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill15.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.592623+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill18.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.764482+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill04.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:07.928840+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill20.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.882420+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill05.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:07.987197+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill07.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.133839+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill10.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.307504+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill11.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.366310+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill13.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.485078+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill16.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.648415+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill17.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.705551+00:00",
+        "last_error": null
+      },
+      {
+        "state": "sent",
+        "recipient_domain": "m8drill19.invalid",
+        "attempts": 1,
+        "bounce_class": null,
+        "dsn_status": null,
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:08.821726+00:00",
+        "last_error": null
+      },
+      {
+        "state": "bounced",
+        "recipient_domain": "m8drill01.invalid",
+        "attempts": 1,
+        "bounce_class": "hard_user",
+        "dsn_status": "5.1.1",
+        "created_at": "2026-12-07T23:14:06.964979+00:00",
+        "sent_at": "2026-12-07T23:14:07.697794+00:00",
+        "last_error": "smtp; 550-5.1.1 The email account that you tried to reach does not exist."
+      }
+    ]
+  },
+  "exit_test": {
+    "email": "drill@example.invalid",
+    "criteria": {
+      "at_least_20_messages_left_the_outbox": true,
+      "no_duplicate_rows": true,
+      "no_uncertain_rows": true,
+      "every_sent_message_carries_one_click_unsubscribe": true,
+      "every_unsubscribe_token_is_unique": true,
+      "the_sending_domain_passes_spf_and_dmarc": false,
+      "a_bounce_reaches_the_pattern_table": true
+    },
+    "pass": false,
+    "vacuous": false,
+    "vacuous_note": null,
+    "messages_examined": 20,
+    "left_the_outbox": 20,
+    "states": {
+      "sent": 19,
+      "bounced": 1
+    },
+    "distinct_idempotency_keys": 20,
+    "uncertain": [],
+    "missing_unsubscribe": [],
+    "preflight": {
+      "example.invalid": {
+        "domain": "example.invalid",
+        "spf": false,
+        "spf_includes_google": false,
+        "dkim_selector": null,
+        "dmarc_policy": null,
+        "undetermined": false,
+        "verdict": "no_spf",
+        "notes": [
+          "unknown_selector"
+        ]
+      }
+    },
+    "bounce_classes": {
+      "hard_user": 1
+    },
+    "patterns_with_bounces": 1,
+    "suppression": {
+      "addresses": 1,
+      "domains": 0,
+      "unsubscribes": 0
+    },
+    "unmeasurable": {
+      "one_click_unsubscribe_works_from_a_real_client": "UNRUN. The headers are asserted above and `POST /u/{token}` is covered by `tests/test_m4_consent.py`, but whether Gmail renders the native control and posts to it is observable only from a real mailbox, which \u00a70.4 keeps out of this repository.",
+      "deliverability": "UNRUN, and not knowable from here. The preflight says the sending domain publishes SPF and DMARC; whether the DKIM signature verifies and whether a receiving provider accepts the message are properties of the receiving side."
+    },
+    "transport_note": "SEND_TRANSPORT='record'. With 'record', every message above was written to a file and no network was touched; the outbox, the guard, the ladder, the bucket and the audit trail are exercised and deliverability is not."
+  }
+}

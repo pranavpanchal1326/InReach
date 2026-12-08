@@ -146,3 +146,104 @@ they are good for.
 The last line above still holds, with one addition: **two items were closed by
 deciding the gap asked for the wrong thing** (G5's table, G6's ESCO). A live
 list has to allow that outcome, or it quietly becomes a backlog.
+
+---
+
+## Status after M7 and M8 (2026-12-08)
+
+The same convention: the bodies above stay as written, and this section says
+what the two milestones settled, what they contradicted, and what they
+*added* — because a frontend and a send path raise gaps that a plan written
+against the backend could not have had.
+
+**Closed by M8.**
+
+- **G6 · API contract** — Appendix C now carries the four routes M7 and M8
+  added: `GET /list`, `GET /outbox`, `POST /outbox/{id}/adjudicate`,
+  `POST /outbox/{id}/bounce`.
+- **`handlers.UNIMPLEMENTED` is empty.** `send` was the last kind in it. The
+  dictionary and its `/health` reporting stay, because the mechanism is what
+  made the gap visible; there is simply nothing in it.
+
+**Still open, unchanged.** G2's NLI latency, G6's SSE event schema, G7's
+non-English content, G3 and G4. M7 did not touch any of them — and the SSE one
+is now observable from the other side: S5 polls `GET /outbox` at a minute
+because there is no event stream, which is the workaround that gap predicted.
+
+### New, and each is a real limit of what shipped
+
+**G8 — The frontend's API types are hand-written.** §6.1 says the client is
+generated from the OpenAPI contract. It is not, and `src/lib/api/schema.ts`
+argues why: every route returns `JSONResponse` with no `response_model`, so
+FastAPI publishes no response schema and a generated client would type every
+field `unknown`. Mitigated twice, and neither mitigation is the generated
+client. The keys each screen reads are named once in
+`web/src/lib/api/contract.json`; `expect()` asserts them at runtime and throws
+naming the route — one legible error instead of a blank screen — and
+`api/tests/test_m7_contract.py` drives all six of those routes against the
+real application and asserts the live responses carry them, so a key renamed
+in the backend fails the api suite rather than waiting for a reviewer to meet
+a blank. What neither checks is the *type* of any value, or any nested field:
+`tiers` being present says nothing about it being a mapping of counts.
+
+*Closing it:* add `response_model=` to the eleven routes the frontend reads,
+then run `openapi-typescript` in the same CI step as the gate. That is a
+backend change with its own exit criteria, which is why M7 did not improvise
+it.
+
+**G9 — Fonts are loaded from `fonts.gstatic.com`, so two gate rules depend on
+a third party.** §6.4 budgets fonts at 110 kB and `scripts/budgets.mjs` cannot
+measure the bytes: the host serves a different subset per browser, so a figure
+measured in CI would be CI's figure. Rule 5 is worse off — a screenshot taken
+before the network delivered the families is a screenshot of the fallback
+stack, and `document.fonts.ready` makes that a slow run rather than a flaky
+one only while the host is up.
+
+*Closing it:* self-host the three families as `woff2`, `latin` subset, in
+`web/public/fonts/`. That makes the byte row measurable, removes the network
+from rule 5, and is one commit. It was not done in M7 because subsetting and
+licence review are real work and doing them badly would ship a worse set of
+fonts than the host serves.
+
+**G10 — The visual baselines are per platform.** `{platform}` is in
+`snapshotPathTemplate`, so a developer's `-win32` images and CI's `-linux`
+images coexist and neither defends the other. A reviewer on Linux therefore
+gets no signal from the Windows baselines in this repository until CI records
+its own.
+
+*Closing it:* generate one shared baseline inside the pinned
+`mcr.microsoft.com/playwright` image and require it. That adds a Docker
+dependency this repository does not otherwise have, which is the only reason
+it is a gap rather than a decision.
+
+**G11 — Five of §6.4's eight budgets are unmeasured.** LCP, INP, CLS, 60 fps
+at 220k rows and 16 ms from keypress to paint all need a browser under a 4×
+CPU throttle. `scripts/budgets.mjs` prints each as `unmeasured` with its
+reason rather than dropping it, and `tests/s2-virtual.test.tsx` holds the
+property that makes the frame-rate row possible — tens of DOM nodes for
+220,347 rows — which is a different claim and is labelled as one.
+
+*Closing it:* a Lighthouse CI run or a Playwright trace with
+`--cpu-throttling-rate=4` against the stories page, as a sixth check beside
+the five. The numbers would then be real and the budget would start failing
+builds, which is the point.
+
+**G12 — Two interactions docs/16 specifies have no route behind them.**
+`x` in S2 is "dismiss (which is a training label, not a hide)" and `e` in S4
+edits a sentence. Neither is bound to a no-op: `x` is absent and `e` says
+plainly that it is not in M7. Both need a backend verb first — a
+`candidate_feedback` row for the label, a sentence-replacement route for the
+edit — and the second has to decide what happens to the provenance of a
+sentence a human wrote, which is a §11.14 question and not a UI one.
+
+**G13 — Nobody outside this repository has used the review interface.** M7's
+first exit clause, verbatim: "10 drafts reviewed end to end by a person who
+did not build it". It is listed here because an unmet exit criterion that
+lives only in a milestone report is an unmet criterion nobody re-reads.
+
+**G14 — One-click unsubscribe is asserted, never observed.** M8's clause,
+verbatim: "one-click unsubscribe works from a real client". The headers are
+rendered, the token is derived and unique, `POST /u/{token}` is tested — and
+whether Gmail draws its native control and posts to that URL is observable
+only from a real mailbox, which §0.4 keeps out of this repository. Same
+reason for listing it as G13.

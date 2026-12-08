@@ -100,6 +100,21 @@ def _configured(database_url: str) -> Iterator[None]:
     # `TestClient` speaks http://testserver, and a `Secure` cookie is not sent
     # back over it. Production default stays true (config.py).
     os.environ.setdefault("COOKIE_SECURE", "false")
+    # M8. §7.10's authentication preflight resolves SPF, DMARC and up to four
+    # DKIM selectors for the sending domain, which is four DNS queries per
+    # send — §13's "fake the network, never the database" applied to the one
+    # stage that has a resolver in it. `tests/test_m8_auth.py` drives
+    # `deliver.auth` against a `DictResolver`, and `test_m8_send.py` passes one
+    # into the handler, so the check is exercised without the suite depending
+    # on the weather. Production default stays true (config.py).
+    os.environ.setdefault("SEND_REQUIRE_AUTH", "false")
+    # §0.4 and §7.10, both: the suite must not be able to send, and the
+    # allowlist must be set *by the test that needs it* rather than globally.
+    # `SEND_ENABLED` is false here for the same reason it is false in
+    # config.py — two independent controls — and `test_m8_guard.py` is what
+    # turns each of them on, one at a time, to prove each refuses alone.
+    os.environ.setdefault("SEND_ENABLED", "false")
+    os.environ.setdefault("SEND_TRANSPORT", "record")
     for cached in (config.settings, db.engine, db.session_factory):
         cached.cache_clear()
     yield
@@ -140,6 +155,28 @@ def session(engine: Engine) -> Iterator[Session]:
     finally:
         s.rollback()
         s.close()
+
+
+@pytest.fixture
+def sending(monkeypatch: pytest.MonkeyPatch):
+    """Turn §0.4's two send controls on for one test, for named addresses only.
+
+    A fixture rather than a line in `_configured`, and that is the whole
+    point: `SEND_ENABLED` and `MARGIN_SEND_ALLOWLIST` are off for the suite,
+    so a test that sends has to say so, and a test that forgets cannot. The
+    settings cache is cleared on the way in and on the way out, because
+    `config.settings` is an `lru_cache` and a leaked value would make the next
+    test's guard behave like this one's.
+    """
+    from margin import config
+
+    def _enable(*addresses: str) -> None:
+        monkeypatch.setenv("SEND_ENABLED", "true")
+        monkeypatch.setenv("MARGIN_SEND_ALLOWLIST", ",".join(addresses))
+        config.settings.cache_clear()
+
+    yield _enable
+    config.settings.cache_clear()
 
 
 @pytest.fixture

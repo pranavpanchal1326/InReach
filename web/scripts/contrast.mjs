@@ -24,7 +24,10 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const TOKENS = resolve(HERE, '../../prototype/tokens.css');
+// The canonical token file (§6.2: "the only file with literal values").
+// It moved here from `prototype/` at M7, when the application it belongs to
+// came to exist; `prototype/tokens.css` is now an `@import` of this one.
+const TOKENS = resolve(HERE, '../src/tokens/tokens.css');
 
 const TEXT_FLOOR = 4.5; // §3.9, body text
 const LARGE_TEXT_FLOOR = 3.0; // §3.9, >= 18.66px at 600 or >= 24px

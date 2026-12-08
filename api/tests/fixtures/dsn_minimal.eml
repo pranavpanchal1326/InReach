@@ -1,0 +1,10 @@
+From: MAILER-DAEMON@relay.invalid
+To: me@example.invalid
+Subject: failure notice
+Content-Type: text/plain
+
+Hi. This is the qmail-send program at relay.invalid.
+I'm afraid I wasn't able to deliver your message.
+
+<founder@acme.invalid>:
+Sorry, no mailbox here by that name. 5.1.1

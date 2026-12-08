@@ -146,7 +146,7 @@
     "checks": [
       [
         "ck_audit_log_action",
-        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text, 'profile_correction'::text])"
+        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text, 'profile_correction'::text, 'send_blocked'::text])"
       ]
     ],
     "columns": [
@@ -1752,6 +1752,10 @@
   "outbox": {
     "checks": [
       [
+        "ck_outbox_bounce_class",
+        "bounce_class IS NULL OR (bounce_class = ANY (ARRAY['hard_user'::text, 'hard_domain'::text, 'soft_mailbox'::text, 'soft_greylist'::text, 'block_reputation'::text, 'complaint'::text]))"
+      ],
+      [
         "ck_outbox_state",
         "state = ANY (ARRAY['queued'::text, 'leased'::text, 'sent'::text, 'bounced'::text, 'suppressed'::text, 'uncertain'::text, 'failed'::text])"
       ]
@@ -1840,6 +1844,48 @@
         "name": "created_at",
         "nullable": false,
         "type": "timestamptz"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "payload",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": null,
+        "name": "last_error",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "not_before",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "sent_at",
+        "nullable": true,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "bounce_class",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "dsn_status",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "recipient_domain",
+        "nullable": true,
+        "type": "text"
       }
     ],
     "foreign_keys": [
@@ -1889,6 +1935,22 @@
         "ix_outbox_created_at",
         [
           "created_at"
+        ],
+        false
+      ],
+      [
+        "ix_outbox_domain_sent",
+        [
+          "recipient_domain",
+          "sent_at"
+        ],
+        false
+      ],
+      [
+        "ix_outbox_ready",
+        [
+          "not_before",
+          "outbox_id"
         ],
         false
       ],

@@ -157,36 +157,100 @@ def test_a_failing_item_rolls_back_only_its_own_work(session, monkeypatch):
     assert session.execute(text("SELECT count(*) FROM product_event")).scalar_one() == 0
 
 
-def test_unimplemented_kind_fails_loudly_and_names_its_milestone(session):
-    # The kind this test uses moves forward one milestone at a time — M1
-    # implements `resolve`, M3 implements `embed`, M6 implements `generate` and
-    # `gate` — so `send` is the last one left, and it is the last time this
-    # test can be written at all. The rule is unchanged: a kind nobody
-    # implements must land in `failed` with its milestone named, never in
-    # `done`. `send` is also per-user (§10.1 principle 5), which is why this
-    # one needs a user to enqueue at all.
+def test_unimplemented_kind_fails_loudly_and_names_its_milestone(session, monkeypatch):
+    # This test outlived its subject. The kind it used moved forward one
+    # milestone at a time — M1 implemented `resolve`, M3 `embed`, M6 `generate`
+    # and `gate` — and M8 implemented `send`, which was the last one left. So
+    # `handlers.UNIMPLEMENTED` is empty and there is no real kind to enqueue.
     #
-    # The milestone named has moved too, and that is a correction rather than
-    # a renumbering: `handlers.UNIMPLEMENTED` said "M7 — Sending", and §10.2's
-    # eleven milestones put §7.10's outbox and `assert_sendable` in **M8 —
-    # Delivery**, with M7 being the review interface. A `failed` row should
-    # name the milestone that will fix it.
-    user_id = str(
-        session.execute(
-            text("INSERT INTO app_user (email) VALUES ('tick@example.invalid') RETURNING user_id")
-        ).scalar_one()
-    )
-    work.enqueue(session, "send", user_id=user_id)
+    # The rule it holds is not obsolete, though, and that is the whole reason
+    # the dictionary was kept rather than deleted: a kind added to
+    # `work.PRIORITY` by a later milestone with no handler written must land in
+    # `failed` with its milestone named, never in `done` (§9.11 — a stage that
+    # silently stops is indistinguishable from one that is working). So the
+    # test now registers a kind of its own, which is what it should have done
+    # from the start: it tests the mechanism rather than whichever stage
+    # happened to be missing that month.
+    from margin import handlers
+
+    monkeypatch.setitem(work.PRIORITY, "teleport", 9)
+    monkeypatch.setitem(handlers.UNIMPLEMENTED, "teleport", "M12 — Teleportation")
+
+    work.enqueue(session, "teleport")
     session.commit()
-    summary = run_tick(budget_ms=10_000, kinds=["send"])
+    summary = run_tick(budget_ms=10_000, kinds=["teleport"])
     assert summary.failed == 1
     assert summary.done == 0
     # The tick also enqueues its nightly cadence, so filter to the kind under test.
     row = session.execute(
-        text("SELECT state, last_error FROM work_item WHERE kind = 'send'")
+        text("SELECT state, last_error FROM work_item WHERE kind = 'teleport'")
     ).one()
     assert row.state == "failed", "an unimplemented kind must never land in done"
-    assert "M8" in row.last_error, row.last_error
+    assert "M12" in row.last_error, row.last_error
+
+
+def test_every_kind_in_the_dag_now_has_a_handler(session):
+    # The positive form of the test above, and the thing M8 actually changed.
+    # §7.1's DAG is `work.PRIORITY`'s keys; `handlers.HANDLERS` is what is
+    # wired. A kind in the first and not the second is a queue that fills with
+    # `failed` rows, which this asserts cannot currently happen.
+    from margin import handlers
+
+    missing = sorted(set(work.PRIORITY) - set(handlers.HANDLERS))
+    assert missing == [], f"no handler for {missing}"
+    assert handlers.UNIMPLEMENTED == {}
+
+
+def test_the_send_stage_runs_through_a_real_tick(session, make_user, sending, tmp_path):
+    # M8 end to end through the queue, with nothing called directly: approval
+    # wrote the work item, `/tick` claims it, the handler sends, and the row
+    # ends in `done` rather than in `failed`.
+    #
+    # The transport is the one thing faked, and it is faked by configuration
+    # rather than by a patch — `SEND_TRANSPORT=record` is a supported setting
+    # (§0.4 forbids a credential in this repository), so this is the shipped
+    # default path and not a test hook. The `.eml` file on disk is the evidence.
+    from margin.deliver import outbox as outbox_mod
+    from tests.sending import a_draft, a_profile, connect_mailbox, open_window
+    from tests.world import build_world, give_address
+
+    user_id = make_user("tick-send@example.invalid")
+    world = build_world(session)
+    give_address(session, world.person_id, "founder@jodo.in")
+    connect_mailbox(session, user_id, address="me@example.invalid")
+    open_window(session, user_id)
+    profile = a_profile(session, user_id)
+    draft = a_draft(
+        session,
+        user_id=user_id,
+        person_id=world.person_id,
+        profile_id=profile,
+        state="approved",
+    )
+    queued = outbox_mod.enqueue(session, user_id=user_id, draft_id=draft)
+    session.commit()
+
+    sending("founder@jodo.in")
+    import os
+
+    from margin import config
+
+    os.environ["MARGIN_OUTBOX_DIR"] = str(tmp_path / "eml")
+    config.settings.cache_clear()
+    try:
+        summary = run_tick(budget_ms=20_000, kinds=["send"])
+    finally:
+        os.environ.pop("MARGIN_OUTBOX_DIR", None)
+        config.settings.cache_clear()
+
+    assert summary.done == 1, summary
+    assert summary.failed == 0
+    row = session.execute(
+        text("SELECT state, last_error FROM outbox WHERE outbox_id = CAST(:o AS uuid)"),
+        {"o": queued.outbox_id},
+    ).one()
+    assert row.state == "sent", row.last_error
+    assert len(list((tmp_path / "eml").glob("*.eml"))) == 1
 
 
 def test_tick_recovers_an_expired_lease_before_claiming(session, probe):

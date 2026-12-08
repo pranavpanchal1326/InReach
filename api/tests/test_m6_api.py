@@ -15,10 +15,13 @@ letter that must not be sendable rather than merely unlikely to be:
 - a draft citing a fact that has since been retracted — re-read from the
   ledger at the moment of approval, because G5 ran a day ago.
 
-And one test owns what approve does **not** do: it does not write an `outbox`
-row, because §7.10's outbox is M8. The response says so in words. A reviewer
-who clicks Approve and believes a letter has gone out has been misled by this
-milestone, so the sentence is part of the contract and is asserted here.
+And one test owns what approve does with the draft itself — the state, §9.10's
+audit row, and the second call that must be one approval rather than two. M6
+wrote that test to assert the *absence* of an `outbox` row, because §7.10's
+outbox was M8's; M8 built it, so the assertion now runs the other way and the
+outbox contract proper lives in `tests/test_m8_api.py`. What is left here is
+the part M6 owns: approving a draft moves it once, records who did it, and is
+safe to retry.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from sqlalchemy.orm import Session
 from margin.account import auth
 from margin.app import app
 from tests.conftest import TEST_TOKEN
+from tests.sending import connect_mailbox
 from tests.world import RESUME, THICK_SAMPLES, build_world, give_address
 
 KEY = {"Idempotency-Key": "m6-test-key-0001"}
@@ -320,6 +324,11 @@ def test_approve_refuses_a_draft_citing_a_retracted_fact(
     client, user_id = signed_in
     body = _intake(client)
     world = build_world(session)
+    # An address and a mailbox, because as of M8 approval also enqueues to the
+    # outbox and a draft with nothing to send it with is a 409 before the
+    # retraction check is ever reached.
+    give_address(session, world.person_id, "founder@jodo.in")
+    connect_mailbox(session, user_id, address="me@example.invalid")
     session.commit()
     draft_id = _draft_row(session, user_id, body["profile_id"], world.person_id, "review")
     fact_id = next(iter(world.fact_ids.values()))
@@ -357,20 +366,40 @@ def test_approve_refuses_a_draft_citing_a_retracted_fact(
     assert "retracted" in response.text
 
 
-def test_approve_does_not_send_and_says_so(signed_in, session: Session) -> None:
-    """The milestone boundary, in the response body.
+def test_approve_moves_the_draft_once_records_it_and_is_safe_to_retry(
+    signed_in, session: Session
+) -> None:
+    """What M6 owns on this route, after M8 took the rest of it.
 
-    §7.10's outbox is M8. Appendix C's line for this route is "enqueues to
-    outbox; returns the idempotency key", and only the second half is true
-    yet — so the key comes back, `outbox` is explicitly `null`, and the detail
-    says nothing has been sent. A reviewer who clicks Approve and believes a
-    letter left the building has been misled by this milestone.
+    The draft moves to `approved`, §9.10's `approve` row names who did it, and
+    a second call is one approval rather than two — the caller may be retrying
+    a request it never saw succeed, so it is a 200 with the same answer and not
+    a conflict.
+
+    Appendix C's line is "enqueues to outbox; returns the idempotency key", and
+    both halves are true as of M8: `outbox` is a block rather than `null`, and
+    the key it carries is §7.10's content hash rather than the caller's header.
+    That contract is `tests/test_m8_api.py`'s; this asserts only that it is
+    there, so that a regression which silently stopped writing the row would
+    fail an M6 test as well as an M8 one.
     """
     client, user_id = signed_in
     body = _intake(client)
     world = build_world(session)
+    give_address(session, world.person_id, "founder@jodo.in")
+    connect_mailbox(session, user_id, address="me@example.invalid")
     session.commit()
     draft_id = _draft_row(session, user_id, body["profile_id"], world.person_id, "review")
+    for ordinal, line in enumerate(
+        ["You moved billing to Razorpay in March.", "I would like to help."], start=1
+    ):
+        session.execute(
+            text(
+                "INSERT INTO draft_sentence (draft_id, ordinal, text) "
+                "VALUES (CAST(:d AS uuid), :o, :t)"
+            ),
+            {"d": draft_id, "o": ordinal, "t": line},
+        )
     session.commit()
 
     response = client.post(f"/draft/{draft_id}/approve", headers=KEY)
@@ -378,16 +407,16 @@ def test_approve_does_not_send_and_says_so(signed_in, session: Session) -> None:
     payload = response.json()
     assert payload["state"] == "approved"
     assert payload["idempotency_key"] == KEY["Idempotency-Key"]
-    assert payload["outbox"] is None
-    assert "nothing has been sent" in payload["detail"]
+    assert payload["outbox"]["created"] is True
+    assert "Nothing is sent until a tick claims it" in payload["detail"]
+    assert session.execute(
+        text("SELECT subject FROM audit_log WHERE action = 'approve'")
+    ).scalar_one() == f"draft:{draft_id}"
 
-    assert session.execute(text("SELECT count(*) FROM outbox")).scalar_one() == 0
-
-    # Approving twice is one approval, and returns the same answer rather than
-    # a conflict — the caller may be retrying a request it never saw succeed.
     again = client.post(f"/draft/{draft_id}/approve", headers=KEY)
     assert again.status_code == 200
     assert again.json()["detail"] == "already approved"
+    assert session.execute(text("SELECT count(*) FROM outbox")).scalar_one() == 1
 
 
 def test_fill_refuses_without_a_profile_and_reports_its_three_bounds(

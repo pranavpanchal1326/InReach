@@ -30,14 +30,15 @@ Four modules, split by what each is allowed to decide:
   two provider-backed gates that say which implementation judged.
 - `store` — ⑤ and the read paths §5.4 and §5.6 need.
 
-**What this milestone deliberately does not do.** `POST /draft/{id}/approve`
-moves a draft to `approved` and writes the audit row; it does **not** write
-`outbox`. §7.10's transactional outbox is M8's, `send` is still in
-`handlers.UNIMPLEMENTED`, and a queue of outbox rows with no handler to drain
-them would be worse than none: `/health` would report a growing send backlog
-on a deployment where sending is off by two independent controls (§0.4). The
-boundary is recorded in `docs/milestones/m6-exit-report.md` rather than left
-for a reader to discover.
+**What M6 deliberately did not do, and M8 since did.**
+`POST /draft/{id}/approve` moved a draft to `approved` and wrote the audit
+row; it did **not** write `outbox`, because §7.10's transactional outbox was
+M8's and a queue of outbox rows with no handler to drain them would have been
+worse than none. M8 implemented the `send` handler, so approval now enqueues
+the outbox row and the work item in the same transaction as the state change
+(see `margin.deliver.outbox`). The boundary was recorded in
+`docs/milestones/m6-exit-report.md` while it stood, rather than left for a
+reader to discover.
 """
 
 from __future__ import annotations

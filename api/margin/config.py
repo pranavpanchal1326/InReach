@@ -223,6 +223,59 @@ class Settings(BaseSettings):
     as well as in assert_sendable(), because two independent controls is the
     point of a control."""
 
+    # ── M8, delivery (§7.10) ───────────────────────────────────────────
+    margin_env: str = Field("development", alias="MARGIN_ENV")
+    """§7.10's `MARGIN_ENV`. Anything but `production` makes the allowlist
+    mandatory, and the default is therefore the restrictive reading: a
+    deployment that forgets to set this is a deployment that cannot write to a
+    stranger."""
+
+    send_allowlist: str = Field("", alias="MARGIN_SEND_ALLOWLIST")
+    """§7.10's allowlist, comma-separated. **Empty sends to nobody.**
+
+    This is the control that keeps §0.4's "no emails to real founders" true
+    while the send path is exercised, and it is deny-by-default rather than
+    warn-by-default because the failure it prevents is irreversible. The
+    addresses that belong here are the developer's own; `tests/test_m8_guard.py`
+    asserts that an empty value throws."""
+
+    send_transport: str = Field("record", alias="SEND_TRANSPORT")
+    """`gmail` or `record`. §11.3 specifies the Gmail API; the default here is
+    `record`.
+
+    The same inversion as `EMBED_PROVIDER` and `COMPOSE_PROVIDER`, and it has
+    to be said more plainly than either: `record` **does not send**. It renders
+    the message, drives the whole outbox — the lease, the idempotency key, the
+    quota, the guard, the state machine, the audit row — and writes the result
+    to `MARGIN_OUTBOX_DIR` as `.eml` instead of handing it to a provider. Every
+    figure measured against it is a figure about this system and not about
+    deliverability, and `docs/milestones/m8-exit-report.md` says so where it
+    cannot be missed.
+
+    `gmail` needs `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and a connected
+    mailbox, and §0.4 forbids those credentials living in the repository."""
+
+    outbox_dir: str = Field("", alias="MARGIN_OUTBOX_DIR")
+    """Where `SEND_TRANSPORT=record` writes the messages it does not send.
+
+    Empty keeps them in memory only, which is what the test suite wants. A
+    directory is what the exit test wants: twenty `.eml` files a person can
+    open in a mail client to check that RFC 8058's headers are really there."""
+
+    send_require_auth: bool = Field(True, alias="SEND_REQUIRE_AUTH")
+    """§7.10: "SPF, DKIM and DMARC are prerequisites for the first send, not a
+    later improvement."
+
+    True by default, so a sending domain with no SPF or no DMARC record fails
+    before the message leaves rather than at the receiver. `margin.deliver.auth`
+    is precise about what this can and cannot establish — it reads what the
+    domain publishes and cannot verify a signature — and a resolver that cannot
+    be reached defers the send instead of refusing it.
+
+    The honest reason it is settable at all: a local Postgres and a `record`
+    transport have no sending domain worth resolving, and a test suite that
+    made four DNS queries per send would be a suite that fails on a train."""
+
     # ── M4, the account layer (Part XI) ────────────────────────────────
     mailbox_key: str = Field("", alias="MAILBOX_KEY")
     """Base64 of 32 random bytes — the libsodium secretbox key for §11.3's

@@ -12,16 +12,26 @@
  *   4  budgets    size-limit on the route bundles; fails the build when exceeded
  *   5  visual     Playwright screenshots per screen, light and dark, diffed
  *
- * Rules 1 and 3 run at M0, because they need only `prototype/tokens.css`.
- * Rules 2, 4 and 5 need the application, which lands at M6 — so each of them
- * is **blocked on a precondition this runner checks**. The moment the
- * application exists, the precondition stops holding and the gate goes red
- * demanding the rule be implemented.
+ * **All five run as of M7.** Rules 1 and 3 ran from M0, because they need
+ * only the token file. Rules 2, 4 and 5 were blocked on the application and
+ * each carried a tripwire in this runner; M7 built the screens, the tripwires
+ * fired, and the three rules were implemented rather than re-deferred. That
+ * was the point of writing them here instead of in a backlog — a deferred CI
+ * rule with no tripwire is a rule that never arrives, and §1.3's failure mode
+ * is fresh decisions under time pressure.
  *
- * That is the whole point of listing them here rather than in a backlog. A
- * deferred CI rule with no tripwire is a rule that never arrives: §1.3's
- * failure mode is fresh decisions under time pressure, and "we will add the
- * visual diff later" is one of them.
+ * What each of the three actually runs, and its honest limit:
+ *
+ *   2  `tests/a11y.test.tsx` under vitest — axe-core over every entry in
+ *      `src/stories/harness.ts`'s STORIES, in jsdom. jsdom has no layout, so
+ *      axe's `color-contrast` and geometry rules cannot run there; rule 3
+ *      measures contrast from the tokens arithmetically and rule 5 renders
+ *      the same stories in a real browser. The test file names them.
+ *   4  `scripts/budgets.mjs` — builds, reads Vite's manifest, gzips the
+ *      initial route's chunks. Three of §6.4's eight rows; the five that need
+ *      a throttled browser are printed as unmeasured, with reasons.
+ *   5  `playwright test` — the same stories, light and dark, 1440x900,
+ *      against committed per-platform baselines.
  *
  * One check beyond §6.6 runs here too, labelled `extra` rather than numbered:
  * Appendix A must list exactly the tokens tokens.css defines. It is in this
@@ -70,12 +80,27 @@ function run(cmd, args, cwd = REPO) {
   }
 }
 
-/** Does the application exist yet? Rules 2, 4 and 5 all hinge on this. */
+/**
+ * Does the application exist yet?
+ *
+ * Kept after M7 built it, because the three rules below report a different
+ * failure when it is missing than when it is broken: "there is nothing to
+ * check" and "the check failed" are not the same message, and a fresh
+ * checkout with no `web/src` should say the first.
+ */
 function appExists() {
   const srcDir = resolve(WEB, 'src');
   if (!existsSync(srcDir)) return false;
   return readdirSync(srcDir).length > 0;
 }
+
+/** `node_modules/<pkg>/<entry>`, or null when it is not installed. */
+function bin(relative) {
+  const path = resolve(WEB, 'node_modules', relative);
+  return existsSync(path) ? path : null;
+}
+
+const NOT_INSTALLED = 'Run: npm --prefix web ci';
 
 const rules = [];
 
@@ -106,16 +131,24 @@ const rules = [];
 
 // ── 2 — a11y ───────────────────────────────────────────────────────────
 {
-  const storiesExist = existsSync(resolve(WEB, 'stories')) || appExists();
+  const vitest = bin('vitest/vitest.mjs');
+  const r = !appExists()
+    ? { ok: false, output: 'No web/src: there is nothing for axe-core to traverse.' }
+    : vitest === null
+      ? { ok: false, output: `vitest is not installed. ${NOT_INSTALLED}` }
+      : run(process.execPath, [vitest, 'run', 'tests/a11y.test.tsx', '--reporter=dot'], WEB);
   rules.push({
     rule: 2,
     name: 'a11y — axe-core on every screen story, zero violations',
-    status: storiesExist ? 'fail' : 'blocked',
-    blocked_on: 'M6 — the application. There are no screen stories to run axe against.',
-    detail: storiesExist
-      ? 'The application now exists, so this rule is no longer blocked and must be implemented before the gate can pass.'
-      : 'No web/src and no web/stories: there is nothing for axe-core to traverse.',
-    tripwire: 'web/src or web/stories existing',
+    status: r.ok ? 'pass' : 'fail',
+    detail: r.ok
+      ? 'every screen story traversed by axe-core, zero violations'
+      : r.output.trim(),
+    scope_note:
+      'jsdom has no layout, so colour-contrast and geometry rules report ' +
+      '`incomplete` rather than `passed` and are disabled explicitly in ' +
+      'tests/a11y.test.tsx. Contrast is rule 3, measured from the tokens; ' +
+      'geometry is rule 5, rendered in a browser.',
   });
 }
 
@@ -132,36 +165,55 @@ const rules = [];
 }
 
 // ── 4 — budgets ────────────────────────────────────────────────────────
+// Runs before rule 5 on purpose: it builds, and rule 5's `vite preview`
+// serves what it built.
 {
-  const hasApp = appExists();
+  const r = !appExists()
+    ? { ok: false, output: 'No web/src: there is no bundle, so a budget would measure nothing.' }
+    : run(process.execPath, [resolve(HERE, 'budgets.mjs')], WEB);
+  const summary = r.output.trim().split('\n').filter(Boolean).pop() ?? '';
   rules.push({
     rule: 4,
-    name: 'budgets — size-limit on the route bundles',
-    status: hasApp ? 'fail' : 'blocked',
-    blocked_on: 'M6 — the application. There are no route bundles to measure.',
-    detail: hasApp
-      ? 'web/src exists, so route bundles exist: wire size-limit against §6.4’s budgets.'
-      : 'No web/src: there is no bundle, so a budget on it would measure nothing.',
-    tripwire: 'web/src existing',
+    name: 'budgets — §6.4 on the route bundles',
+    status: r.ok ? 'pass' : 'fail',
+    detail: r.ok ? summary.replace(/^PASS\s+/, '') : r.output.trim(),
+    scope_note:
+      'Transfer sizes only. LCP, INP, CLS, 60 fps at 220k rows and 16 ms ' +
+      'line selection need a throttled browser; scripts/budgets.mjs prints ' +
+      'each as unmeasured with the reason rather than dropping it.',
   });
 }
 
 // ── 5 — visual ─────────────────────────────────────────────────────────
 {
-  const hasApp = appExists();
-  const hasPlaywright =
-    existsSync(resolve(WEB, 'playwright.config.ts')) ||
-    existsSync(resolve(WEB, 'playwright.config.js'));
+  const playwright = bin('@playwright/test/cli.js');
+  const built = existsSync(resolve(WEB, 'dist/stories.html'));
+  const baselines = resolve(WEB, 'visual/baselines');
+  const r = !appExists()
+    ? { ok: false, output: 'No web/src: a screenshot diff would have no screens to defend.' }
+    : playwright === null
+      ? { ok: false, output: `@playwright/test is not installed. ${NOT_INSTALLED}` }
+      : !built
+        ? { ok: false, output: 'No dist/stories.html — rule 4 builds it, and it did not.' }
+        : !existsSync(baselines)
+          ? {
+              ok: false,
+              output:
+                'No committed baselines in web/visual/baselines. Record them with ' +
+                '`npx playwright test --update-snapshots` and read every image before ' +
+                'committing: a baseline recorded without being looked at defends nothing.',
+            }
+          : run(process.execPath, [playwright, 'test', '--reporter=line'], WEB);
   rules.push({
     rule: 5,
     name: 'visual — Playwright screenshots per screen, light and dark, diffed',
-    status: hasApp || hasPlaywright ? 'fail' : 'blocked',
-    blocked_on: 'M6 — the screens. There is nothing to screenshot but the prototype.',
-    detail:
-      hasApp || hasPlaywright
-        ? 'The application or a Playwright config exists: wire the per-screen diff.'
-        : 'No web/src and no playwright config: a screenshot diff would have no baseline to defend.',
-    tripwire: 'web/src or web/playwright.config.{ts,js} existing',
+    status: r.ok ? 'pass' : 'fail',
+    detail: r.ok ? r.output.trim().split('\n').filter(Boolean).pop() ?? 'diffed' : r.output.trim(),
+    scope_note:
+      'Baselines are per platform (`{platform}` in snapshotPathTemplate), so ' +
+      'a developer on Windows and CI on Linux each defend their own and ' +
+      'neither invalidates the other. One shared baseline would need the ' +
+      'pinned mcr.microsoft.com/playwright image — see docs/00-open-gaps.md.',
   });
 }
 
@@ -196,7 +248,7 @@ if (JSON_MODE) {
       {
         gate: 'BLUEPRINT.md §6.6 — the CI design-system gate',
         verdict: failed.length === 0 ? 'PASS' : 'FAIL',
-        milestone: 'M0',
+        milestone: 'M7',
         running: numbered.filter((r) => r.status === 'pass').length,
         of: numbered.length,
         blocked: blocked.length,
@@ -221,9 +273,9 @@ if (JSON_MODE) {
   }
   console.log(
     failed.length === 0
-      ? `  PASS  ${numbered.filter((r) => r.status === 'pass').length} of 5 rules enforced; ` +
-        `${blocked.length} blocked on M6, each with a tripwire; ` +
-        `${extras.length} extra check beyond §6.6`
+      ? `  PASS  ${numbered.filter((r) => r.status === 'pass').length} of 5 rules enforced` +
+        (blocked.length > 0 ? `; ${blocked.length} blocked, each with a tripwire` : '') +
+        `; ${extras.length} extra check beyond §6.6`
       : `  FAIL  ${failed.length} rule(s) failing`,
   );
 }

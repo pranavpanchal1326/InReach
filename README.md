@@ -27,7 +27,7 @@ PLAN.md](PLAN.md) argues the case; this is not a clone.
 
 ## Status
 
-Five milestones are closed, each with an exit report that records what was
+Eight milestones are closed, each with an exit report that records what was
 measured **and what the measurement does not cover**.
 
 | | Milestone | Exit test | |
@@ -37,6 +37,10 @@ measured **and what the measurement does not cover**.
 | **M2** | Founder emails | 100 real founders through the full waterfall · the six-status distribution by mail provider · one `confirmed` address traced to its artefact | **[report](docs/milestones/m2-exit-report.md)** |
 | **M3** | Retrieval | hybrid fusion, cross-encoder rerank, MMR · Recall@20 ≥ 0.80 on E1 | **[report](docs/milestones/m3-exit-report.md)** |
 | **M4** | Account layer | sign-in, mailbox connect, revoke verified at Google, per-user quota · RLS asserted against a second user | **[report](docs/milestones/m4-exit-report.md)** |
+| **M5** | Profile intake | E1 field-level F1 ≥ 0.90 · a correction bumps `profile.version` and stales the right scores · raw samples discarded | **[report](docs/milestones/m5-exit-report.md)** |
+| **M6** | Generation | 40 golden drafts with correct bindings · G1–G8 calibrated against E2 | **[report](docs/milestones/m6-exit-report.md)** |
+| **M7** | Review interface | 10 drafts reviewed by a person who did not build it · S2 virtualised, S4, the keymap registry, the palette | **[report](docs/milestones/m7-exit-report.md)** |
+| **M8** | Delivery | 20 messages, 0 duplicates, 0 uncertain · SPF/DKIM/DMARC · one-click unsubscribe from a real client · bounce taxonomy | **[report](docs/milestones/m8-exit-report.md)** |
 
 Each report leads with what it could not establish, because that is the part
 worth reading:
@@ -56,8 +60,24 @@ worth reading:
 - **M4** passes four criteria and fails one honestly: "revoke verified at
   Google" is verified against a stub, because nothing here has ever held a real
   OAuth grant.
+- **M5**'s F1 passes under a stated bias: the labelled set was written by the
+  extractor's author and now scores 1.000, so it has stopped discriminating.
+- **M6**'s second clause is **unrun** — "calibrated against E2" needs 80 real
+  cold emails collected with permission, and no such corpus is here. Two of
+  the eight gates are also not deciding: G8 abstains with no independent
+  perplexity scorer, and G6 runs an offline lexical entailer.
+- **M7**'s first clause is **unrun**: nobody outside this repository has opened
+  these screens. What did land is the other half — S2 virtualised and tested at
+  220,347 rows, S4, the keymap registry, the palette, and **all five rules of
+  the §6.6 design gate**, three of which had been blocked on this milestone
+  since M0 and each of which carried a tripwire that fired.
+- **M8** reports itself `"pass": false`. 20 messages left the outbox with 0
+  duplicates and 0 uncertain rows, and a real Gmail DSN reaches the pattern
+  table — but the sender is a `.invalid` domain that can never publish SPF, and
+  "one-click unsubscribe works from a real client" is observable only from a
+  real mailbox. **Nothing in this repository has ever sent an email.**
 
-**M5 — Profile intake** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
+**M9 — Replies** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
 eleven milestones in dependency order; each has an exit test someone other than
 its author can run.
 
@@ -65,12 +85,12 @@ its author can run.
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 34-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution and its review queue, 286 tests | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, 1,064 tests | §7, §11.13, Appendix B |
 | [docs/](docs/) | the design language, screens, components, flow and voice, art direction | §6 |
 | [docs/adr/](docs/adr/) | four decision records, each closing a numbered gap | Appendix F |
 | [eval/](eval/) | the retrieval and gate harnesses, and the committed results | §8 |
 | [ops/](ops/) | backup, manifest, restore drill, pruner, the soak harness | §9.9, §10.2 |
-| [web/](web/) | the interface and its CI design gate | §6.6 |
+| [web/](web/) | the React client — S2, S4, S5, the keymap registry, the palette — and the five-rule CI design gate, 57 tests | §6, §6.6 |
 | [.github/workflows/](.github/workflows/) | `tick.yml`, `backup.yml`, `ci.yml` | §7.2, §9.9, §6.6 |
 
 One architectural rule holds the whole thing together ([§7.1](BLUEPRINT.md)):
@@ -86,9 +106,19 @@ Postgres 16 with `pgvector`, `ltree` and `pg_trgm`; Python 3.12.
 ```bash
 cd api
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-cp .env.example .env          # then fill in DATABASE_URL and TICK_TOKEN
+export DATABASE_URL=...       # no default; see api/README.md
+export TICK_TOKEN=...
 .venv/bin/python -m alembic upgrade head
 .venv/bin/python -m pytest
+```
+
+The web client is separate and needs no database:
+
+```bash
+cd web
+npm ci
+npm run dev                   # the app, against a running api on :8000
+node scripts/gate.mjs         # all five rules of §6.6
 ```
 
 `margin/config.py` has **no default** for `DATABASE_URL` or `TICK_TOKEN`: the
@@ -99,11 +129,12 @@ being tested is a constraint the database enforces.
 Four CI gates run on every change, and only together do they mean anything:
 
 ```
-286 passed                                                    (pytest)
+1064 passed                                                   (pytest)
 No new upgrade operations detected.                           (alembic check)
 ok  Appendix B and appendix_b.lock.json match
-    `alembic upgrade head` (34 tables)                        (schema_summary)
-ok  3 migration(s) unchanged since they were frozen           (freeze_migrations)
+    `alembic upgrade head` (36 tables)                        (schema_summary)
+ok  9 migration(s) unchanged since they were frozen           (freeze_migrations)
+PASS  5 of 5 rules enforced; 1 extra check beyond §6.6        (gate.mjs)
 ```
 
 ## Constraints this repository actually enforces

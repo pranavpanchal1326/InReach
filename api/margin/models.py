@@ -911,6 +911,28 @@ class Outbox(Base):
     unsubscribe_token: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[str] = _now()
 
+    # ── M8 (migration 0009). Each one is justified there, column by column.
+    #: The rendered message. The idempotency key is a hash of this body, so the
+    #: bytes that were hashed are the bytes that are sent (§7.10).
+    payload: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    last_error: Mapped[str | None] = mapped_column(Text)
+    #: The soft-bounce ladder needs to be able to say *later*.
+    not_before: Mapped[str] = _now()
+    #: Distinct from `created_at`: the per-domain bucket and §11.9's reply rate
+    #: are both windows over the moment of delivery, not of approval.
+    sent_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
+    bounce_class: Mapped[str | None] = mapped_column(Text)
+    #: RFC 3463's enhanced code, kept as the evidence the class was derived
+    #: from. A taxonomy whose inputs are discarded cannot be re-derived.
+    dsn_status: Mapped[str | None] = mapped_column(Text)
+    #: Generated, for the reason §7.6 gave for `company.search`: a derived
+    #: value a writer can forget is one that is wrong in production.
+    recipient_domain: Mapped[str | None] = mapped_column(
+        Text, Computed("lower(split_part(recipient, '@', 2))", persisted=True)
+    )
+
     __table_args__ = (
         UniqueConstraint("idempotency_key", name="uq_outbox_idempotency_key"),
         UniqueConstraint("unsubscribe_token", name="uq_outbox_unsubscribe_token"),
@@ -918,10 +940,29 @@ class Outbox(Base):
             "state IN ('queued','leased','sent','bounced','suppressed','uncertain','failed')",
             name="state",
         ),
+        CheckConstraint(
+            "bounce_class IS NULL OR bounce_class IN ('hard_user','hard_domain',"
+            "'soft_mailbox','soft_greylist','block_reputation','complaint')",
+            name="bounce_class",
+        ),
         # §9.3 dashboard number 6: `uncertain` must be zero. This index makes
         # asking that question free.
         Index("ix_outbox_created_at", "created_at", postgresql_where=text("state = 'uncertain'")),
         Index("ix_outbox_state", "state", "created_at"),
+        # M8's two questions: what may be claimed now, and how much has gone to
+        # this domain lately.
+        Index(
+            "ix_outbox_ready",
+            "not_before",
+            "outbox_id",
+            postgresql_where=text("state IN ('queued','leased')"),
+        ),
+        Index(
+            "ix_outbox_domain_sent",
+            "recipient_domain",
+            "sent_at",
+            postgresql_where=text("sent_at IS NOT NULL"),
+        ),
     )
 
 
@@ -1145,7 +1186,7 @@ class AuditLog(Base):
             "action IN ('send','approve','mailbox_connect','mailbox_revoke','erasure',"
             "'forensics_view','sending_setting_change','retention_delete',"
             "'login','export','account_delete','er_decision','unsubscribe',"
-            "'profile_correction')",
+            "'profile_correction','send_blocked')",
             name="action",
         ),
         Index("ix_audit_log_user_id_at", "user_id", "at"),

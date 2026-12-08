@@ -28,7 +28,9 @@ jobs:
   design-gate:
     name: design gate (§6.6)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 20, not 10: as of M7 the gate builds the app (rule 4) and renders eight
+    # screenshots in a real browser (rule 5).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,8 +39,32 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm --prefix web ci
+
+      - name: Chromium for rule 5
+        # Only chromium. The visual diff defends one engine's rendering and
+        # three would mean three sets of baselines defending nothing more.
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Types
+        run: npm --prefix web run typecheck
+
+      - name: Unit and component tests
+        # The whole suite, not just the a11y file rule 2 runs: the keymap
+        # rules of §6.3, the 220k-row virtualisation claim of §5.2 and S4's
+        # review loop are checked here and nowhere else.
+        run: npm --prefix web test
+
       - name: Run all five rules
         run: node web/scripts/gate.mjs
+
+      - name: The visual diff, when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: web/visual/.artefacts/
+          if-no-files-found: ignore
       - name: Record the gate
         if: always()
         run: |

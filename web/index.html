@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InReach</title>
+<meta name="color-scheme" content="dark light">
+<!--
+  Two families here, not three. §6.4 caps fonts at 110 kB and says the serif
+  "is loaded on the review route only — the list screen never needs it", so
+  Source Serif 4 is requested by S4 itself (src/lib/format/fonts.ts) and is
+  not in this document. `display=swap` is in the query string; the weights are
+  the three the token layer actually names.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

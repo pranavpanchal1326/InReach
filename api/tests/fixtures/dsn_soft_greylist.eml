@@ -1,0 +1,20 @@
+From: postmaster@acme.invalid
+To: me@example.invalid
+Subject: Delayed Mail
+Content-Type: multipart/report; report-type=delivery-status; boundary="xx"
+MIME-Version: 1.0
+
+--xx
+Content-Type: text/plain
+
+Your message has not yet been delivered. Delivery will be retried.
+
+--xx
+Content-Type: message/delivery-status
+
+Final-Recipient: rfc822;founder@acme.invalid
+Action: delayed
+Status: 4.4.1
+Diagnostic-Code: smtp; 451 4.4.1 Temporary failure, please try again later
+
+--xx--
