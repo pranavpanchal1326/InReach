@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Pill } from '../../components/atoms';
 import { api } from '../../lib/api/client';
+import { isTelemetry } from '../../lib/api/gates';
 import { ago } from '../../lib/format';
 
 export function QueueScreen(): React.ReactNode {
@@ -80,10 +81,22 @@ export function QueueScreen(): React.ReactNode {
                 {row.only_for_them === null ? '—' : row.only_for_them.toFixed(2)}
               </td>
               <td>
-                {row.failed_gate ? (
-                  <Pill tone="danger">{row.failed_gate}</Pill>
-                ) : (
+                {/*
+                  A telemetry gate can never be the reason: §8.10 measured
+                  G3 and G4 inverted, so both always abstain and
+                  `failed_gate` naming one is data the API cannot produce.
+                  It was produced anyway — by this screen's own story
+                  fixture, which drew a red G4 through two gate rules that
+                  both certified it. Drawn neutrally rather than trusted,
+                  because a screen that cannot be fed impossible data is
+                  worth more than a comment saying it will not be.
+                */}
+                {row.failed_gate === null ? (
                   <Pill tone="ok">clear</Pill>
+                ) : isTelemetry(row.failed_gate) ? (
+                  <Pill tone="quiet">{row.failed_gate} · telemetry</Pill>
+                ) : (
+                  <Pill tone="danger">{row.failed_gate}</Pill>
                 )}
               </td>
               <td className="num">{ago(row.created_at)}</td>

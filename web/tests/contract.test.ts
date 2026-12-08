@@ -12,6 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 import CONTRACT from '../src/lib/api/contract.json';
+import { GATE_ORDER, TELEMETRY } from '../src/lib/api/gates';
 import { DRAFT, LIST, ME, OUTBOX, QUEUE } from '../src/stories/fixtures';
 
 /**
@@ -30,15 +31,28 @@ const FIXTURES: Record<string, unknown> = {
   'GET /outbox': OUTBOX,
 };
 
-const { $comment: _comment, ...ROUTE_KEYS } = CONTRACT;
+const ROUTE_KEYS: Record<string, string[]> = CONTRACT.routes;
 const ROUTES = Object.keys(ROUTE_KEYS);
 
 describe('the fixtures satisfy the API contract', () => {
   it.each(ROUTES.filter((r) => !NO_FIXTURE.includes(r)))('%s', (route) => {
     const fixture = FIXTURES[route] as Record<string, unknown>;
-    const keys = (ROUTE_KEYS as Record<string, string[]>)[route] ?? [];
+    const keys = ROUTE_KEYS[route] ?? [];
     expect(keys.length).toBeGreaterThan(0);
     expect(Object.keys(fixture)).toEqual(expect.arrayContaining(keys));
+  });
+
+  it('never names a telemetry gate as the reason a draft was refused', () => {
+    // G3 and G4 always abstain, so `failed_gate` naming one is data the API
+    // cannot produce. A fixture did produce it, and two gate rules certified
+    // the screen that drew it in red. This is the assertion that would have
+    // caught it; `expect()` cannot, because the key is present and is a
+    // string.
+    for (const draft of QUEUE.drafts) {
+      if (draft.failed_gate === null) continue;
+      expect(TELEMETRY.has(draft.failed_gate)).toBe(false);
+      expect(GATE_ORDER).toContain(draft.failed_gate);
+    }
   });
 
   it('accounts for every route in the contract', () => {

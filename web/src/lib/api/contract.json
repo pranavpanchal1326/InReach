@@ -1,16 +1,56 @@
 {
-  "$comment": "The keys each screen reads, named once. src/lib/api/client.ts asserts them at runtime; api/tests/test_m7_contract.py drives every route listed here and asserts the live response carries them. Two readers, one file — which is the only reason the hand-written types in schema.ts are defensible. Adding a route to the client means adding it here, and the Python test fails until it knows how to build data for it.",
-  "GET /me": ["user_id", "mailboxes", "quota_remaining"],
-  "GET /list": ["tiers", "rows", "total", "capped", "tier_floors", "weights"],
-  "GET /queue": ["drafts", "counts", "queue_clear"],
-  "GET /draft/{id}": [
-    "draft_id",
-    "state",
-    "sentences",
-    "gates",
-    "recipient",
-    "provenance_map"
-  ],
-  "GET /outbox": ["messages", "counts", "needs_adjudication"],
-  "POST /draft/{id}/approve": ["draft_id", "state", "outbox"]
+  "$comment": "The keys each screen reads, named once. src/lib/api/client.ts asserts them at runtime; api/tests/test_m7_contract.py drives every route listed here and asserts the live response carries them. Two readers, one file — which is the only reason the hand-written types in schema.ts are defensible. Adding a route to the client means adding it here, and the Python test fails until it knows how to build data for it. `gates` is here for the same reason: the gate vocabulary is part of what the API promises, `routes` cannot carry it, and S4 and the review queue both decide what to draw from it.",
+  "routes": {
+    "GET /me": [
+      "user_id",
+      "mailboxes",
+      "quota_remaining"
+    ],
+    "GET /list": [
+      "tiers",
+      "rows",
+      "total",
+      "capped",
+      "tier_floors",
+      "weights"
+    ],
+    "GET /queue": [
+      "drafts",
+      "counts",
+      "queue_clear"
+    ],
+    "GET /draft/{id}": [
+      "draft_id",
+      "state",
+      "sentences",
+      "gates",
+      "recipient",
+      "provenance_map"
+    ],
+    "GET /outbox": [
+      "messages",
+      "counts",
+      "needs_adjudication"
+    ],
+    "POST /draft/{id}/approve": [
+      "draft_id",
+      "state",
+      "outbox"
+    ]
+  },
+  "gates": {
+    "$comment": "`order` is margin.generate.gates.GATE_ORDER — the gates that can reject a draft, in the order they run. `telemetry` is gates.TELEMETRY: G3 and G4 are statistics, not verdicts, and §8.10 measured both inverted (AUC 0.393 and 0.319), so a screen that draws either as a reason a draft was refused tells the reviewer the opposite of what was measured. Neither can reject — both always abstain — so `failed_gate` naming one is impossible data. test_m7_contract.py asserts both lists against the Python.",
+    "order": [
+      "G1",
+      "G2",
+      "G5",
+      "G6",
+      "G7",
+      "G8"
+    ],
+    "telemetry": [
+      "G3",
+      "G4"
+    ]
+  }
 }

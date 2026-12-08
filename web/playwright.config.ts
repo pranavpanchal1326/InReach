@@ -42,10 +42,24 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['list']] : [['list']],
   expect: {
     toHaveScreenshot: {
-      // Antialiasing differs by a pixel or two between runs on the same
-      // machine. 0.2% of the frame is wide enough to absorb that and far too
-      // narrow to absorb a moved element.
-      maxDiffPixelRatio: 0.002,
+      // Four pixels, and every part of that is measured rather than feared.
+      //
+      // This was `maxDiffPixelRatio: 0.002`, justified by antialiasing
+      // "differing by a pixel or two between runs on the same machine". The
+      // justification is sound and the number did not follow from it: 0.2%
+      // of a 1440x900 frame is 2,592 pixels. Correcting the review queue's
+      // `G4` pill to `G6` — the whole point of a visual diff — moved 17 and
+      // 22 pixels, and the old tolerance passed it in silence.
+      //
+      // Zero is the other wrong answer. Most runs here and in the pinned
+      // container are pixel-identical, but win32 produced a one-pixel
+      // difference on one screen, once, and a gate that cries wolf is a gate
+      // people re-record past without looking.
+      //
+      // So: four. Above the noise actually observed (1), well under the
+      // smallest real change actually observed (17). Absolute and not a
+      // ratio, because the noise does not scale with the frame.
+      maxDiffPixels: 4,
       animations: 'disabled',
       scale: 'css',
     },

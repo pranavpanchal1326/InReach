@@ -207,14 +207,40 @@ fonts than the host serves.
 
 **G10 — The visual baselines are per platform.** `{platform}` is in
 `snapshotPathTemplate`, so a developer's `-win32` images and CI's `-linux`
-images coexist and neither defends the other. A reviewer on Linux therefore
-gets no signal from the Windows baselines in this repository until CI records
-its own.
+images coexist and neither defends the other.
 
-*Closing it:* generate one shared baseline inside the pinned
-`mcr.microsoft.com/playwright` image and require it. That adds a Docker
-dependency this repository does not otherwise have, which is the only reason
-it is a gap rather than a decision.
+*Narrowed, and the narrowing was forced.* As first written this entry said a
+reviewer on Linux "gets no signal from the Windows baselines until CI records
+its own", which was wrong about how Playwright behaves: a missing baseline is
+not recorded quietly, it is **written and failed**. CI went red on the first
+push for exactly that reason. So the Linux set now exists, recorded inside
+`mcr.microsoft.com/playwright:v1.65.2-noble`, and the design-gate job runs
+inside that same image with a step that fails if the image tag and
+`@playwright/test` ever disagree. The recording environment and the diffing
+environment are now one thing, which is what makes the Linux images worth
+committing.
+
+*What is still open:* two sets, not one. A third platform — a reviewer on
+macOS — is in the same position Linux was in, and will meet the same red
+build rather than a helpful message. The honest fix is to record only in the
+container and have `npm run visual` on any host go through Docker, which
+makes Docker a hard dependency of the gate for everyone. That is a trade
+worth making deliberately and not in passing.
+
+**G10b — Rule 5 defends a frame, not a reading.** `maxDiffPixels: 4` is
+sized to the noise (1 pixel observed) and to the smallest real change
+observed (17), so a changed word or a moved element fails. What it cannot
+distinguish is *which* change: a diff says four hundred pixels moved, and
+only a person looking at the image knows whether that is a fixed bug or a new
+one. Every re-record in this repository has been read image by image, and the
+two defects rule 5 has caught — the row overflow, and the review queue
+drawing a telemetry statistic as a refusal — were both caught by reading,
+once by reading a baseline and once by reading a re-recorded one. Nothing
+enforces that habit.
+
+*Closing it:* nothing mechanical closes it. The nearest useful thing is to
+keep the diff artefact upload on failure, which CI does, so the image is one
+click away from whoever has to judge it.
 
 **G11 — Five of §6.4's eight budgets are unmeasured.** LCP, INP, CLS, 60 fps
 at 220k rows and 16 ms from keypress to paint all need a browser under a 4×

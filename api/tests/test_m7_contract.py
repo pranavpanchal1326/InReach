@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session
 
 from margin.account import auth
 from margin.app import app
+from margin.generate import gates
 from tests.sending import a_draft, connect_mailbox, open_window
 from tests.world import RESUME, THICK_SAMPLES, build_world, give_address
 
@@ -47,7 +48,12 @@ RECIPIENT = "founder@acme.invalid"
 
 def _contract() -> dict[str, list[str]]:
     raw: dict[str, Any] = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    return {k: v for k, v in raw.items() if not k.startswith("$")}
+    return dict(raw["routes"])
+
+
+def _gates() -> dict[str, list[str]]:
+    raw: dict[str, Any] = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    return {k: v for k, v in raw["gates"].items() if not k.startswith("$")}
 
 
 @pytest.fixture
@@ -155,3 +161,22 @@ def test_the_contract_names_no_route_this_module_cannot_drive(world) -> None:
     """
     client, draft_id = world
     assert set(_contract()) == set(_responses(client, draft_id))
+
+
+def test_the_frontend_draws_the_same_gate_vocabulary_the_stack_runs() -> None:
+    """Which gates can refuse a draft, and which are only statistics.
+
+    This one needs no fixture and no HTTP, and it is the check that would
+    have caught the defect that prompted it: the review queue's story drew a
+    red `G4` as the reason a draft was refused. §8.10 measured G3 and G4
+    *inverted* — AUC 0.393 and 0.319 — so both always abstain and neither can
+    ever be a `failed_gate`. The screen was telling a reviewer the opposite
+    of what was measured, and two gate rules certified the picture.
+
+    Key presence cannot catch that: `failed_gate` was present and was a
+    string. The vocabulary has to be compared.
+    """
+    contract = _gates()
+    assert tuple(contract["order"]) == gates.GATE_ORDER
+    assert tuple(contract["telemetry"]) == gates.TELEMETRY
+    assert not set(contract["order"]) & set(contract["telemetry"])

@@ -338,7 +338,7 @@ among seven, is a number nobody looks at.
 ```
 web
   npm run typecheck        tsc, strict, noUncheckedIndexedAccess
-  npm test                 57 tests, 8 files
+  npm test                 58 tests, 8 files
   node scripts/gate.mjs    5 of 5 rules enforced; 1 extra check beyond §6.6
 ```
 
@@ -348,10 +348,42 @@ web
 | 2 a11y | PASS — every screen story traversed by axe-core, zero violations |
 | 3 contrast | PASS — 64 enforced token pairs meet §3.9's floor (24 advisory, both themes) |
 | 4 budgets | PASS — 3 of §6.4's 8 rows enforced; 5 need a browser |
-| 5 visual | PASS — 8 screenshots diffed against committed baselines |
+| 5 visual | PASS — 8 screenshots diffed against committed baselines, per platform, 16 images in all |
 | + tokens | PASS — Appendix A lists all 69 tokens, and no others |
 
-The baselines are committed under `web/visual/baselines/<project>/`. They were
-recorded on `win32` and every one of them was looked at before being
-committed: a baseline recorded without being read defends nothing, and the row
-overflow in §3 is what was found by reading them.
+The baselines are committed under `web/visual/baselines/<project>/`, two sets
+of eight: `-win32`, recorded here, and `-linux`, recorded inside
+`mcr.microsoft.com/playwright:v1.65.2-noble` — the same image the design-gate
+job now runs in, pinned to the same version `package.json` depends on, with a
+step that fails the job if those two ever disagree. Every one of the sixteen
+was looked at before being committed. A baseline recorded without being read
+defends nothing, and both defects rule 5 has caught were caught that way:
+the row overflow in §3, by reading the first set, and the one below, by
+reading the Linux set.
+
+**The review queue was drawing a telemetry statistic as a refusal.** Its Gate
+column rendered `failed_gate` as a red pill, and the story fixture set it to
+`G4` — so the screen said a draft had been refused by the specificity
+statistic. §8.10 measured G3 and G4 *inverted*, which is why `gates.TELEMETRY`
+exists and why §4 above describes fixing exactly this in S4; the queue was
+missed. It is worse than the S4 version, because `g3_burstiness` and
+`g4_specificity` always return `abstain`: no gate stack can ever produce that
+row. The fixture was impossible data, and two gate rules certified the
+picture it produced.
+
+The fix is three things rather than one, because any one of them alone leaves
+the hole open. The fixture now names `G6`, which can reject. The vocabulary
+moved to `src/lib/api/gates.ts`, read from `contract.json` so S4 and the queue
+cannot disagree about it again. And two tests now assert it:
+`tests/contract.test.ts` that no fixture names a telemetry gate as a refusal,
+and `api/tests/test_m7_contract.py` that the contract's two lists are
+`gates.GATE_ORDER` and `gates.TELEMETRY` exactly. Key presence could never
+have caught this — `failed_gate` was present and was a string.
+
+**The tolerance was wrong by two orders of magnitude.** `maxDiffPixelRatio:
+0.002` reads like a tight number and is 2,592 pixels on a 1440x900 frame. The
+`G4` → `G6` correction moved 17 and 22 pixels; the old tolerance passed it
+without a word. It is now `maxDiffPixels: 4` — above the one-pixel
+antialiasing difference win32 actually produced, far below the smallest real
+change actually measured. Three consecutive runs pass on win32 and three in
+the container.

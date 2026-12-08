@@ -185,6 +185,24 @@ const rules = [];
 }
 
 // ── 5 — visual ─────────────────────────────────────────────────────────
+/**
+ * Does this platform have any baseline at all?
+ *
+ * `{platform}` is in `snapshotPathTemplate`, so the directory existing says
+ * nothing: it is full of another platform's images. Playwright's response to
+ * a missing baseline is to write the actual image and fail, which reads as a
+ * diff failure and is not one. Saying so here is the difference between a
+ * contributor re-recording the right set and re-recording all of them.
+ */
+function hasBaselinesForThisPlatform(dir) {
+  const suffix = `-${process.platform}.png`;
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .some((entry) =>
+      readdirSync(resolve(dir, entry.name)).some((file) => file.endsWith(suffix)),
+    );
+}
+
 {
   const playwright = bin('@playwright/test/cli.js');
   const built = existsSync(resolve(WEB, 'dist/stories.html'));
@@ -203,7 +221,24 @@ const rules = [];
                 '`npx playwright test --update-snapshots` and read every image before ' +
                 'committing: a baseline recorded without being looked at defends nothing.',
             }
-          : run(process.execPath, [playwright, 'test', '--reporter=line'], WEB);
+          : !hasBaselinesForThisPlatform(baselines)
+            ? {
+                ok: false,
+                output:
+                  `There are committed baselines, but none for \`${process.platform}\`. ` +
+                  'Playwright does not skip a missing baseline — it writes the actual ' +
+                  'image and fails — so without this check the gate reports a diff ' +
+                  'failure for a diff that never happened. That is how CI first went ' +
+                  'red on this rule.\n' +
+                  'Record the Linux set in the image CI runs in, not in your own Linux:\n' +
+                  '  docker run --rm --ipc=host -v "$PWD:/work" -w /work \\\n' +
+                  '    mcr.microsoft.com/playwright:v1.65.2-noble \\\n' +
+                  "    bash -lc 'npm ci && npm run build && npx playwright test " +
+                  "--update-snapshots'\n" +
+                  'For any other platform, see docs/00-open-gaps.md G10 first: a third ' +
+                  'set is a decision, not a chore.',
+              }
+            : run(process.execPath, [playwright, 'test', '--reporter=line'], WEB);
   rules.push({
     rule: 5,
     name: 'visual — Playwright screenshots per screen, light and dark, diffed',
@@ -212,8 +247,9 @@ const rules = [];
     scope_note:
       'Baselines are per platform (`{platform}` in snapshotPathTemplate), so ' +
       'a developer on Windows and CI on Linux each defend their own and ' +
-      'neither invalidates the other. One shared baseline would need the ' +
-      'pinned mcr.microsoft.com/playwright image — see docs/00-open-gaps.md.',
+      'neither invalidates the other. The Linux set and the CI job share one ' +
+      'pinned image, mcr.microsoft.com/playwright:v1.65.2-noble, so that half ' +
+      'is reproducible; a third platform is not — see docs/00-open-gaps.md G10.',
   });
 }
 

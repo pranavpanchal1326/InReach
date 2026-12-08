@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Meter, Pill } from '../../components/atoms';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
+import { TELEMETRY } from '../../lib/api/gates';
 import type { Draft, EvidenceCandidate, GateResult } from '../../lib/api/schema';
 import { loadSerif } from '../../lib/format/fonts';
 import { initials, percent, score, words } from '../../lib/format';
@@ -55,9 +56,6 @@ const GATE_LABEL: Record<string, string> = {
   G7: 'Swap test',
   G8: 'Perplexity',
 };
-
-/** §7.9: computed on every draft, recorded, and never a verdict. */
-const TELEMETRY = new Set(['G3', 'G4']);
 
 function gateValue(gate: GateResult): string {
   if (gate.outcome === 'pass' && gate.score === null) return 'pass';

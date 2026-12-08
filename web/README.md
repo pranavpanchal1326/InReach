@@ -24,7 +24,7 @@ layer, two readers, no copy.
 npm ci
 npm run dev          # http://localhost:5173, against an api on :8000
 npm run typecheck    # tsc, strict, noUncheckedIndexedAccess
-npm test             # 57 tests
+npm test             # 58 tests
 node scripts/gate.mjs
 ```
 
@@ -61,7 +61,10 @@ its one-line description, and the thing that enforces it says so:**
 - **rule 4** measures three of §6.4's eight rows and prints the other five as
   `unmeasured` with the reason each needs a throttled browser;
 - **rule 5** diffs **per-platform** baselines, so `-win32` and `-linux` images
-  coexist and neither defends the other.
+  coexist and neither defends the other. Both sets are committed; the Linux
+  set was recorded inside `mcr.microsoft.com/playwright:v1.65.2-noble`, which
+  is the image the CI job runs in, pinned to the version `package.json`
+  depends on.
 
 Rule 5 needs a browser:
 
@@ -71,9 +74,17 @@ npm run visual            # diff against the committed baselines
 npm run visual:update     # re-record — then read every image before committing
 ```
 
-A baseline recorded without being looked at defends nothing. The one defect
-rule 5 has caught so far — the list row pushing its signal strip off the right
-edge — was found by reading the first set, not by a later run going red.
+To re-record the **Linux** set, use the image CI uses, not your own Linux:
+
+```bash
+docker run --rm --ipc=host -v "$PWD:/work" -w /work   mcr.microsoft.com/playwright:v1.65.2-noble   bash -lc 'npm ci && npm run build && npx playwright test --update-snapshots'
+```
+
+A baseline recorded without being looked at defends nothing. Both defects
+rule 5 has caught were found by reading images, not by a later run going red:
+the list row pushing its signal strip off the right edge, and the review
+queue drawing `G4` — a telemetry statistic that can never refuse anything —
+as the red reason a draft was refused.
 
 ## What is not here
 

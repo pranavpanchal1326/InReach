@@ -85,12 +85,12 @@ its author can run.
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, 1,064 tests | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, 1,065 tests | §7, §11.13, Appendix B |
 | [docs/](docs/) | the design language, screens, components, flow and voice, art direction | §6 |
 | [docs/adr/](docs/adr/) | four decision records, each closing a numbered gap | Appendix F |
 | [eval/](eval/) | the retrieval and gate harnesses, and the committed results | §8 |
 | [ops/](ops/) | backup, manifest, restore drill, pruner, the soak harness | §9.9, §10.2 |
-| [web/](web/) | the React client — S2, S4, S5, the keymap registry, the palette — and the five-rule CI design gate, 57 tests | §6, §6.6 |
+| [web/](web/) | the React client — S2, S4, S5, the keymap registry, the palette — and the five-rule CI design gate, 58 tests | §6, §6.6 |
 | [.github/workflows/](.github/workflows/) | `tick.yml`, `backup.yml`, `ci.yml` | §7.2, §9.9, §6.6 |
 
 One architectural rule holds the whole thing together ([§7.1](BLUEPRINT.md)):
@@ -129,7 +129,7 @@ being tested is a constraint the database enforces.
 Four CI gates run on every change, and only together do they mean anything:
 
 ```
-1064 passed                                                   (pytest)
+1065 passed                                                   (pytest)
 No new upgrade operations detected.                           (alembic check)
 ok  Appendix B and appendix_b.lock.json match
     `alembic upgrade head` (36 tables)                        (schema_summary)

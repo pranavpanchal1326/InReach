@@ -353,7 +353,7 @@ export const QUEUE: QueueResponse = {
       company: 'Jodo',
       bindings: 4,
       only_for_them: 0.42,
-      failed_gate: 'G4',
+      failed_gate: 'G6',
     },
     {
       draft_id: 'd-2',

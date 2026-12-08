@@ -58,10 +58,10 @@ export class ApiError extends Error {
  * matches" because the key was renamed to `tier_counts` is worse than a
  * screen saying which key went missing: the first looks like an answer.
  */
-type Route = Exclude<keyof typeof CONTRACT, '$comment'>;
+type Route = keyof typeof CONTRACT.routes;
 
 function expect<T>(route: Route, path: string, body: unknown): T {
-  const keys = CONTRACT[route];
+  const keys: readonly string[] = CONTRACT.routes[route];
   if (body === null || typeof body !== 'object') {
     throw new ApiError(500, {
       title: 'Unreadable response',
