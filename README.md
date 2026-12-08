@@ -27,7 +27,7 @@ PLAN.md](PLAN.md) argues the case; this is not a clone.
 
 ## Status
 
-Eight milestones are closed, each with an exit report that records what was
+Nine milestones are closed, each with an exit report that records what was
 measured **and what the measurement does not cover**.
 
 | | Milestone | Exit test | |
@@ -41,6 +41,7 @@ measured **and what the measurement does not cover**.
 | **M6** | Generation | 40 golden drafts with correct bindings · G1–G8 calibrated against E2 | **[report](docs/milestones/m6-exit-report.md)** |
 | **M7** | Review interface | 10 drafts reviewed by a person who did not build it · S2 virtualised, S4, the keymap registry, the palette | **[report](docs/milestones/m7-exit-report.md)** |
 | **M8** | Delivery | 20 messages, 0 duplicates, 0 uncertain · SPF/DKIM/DMARC · one-click unsubscribe from a real client · bounce taxonomy | **[report](docs/milestones/m8-exit-report.md)** |
+| **M9** | Replies | a reply ingested, classified, and a referral chained into a new warranted draft · out-of-office correctly not counted | **[report](docs/milestones/m9-exit-report.md)** |
 
 Each report leads with what it could not establish, because that is the part
 worth reading:
@@ -77,7 +78,16 @@ worth reading:
   "one-click unsubscribe works from a real client" is observable only from a
   real mailbox. **Nothing in this repository has ever sent an email.**
 
-**M9 — Replies** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
+- **M9** passes every clause of its exit test, and the two things that would
+  make it trustworthy are unrun. The loop ingests a reply, classifies it,
+  chains a referral into a draft that §7.9's Don't-Send gate accepts, and
+  counts an out-of-office in **none** of the four places a reply is counted.
+  But no mailbox has ever been polled — `REPLY_INBOX` defaults to reading
+  `.eml` files from a directory — and the classifier has no accuracy figure,
+  because G23's ~200 labelled replies cannot exist until real mail arrives.
+  M9 builds the mechanism that collects them and claims no number.
+
+**M10 — Operate** is next. [§10.2 of BLUEPRINT.md](BLUEPRINT.md) lists all
 eleven milestones in dependency order; each has an exit test someone other than
 its author can run.
 
@@ -85,7 +95,7 @@ its author can run.
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, 1,065 tests | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 36-table schema of record, Alembic, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop, 1,238 tests | §7, §11.13, Appendix B |
 | [docs/](docs/) | the design language, screens, components, flow and voice, art direction | §6 |
 | [docs/adr/](docs/adr/) | four decision records, each closing a numbered gap | Appendix F |
 | [eval/](eval/) | the retrieval and gate harnesses, and the committed results | §8 |

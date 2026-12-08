@@ -114,6 +114,23 @@ MULTI_VALUED: Final[frozenset[str]] = frozenset(
         # `person` -> the company whose repository they have commits in. Not
         # `employs`: a commit is evidence of a contribution, not of a payroll.
         "commits_to",
+        # ── M9 ────────────────────────────────────────────────────────────
+        # `person` -> the person who referred them, from a reply (§11.4).
+        #
+        # **This is the first predicate in the vocabulary whose source is not
+        # the public web**, and it is in the ledger for a structural reason
+        # rather than a tidy one: §11.4 ends the referral chain with "a draft
+        # whose warrant is the referral itself", and §7.9's gates will not pass
+        # a sentence that is not bound to a `fact` row. A warrant outside the
+        # ledger cannot be bound, and an unbound sentence cannot be sent.
+        #
+        # Multi-valued: two people may refer the same person, and the second is
+        # corroboration rather than a contradiction. Its survivorship rule is
+        # `most_recent` (migration 0010), which carries no tier order — and
+        # `first_party` is deliberately absent from `SOURCE_TIER` below, so it
+        # falls to `UNKNOWN_TIER` and can never outrank a mapped source on a
+        # predicate they both touch.
+        "was_referred_by",
     }
 )
 

@@ -86,6 +86,22 @@ CADENCES: Final[tuple[Cadence, ...]] = (
     # own partial index, so an hour in which nothing changed costs one index
     # scan that returns nothing.
     Cadence("embed.hourly", "embed", timedelta(hours=1), offset=timedelta(minutes=35)),
+    # M9 — §11.4's "and resurface". Nightly at 20:10 UTC, which is forty
+    # minutes after the retention job: a thread whose snooze came due is
+    # resurfaced into a corpus the night's deletions have already been applied
+    # to, so a conversation never returns pointing at a row that has just gone.
+    #
+    # **Not per-user, and not folded into the poll.** A user whose mailbox
+    # grant lapsed must still see a snoozed thread come back — the snooze is a
+    # decision they made about a conversation, and it has nothing to do with
+    # whether a mailbox can be read. `handlers.replies.resurface` is the other
+    # half of that argument.
+    Cadence(
+        "resurface.nightly",
+        "resurface",
+        timedelta(days=1),
+        offset=timedelta(hours=20, minutes=10),
+    ),
 )
 
 #: Each source's cadence spreads across the period rather than landing on the
@@ -162,6 +178,61 @@ def due(
         )
         if work_id is not None:
             created[cadence.source_key] = work_id
+    if cadences is None:
+        created.update(mailbox_polls(session, now=now))
+    return created
+
+
+#: §11.4: "Gmail `historyId` polling on the existing `/tick`, **every five
+#: minutes**." Pub/Sub push is better and unnecessary — five-minute reply
+#: latency is immaterial to this product, and polling costs nothing.
+POLL_EVERY: Final = timedelta(minutes=5)
+
+
+def mailbox_polls(session: Session, *, now: datetime | None = None) -> dict[str, int]:
+    """One `poll` per connected mailbox, per five-minute bucket.
+
+    **Why this is a function and not a `Cadence`.** Every row in `CADENCES` is
+    one unit of work with one dedupe key; a poll is one unit of work *per
+    mailbox*, and the set of mailboxes changes while the system runs. A
+    `Cadence` that enqueued a single `poll` would have to iterate the mailboxes
+    inside the handler, which puts an unbounded loop inside one lease — the
+    thing §7.11's whole design is to avoid — and would make one user's expired
+    OAuth grant a failed work item for everybody else's mail.
+
+    Everything else about it *is* a cadence, including the arithmetic: the
+    dedupe key carries the bucket, so §7.11 makes a double enqueue a no-op and
+    ADR-0002's three properties hold unchanged — fires twice, a no-op; fires
+    late, the bucket is still due; dropped, the next tick picks it up.
+
+    Only `status = 'connected'` mailboxes are enqueued. A revoked one would
+    produce one `poll` every five minutes that reports `status=revoked`, which
+    is a queue row per mailbox per bucket for the life of the account — the
+    handler says so for the case where a revoke lands *between* the enqueue and
+    the claim, and this stops it being the steady state.
+    """
+    at = (now or datetime.now(UTC)).astimezone(UTC)
+    epoch = datetime(1970, 1, 1, tzinfo=UTC)
+    bucket = epoch + ((at - epoch) // POLL_EVERY) * POLL_EVERY
+    rows = session.execute(
+        text(
+            "SELECT mailbox_id, user_id FROM mailbox "
+            " WHERE status = 'connected' ORDER BY mailbox_id"
+        )
+    ).all()
+    created: dict[str, int] = {}
+    for mailbox_id, user_id in rows:
+        work_id = work.enqueue(
+            session,
+            "poll",
+            subject_id=str(mailbox_id),
+            user_id=str(user_id),
+            payload=json.dumps({"mailbox_id": str(mailbox_id)}),
+            dedupe_key=f"cadence:poll:{mailbox_id}@{bucket.isoformat()}",
+            not_before=bucket.isoformat(),
+        )
+        if work_id is not None:
+            created[f"poll.{mailbox_id}"] = work_id
     return created
 
 

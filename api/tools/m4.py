@@ -5,6 +5,7 @@
     python -m tools.m4 sessions                     # live sessions, by user
     python -m tools.m4 warmup                       # advance every mailbox
     python -m tools.m4 mailboxes                    # who has connected what
+    python -m tools.m4 connect-local me@x.invalid   # a mailbox with no provider
     python -m tools.m4 suppression                  # §11.5's list, counted
     python -m tools.m4 prune                        # spent credentials, gone
     python -m tools.m4 exit-test                    # §10.2's M4 criteria
@@ -25,6 +26,22 @@ why that is a column nobody else needs — so the mitigation is that this comman
 prints what it did. Running it twice in one night costs one day of warmup,
 which is recoverable; a `last_warmed_at` column to prevent it would be a
 schema change serving one command.
+
+**`connect-local` exists so the M8 and M9 drills can run from a clean
+checkout, and it refuses to run anywhere a credential could be used.** §0.4
+forbids a credential in this repository, so there is no OAuth client and
+`POST /mailbox/connect/gmail` cannot complete. But the send path and the reply
+loop both begin at a `mailbox` row — the warmup ladder, the per-domain bucket,
+the sending domain, the poll cursor — and without one, two milestones' exit
+drills cannot start. So this writes a row whose grant is a placeholder string,
+sealed by the same `crypto.seal` as a real one, and it **refuses unless both
+transports are already incapable of reaching a provider**: `SEND_TRANSPORT`
+must not be `gmail` and `REPLY_INBOX` must not be `gmail`. With `record` and
+`bag` the placeholder is never handed to anything that would present it, and
+the refusal is the thing that makes the command safe rather than the operator
+remembering. It is not a mock of a mailbox: it is a real row, under the real
+unique constraint, starting on day 1 of the real ladder, and `mailboxes` marks
+it `local placeholder` so nobody mistakes it for a grant.
 
 **`exit-test` runs the RLS assertion against the live database**, not against a
 fixture. §10.2's criterion is "RLS asserted by running every query as a second
@@ -169,6 +186,68 @@ def cmd_warmup(args: argparse.Namespace) -> dict[str, Any]:
         if mailbox_id in after
     ]
     return out
+
+
+def _user(session: Any, email: str) -> str:
+    """The account id for an address, or a refusal that says how to make one."""
+    row = session.execute(
+        text("SELECT user_id FROM app_user WHERE lower(email) = lower(:e)"), {"e": email}
+    ).first()
+    if row is None:
+        raise SystemExit(
+            f"no account for {email!r}. `python -m tools.m4 link {email}` issues one."
+        )
+    return str(row[0])
+
+
+#: What `connect-local` stores instead of a refresh token. It is not a token
+#: shape and is not meant to be: anything that presented this to Google would
+#: fail, loudly, which is the desired behaviour if the two guards below are
+#: ever defeated.
+LOCAL_PLACEHOLDER = "local-drill-placeholder-not-a-grant"
+
+
+def cmd_connect_local(args: argparse.Namespace) -> dict[str, Any]:
+    """A `mailbox` row with a placeholder grant, for the M8 and M9 drills.
+
+    Refuses unless neither transport can reach a provider. See the module
+    docstring: the refusal is what makes this safe, so it is checked here and
+    not left to the operator.
+    """
+    cfg = settings()
+    send = cfg.send_transport.strip().lower()
+    inbox = cfg.reply_inbox.strip().lower()
+    if send == "gmail" or inbox == "gmail":
+        raise SystemExit(
+            f"refusing: SEND_TRANSPORT={send!r} and REPLY_INBOX={inbox!r}, and this "
+            "command only writes a placeholder grant where neither can reach a "
+            "provider. Set SEND_TRANSPORT=record and REPLY_INBOX=bag, or connect a "
+            "real mailbox through POST /mailbox/connect/gmail."
+        )
+    with db_session() as s:
+        user_id = _user(s, args.email)
+        connected = mailbox.connect(
+            session=s,
+            user_id=user_id,
+            address=args.address,
+            refresh_token=LOCAL_PLACEHOLDER,
+            display_name="local placeholder (no provider)",
+        )
+        s.commit()
+    return {
+        "mailbox_id": connected.mailbox_id,
+        "address": args.address,
+        "owner": args.email,
+        "warmup_day": 1,
+        "grant": "placeholder",
+        "send_transport": send,
+        "reply_inbox": inbox,
+        "note": (
+            "A real row under the real constraints, holding a string no provider "
+            "will accept. Nothing here can send or read mail; what it unblocks is "
+            "the outbox, the ladder, the bucket and the poll cursor."
+        ),
+    }
 
 
 def cmd_mailboxes(args: argparse.Namespace) -> dict[str, Any]:
@@ -422,6 +501,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("warmup", help="advance every connected mailbox one day").set_defaults(
         fn=cmd_warmup
     )
+    p_local = sub.add_parser(
+        "connect-local", help="a mailbox row with a placeholder grant (drills only)"
+    )
+    p_local.add_argument("address", help="the sending address, e.g. me@example.invalid")
+    p_local.add_argument("--email", required=True, help="the account that owns it")
+    p_local.set_defaults(fn=cmd_connect_local)
+
     sub.add_parser("mailboxes").set_defaults(fn=cmd_mailboxes)
     sub.add_parser("suppression").set_defaults(fn=cmd_suppression)
     sub.add_parser("exit-test").set_defaults(fn=cmd_exit_test)

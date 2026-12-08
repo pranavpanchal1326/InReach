@@ -4028,9 +4028,11 @@ outbox            outbox_id · user_id · mailbox_id · idempotency_key
                   · last_error · not_before · sent_at · bounce_class
                   · dsn_status · recipient_domain
 thread            thread_id · user_id · person_id · provider_thread_id · state
-                  · last_event_at
+                  · last_event_at · snooze_until
 message           message_id · thread_id · direction · rfc_message_id
                   · in_reply_to · body_text · classification · received_at
+                  · references_header · from_address · provider_msg_id
+                  · classifier · confidence · classified_at
 outreach_event    event_id · user_id · draft_id · person_id · type
                   · payload jsonb · occurred_at
 product_event     event_id · user_id · name · payload jsonb · at      -- §11.9
@@ -4108,10 +4110,13 @@ GET    /outbox                  what left, what waits, and `needs_adjudication`
 POST   /outbox/{id}/adjudicate  body: { verdict, note? } — §7.10's human verdict
 POST   /outbox/{id}/bounce      body: { raw } or { status, diagnostic?, complaint? }
 
-REPLIES
-GET    /threads?state=replied   S5 thread list
-GET    /thread/{id}             messages, classification, bindings still attached
-POST   /thread/{id}/correct     §11.8 — in-thread correction after a wrong claim
+REPLIES                                                         -- M9, built
+GET    /threads?state=replied   S5 thread list, with the reply rate and why not
+GET    /thread/{id}             messages, classification, the draft to join to
+POST   /thread/{id}/classify    a person's label, and §11.4's action for it
+GET    /replies/graph           §11.4's referral edges, both endpoints named
+POST   /replies/deliver         operator: ingest one RFC 822 reply, run the loop
+POST   /thread/{id}/correct     §11.8 — in-thread correction    NOT BUILT (G15)
 
 THE RECIPIENT  (no account, no session, no confirmation screen)
 POST   /u/{token}               one-click unsubscribe, RFC 8058
@@ -4156,6 +4161,39 @@ added four more, and the first of them is the clearest case of the rule:
   what closes §7.4's loop into `email_pattern`. Its body validator requires
   one of the two forms, because a bounce route whose empty body meant "hard
   bounce" would suppress an address on a malformed request.
+
+M9 added three more, and kept the two this excerpt already specified at the
+paths it specified them — `GET /threads` for the collection and `GET
+/thread/{id}` for the member, as `/draft/{id}` and `/person/{id}` are, rather
+than regularising the pair. A URL is what a client is written against.
+
+- **`POST /thread/{id}/classify`** (M9) is the way out of `unclear`, and the
+  same shape as `adjudicate`: the classifier abstains, a person decides, and
+  §11.4's action for the chosen class runs — a human changing `unclear` to
+  `unsubscribe` must write the suppression row, not merely relabel. It stores
+  `classifier = 'human'`, which is load-bearing rather than cosmetic: G23's
+  eventual evaluation set needs to know which labels a model produced, and a
+  corrected row still naming the model that got it wrong would poison the set
+  it is meant to create.
+- **`GET /replies/graph`** (M9) returns the referral edges. §11.4 says "the
+  graph is the asset; the list is not", and a claim that every referral edge
+  raises the value of the whole dataset is checkable only if the edges can be
+  read. Nothing renders it yet, which the M9 exit report states.
+- **`POST /replies/deliver`** (M9) is the operator's, on `/tick`'s bearer
+  token, because a reply arrives from an MTA and not from a signed-in browser.
+  **It takes an RFC 822 message and nothing else** — no class, no person id,
+  no thread id — and that is what makes it worth having: it enters the loop at
+  exactly the point the poll does, so the match, the privacy drop, the header
+  rules, the classifier, the action and the referral chain all run on it. A
+  route that accepted a thread id would be exercising the half of the loop that
+  was never in doubt. Until a mailbox is connected it is the only thing that
+  can deliver a reply, and §10.2's M9 exit test runs through it.
+
+**`POST /thread/{id}/correct` is specified and not built.** §11.8's in-thread
+correction sends an outbound *letter* after the system made a wrong claim, with
+its own gates and its own audit trail. It is a sibling of `classify`, not a
+version of it, and listing it here as `NOT BUILT` rather than dropping it is
+the same discipline the `UNIMPLEMENTED` dictionary applied to work kinds.
 
 **`POST /queue/fill` reports its three bounds separately.** The batch is
 limited by the user's `daily_target` (§11.6), by the route's own `MAX_BATCH`,
@@ -4274,7 +4312,7 @@ Carried forward from `docs/00-open-gaps.md`, with status.
 | G20 | Two incompatible schemas live in the repository | **Resolved** by Appendix B, which merges `docs/03` into the v3.0 ledger design, plus §11.13's CI diff against `alembic upgrade head` so it cannot recur. |
 | G21 | No abuse model | **Resolved as design** by §11.7, **unmeasured.** The claim that evidence-bound generation makes bulk spam structurally expensive is an argument, not a measurement. It should be tested adversarially — one person trying to get 200 unbound letters out of the system in an hour — before it is relied on. |
 | G22 | No product metrics | **Resolved** by §11.9. `product_event` is first-party; nothing leaves the database. Approve-without-edit rate is the headline and has never been measured. |
-| G23 | Reply classification accuracy unknown | **Open.** §11.4's seven classes are specified with no eval set. `auto_reply` is the one that must not be wrong, because a false negative corrupts every fitted prior in §7.13. Needs ~200 labelled replies, which do not exist until M9 has run. |
+| G23 | Reply classification accuracy unknown | **Open, and now collectable — M9 built the mechanism and claims no number.** The shipped set is nine, not seven: §11.4's seven plus `bounce` and `unclear`, which are abstentions rather than classes (migration 0010 argues it, and maps 0001's `positive`/`decline`/`later` onto `interested`/`rejection`/`not_now`). Every classified row now stores `classifier`, `confidence` and `classified_at`, and `POST /thread/{id}/classify` stores a person's correction as `classifier = 'human'` — so the ~200 labelled replies become a query once real mail arrives. Two things reduce the exposure meanwhile and neither is an accuracy figure: `auto_reply` is reached from **RFC 3834 headers before any model runs**, because `Auto-Submitted` is a declaration and not a thing to infer; and `classify.NOT_ENGAGEMENT` is one constant, so the §7.13 priors and §11.9's numerator cannot disagree about what counts. 52 tests assert rule behaviour on chosen sentences, which is a claim about the rules and not about real replies. |
 | G25 | Three of §3.3's four published contrast ratios were invented | **Resolved and now mechanical.** `--text-3` was asserted at 4.8:1 and measured 3.66:1 on `--elevated` — below the AA floor the same paragraph claimed it was above. Fixed to `#7E838D` (4.6:1 worst case), the old value promoted to `--border-control`, and `web/scripts/contrast.mjs` recomputes all 88 token pairs in both themes on every build, so the numbers in the document cannot drift from the file again. |
 | G24 | The legal documents do not exist | **Open.** §11.10 names four. None is written. This blocks any real user, and nothing else blocks on it. |
 | G26 | §10.2 assumed DPIIT and MCA are bulk-downloadable; neither is | **Resolved as design, by measurement** — ADR-0003. `www.data.gov.in/robots.txt` is `Disallow: /` for every agent, so the portal is never crawled; `api.data.gov.in` has no robots.txt and serves MCA master data 10 rows a page with the published sample key, which is 2.3 M rows at ~2 s a page — not a bulk path, and the stream filter is therefore the design rather than a cut. DPIIT publishes no machine-readable recognised-startup list at all and is an operator-file source. Turnover is **absent rather than approximated**: paid-up capital is not revenue, and §10.2's eligibility proxy is stated in three conditions that the register can actually answer. |

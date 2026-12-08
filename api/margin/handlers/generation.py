@@ -115,9 +115,21 @@ _DRAFT_HEAD = text(
 
 
 def _brief(
-    session: Session, user_id: str, person_id: str, profile: dict[str, Any]
+    session: Session,
+    user_id: str,
+    person_id: str,
+    profile: dict[str, Any],
+    warrant_fact_ids: tuple[str, ...] = (),
 ) -> tuple[compose_mod.Brief, evidence_mod.Selection, list[dict[str, Any]], dict[str, Any]]:
-    """Assemble ① and the brief ③ needs, from one person and one profile."""
+    """Assemble ① and the brief ③ needs, from one person and one profile.
+
+    `warrant_fact_ids` is M9's referral (§11.4) reaching ①. It is passed
+    through to `evidence.select`, whose `WARRANT_RELEVANCE` argues for what a
+    warrant does and why it satisfies ② on its own. Nothing else in the brief
+    changes: a warranted letter is composed by the same composer, from the same
+    facts, under the same gates — it is the *reason it is being written* that
+    differs, which is exactly what ② is a test of.
+    """
     recipient = session.execute(_RECIPIENT, {"person_id": person_id}).mappings().first()
     if recipient is None:
         raise LookupError(f"no person {person_id}")
@@ -151,6 +163,7 @@ def _brief(
         facts=live,
         reasons=scored.reasons,
         never_mention=never_mention,
+        warrant_fact_ids=warrant_fact_ids,
     )
 
     sender_name = user.get("display_name") or None
@@ -193,8 +206,17 @@ def generate(session: Session, lease: Lease) -> dict[str, Any]:
 
     regenerations = int(lease.payload.get("regenerations") or 0)
     feedback = tuple(lease.payload.get("feedback") or ())
+    # M9. `payload.warrant_fact_id` is set by `replies.referral.chain` and
+    # absent on every other generate item. One id rather than a list, because
+    # the only warrant this system has is one referral — a plural field would
+    # suggest a mechanism that does not exist.
+    warrant_fact_ids = tuple(
+        str(f) for f in (lease.payload.get("warrant_fact_id"),) if f
+    )
 
-    brief, selection, all_facts, voice = _brief(session, user_id, str(person_id), profile)
+    brief, selection, all_facts, voice = _brief(
+        session, user_id, str(person_id), profile, warrant_fact_ids
+    )
 
     # ② the Don't-Send gate. Before any token is spent, which is the other half
     # of why it exists: docs/06 says most slop originates as a draft that
@@ -305,6 +327,12 @@ def generate(session: Session, lease: Lease) -> dict[str, Any]:
         "abstained": list(report.abstained),
         "only_for_them": round(report.only_for_them, 4),
     }
+    if warrant_fact_ids:
+        out["warrant"] = {
+            "fact_ids": list(warrant_fact_ids),
+            "kind": lease.payload.get("warrant") or "unspecified",
+            "satisfied_gate_2": selection.warranted,
+        }
 
     if not report.passed and regenerations < MAX_REGENERATIONS:
         # §7.1: the retry is a row. Deduped on the draft so two ticks cannot

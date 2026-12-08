@@ -87,6 +87,39 @@ RULES: Final[tuple[Rule, ...]] = (
         reason="permanent — required to honour an opt-out that outlives the account (§11.11)",
     ),
     Rule("er_decision", None, reason="permanent — it is the training set (§9.7)"),
+    # ── M9. **An addition to §9.7's table, and the only one.** ───────────
+    #
+    # §9.7 has no row for a reply, because version 3.0 collected none. A reply
+    # body is the most personal text this database holds — somebody else's
+    # words about their own job, sent to one person — and leaving it with no
+    # stated lifetime would make §9.11's whole argument ("a retention policy
+    # that nothing executes is a statement of intent") true of the newest
+    # table in the schema.
+    #
+    # **730 days, matched to `draft_sent` on purpose.** A thread is the
+    # conversation one sent letter started, and two different lifetimes for the
+    # two halves of it produces the worse of both: a sent draft that outlives
+    # the reply it earned (so §7.13's fitting reads an outcome whose text is
+    # gone), or a reply that outlives the letter it answers (so the thread view
+    # shows a response to nothing).
+    #
+    # **The body is nulled; the row is kept.** `classification`, `confidence`,
+    # `classifier` and `received_at` are what §11.9's numerator and G23's
+    # eventual eval read, and they are not personal data about the sender in
+    # the way the prose is. Deleting the row would silently reduce a reply rate
+    # that has already been reported; this keeps the count honest and forgets
+    # the words. The same shape as `raw_document`, whose `evidence_hash`
+    # outlives its bytes.
+    Rule(
+        "message_body",
+        730,
+        """
+        UPDATE message
+           SET body_text = NULL
+         WHERE body_text IS NOT NULL
+           AND received_at < now() - make_interval(days => :days)
+        """,
+    ),
     # Not in §9.7's table, and it belongs to this job rather than to a second
     # one: the control plane's own queue is the fastest-growing table in a
     # 500 MB budget (§9.2), and a finished row has no reader after a week.

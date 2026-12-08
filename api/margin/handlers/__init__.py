@@ -46,6 +46,12 @@ owes it rather than looking like a bug. `send` stays in `work.USER_SCOPED`,
 where §7.11's enum put it and where Appendix B agrees: `outbox`, `thread` and
 `message` are all in the per-user half.
 
+M9 implements three kinds §7.1's DAG does not have — `poll`, `reply` and
+`resurface`, in `margin.handlers.replies` — so, like M5's `score`, they were
+never in `UNIMPLEMENTED` to be removed from. §11.4 was written after §7.1 and
+its loop has stages the original graph never drew. `poll` and `reply` are in
+`work.USER_SCOPED` and `resurface` is not, and that constant says why.
+
 M1 implements four of them — `ingest`, `extract`, `resolve`, `backfill` — in
 `margin.handlers.data`, and they are gone from `UNIMPLEMENTED` accordingly. One
 of those four, `extract`, completes with a count of zero because gap **G4**
@@ -135,6 +141,7 @@ from margin.handlers import data as _data  # noqa: E402,F401
 from margin.handlers import delivery as _delivery  # noqa: E402,F401
 from margin.handlers import emails as _emails  # noqa: E402,F401
 from margin.handlers import generation as _generation  # noqa: E402,F401
+from margin.handlers import replies as _replies  # noqa: E402,F401
 from margin.handlers import retain as _retain  # noqa: E402,F401
 from margin.handlers import retrieval as _retrieval  # noqa: E402,F401
 from margin.handlers import scoring as _scoring  # noqa: E402,F401

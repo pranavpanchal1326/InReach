@@ -60,6 +60,7 @@ from margin.account import consent, crypto
 from margin.account.routes import router as account_router
 from margin.deliver import outbox as outbox_mod
 from margin.deliver.routes import router as deliver_router
+from margin.replies.routes import router as replies_router
 from margin.listing import router as list_router
 from margin.generate import gates as gates_mod
 from margin.generate.routes import router as draft_router
@@ -140,6 +141,11 @@ app.include_router(draft_router)
 # other.
 app.include_router(list_router)
 app.include_router(deliver_router)
+
+# M9 — §11.4's reply loop. Declared after the deliver router because
+# `/replies/deliver` is the operator's counterpart to `/outbox/{id}/bounce`
+# and the two read as a pair; no path of either can shadow the other.
+app.include_router(replies_router)
 
 
 def require_tick_token(

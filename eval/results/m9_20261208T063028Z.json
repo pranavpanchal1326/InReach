@@ -1,0 +1,145 @@
+{
+  "generated_at": "2026-12-08T06:30:28.627087+00:00",
+  "settings": {
+    "reply_inbox": "bag",
+    "reply_classifier": "lexical",
+    "reply_confidence_floor": 0.55,
+    "referral_autosend": false
+  },
+  "threads": {
+    "threads": [
+      {
+        "thread_id": "830b924e-9c0f-40f2-83a0-94fcd3f7a82b",
+        "state": "open",
+        "person_id": "44a81437-c92d-4ab5-8a61-0e4cb5ad0ce8",
+        "person_name": "Drill Founder 01",
+        "company_name": null,
+        "inbound": 0,
+        "last_class": null,
+        "referrals": 0,
+        "last_event_at": "2026-12-08T06:24:33.325165+00:00",
+        "snooze_until": null
+      },
+      {
+        "thread_id": "07a6e0d2-11b2-4e5b-96f9-12bb4e9704ef",
+        "state": "replied",
+        "person_id": "d4138627-60df-42d6-abbd-0aa3ce4ddd07",
+        "person_name": "Drill Founder 03",
+        "company_name": "Drill Co 03",
+        "inbound": 2,
+        "last_class": "auto_reply",
+        "referrals": 0,
+        "last_event_at": "2026-12-08T06:30:02.123905+00:00",
+        "snooze_until": null
+      },
+      {
+        "thread_id": "dc6d2944-dea1-4444-909a-2b76891db676",
+        "state": "replied",
+        "person_id": "fcd44b1d-3638-43df-b7df-0cf9680e5925",
+        "person_name": "Drill Founder 02",
+        "company_name": null,
+        "inbound": 2,
+        "last_class": "auto_reply",
+        "referrals": 0,
+        "last_event_at": "2026-12-08T06:28:24.194472+00:00",
+        "snooze_until": null
+      }
+    ],
+    "reply_rate": {
+      "sent": 3,
+      "replies": 2,
+      "by_class": {
+        "auto_reply": 2,
+        "referral": 2
+      },
+      "excluded_from_numerator": {
+        "auto_reply": 2
+      },
+      "unclear": 0,
+      "unclassified": 0,
+      "rate": null,
+      "earned": false,
+      "threshold": 200,
+      "why_not_earned": "\u00a78.6 reports a reply rate once \u2265 200 letters have been sent; 3 have. The counts above are real and the ratio is not."
+    },
+    "graph": {
+      "edges": [
+        {
+          "at": "2026-12-08T06:30:02.123905+00:00",
+          "from_person_id": "d4138627-60df-42d6-abbd-0aa3ce4ddd07",
+          "from_name": "Drill Founder 03",
+          "to_person_id": "65731558-efb8-4052-8a6e-8852dd5793f3",
+          "to_name": "Ananya Iyer",
+          "company_id": "73a26e7a-518a-4f12-b236-364d004cf077",
+          "warrant_fact_id": "7cd3ab5726cde2fd1e22c11e3831b1f824385740fdcf9644c140e7cd0711616f",
+          "trigger": "imperative",
+          "confidence": 0.9
+        }
+      ],
+      "count": 1,
+      "people_reached_by_referral": 1
+    },
+    "snoozed_due": 0
+  },
+  "exit_test": {
+    "milestone": "M9",
+    "criterion": "a reply ingested, classified, and a referral chained into a new warranted draft \u00b7 out-of-office correctly not counted",
+    "criteria": {
+      "a_reply_was_ingested": true,
+      "every_ingested_reply_was_classified": true,
+      "a_referral_was_chained": true,
+      "the_referral_asserted_a_first_party_warrant_fact": true,
+      "the_chain_produced_a_warranted_draft": true,
+      "that_draft_is_bound_to_the_referral_fact": true,
+      "an_out_of_office_was_received": true,
+      "out_of_office_not_in_the_numerator": true,
+      "out_of_office_wrote_no_outreach_event": true,
+      "a_real_mailbox_was_polled": null,
+      "the_classifier_was_evaluated_against_labelled_replies": null
+    },
+    "unmet": [],
+    "unrun": [
+      "a_real_mailbox_was_polled",
+      "the_classifier_was_evaluated_against_labelled_replies"
+    ],
+    "why_unrun": {
+      "a_real_mailbox_was_polled": "\u00a70.4 forbids a credential in this repository, so no Gmail grant exists and `users.history.list` was never called. The poll stage is covered by tests/test_m9_poll.py against an injected client.",
+      "the_classifier_was_evaluated_against_labelled_replies": "G23 is open. M9 stores `classifier`, `confidence` and `classified_at` so the ~200-label evaluation becomes possible, and `POST /thread/{id}/classify` is how corrected labels enter the database. No accuracy figure is claimed."
+    },
+    "counts": {
+      "inbound": 4,
+      "classes": [
+        "auto_reply",
+        "referral"
+      ],
+      "warranted_drafts": 1,
+      "was_referred_by_facts": 1,
+      "referral_edges": 1,
+      "people_reached_by_referral": 1,
+      "outreach_events": {
+        "referral": 1,
+        "reply": 2,
+        "sent": 3
+      }
+    },
+    "reply_rate": {
+      "sent": 3,
+      "replies": 2,
+      "by_class": {
+        "auto_reply": 2,
+        "referral": 2
+      },
+      "excluded_from_numerator": {
+        "auto_reply": 2
+      },
+      "unclear": 0,
+      "unclassified": 0,
+      "rate": null,
+      "earned": false,
+      "threshold": 200,
+      "why_not_earned": "\u00a78.6 reports a reply rate once \u2265 200 letters have been sent; 3 have. The counts above are real and the ratio is not."
+    },
+    "pass": true,
+    "note": "`pass` reports the checkable criteria only. The two `unrun` rows are not failures and not passes; they are claims nobody has the evidence for yet, and the exit report repeats them."
+  }
+}

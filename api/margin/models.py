@@ -979,10 +979,17 @@ class Thread(Base):
     provider_thread_id: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"))
     last_event_at: Mapped[str] = _now()
+    # ── M9 (migration 0010). §11.4's `not_now` action is "extract any stated
+    #: timeframe → snooze and resurface", and four states with no timestamp
+    #: could express neither half of it.
+    snooze_until: Mapped[str | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
-        CheckConstraint("state IN ('open','replied','closed','bounced')", name="state"),
+        CheckConstraint(
+            "state IN ('open','replied','snoozed','closed','bounced')", name="state"
+        ),
         Index("ix_thread_user_id_state", "user_id", "state"),
+        Index("ix_thread_snoozed", "snooze_until", postgresql_where=text("state = 'snoozed'")),
     )
 
 
@@ -1000,20 +1007,54 @@ class Message(Base):
     classification: Mapped[str | None] = mapped_column(Text)
     received_at: Mapped[str] = _now()
 
+    # ── M9 (migration 0010). Each is argued there, column by column.
+    #: `In-Reply-To` alone is not enough: a client that rewrites it on a
+    #: forward still carries the original id here, and §11.4 threads on both
+    #: and never on the subject line.
+    references_header: Mapped[str | None] = mapped_column(Text)
+    #: Who replied — not derivable from the thread, which names the person we
+    #: wrote *to*. `wrong_person` and `referral` are the two classes whose
+    #: whole content is that those are different.
+    from_address: Mapped[str | None] = mapped_column(Text)
+    #: The provider's own id, uniquely indexed. This is what makes a
+    #: re-delivered `historyId` page a no-op instead of a second referral.
+    provider_msg_id: Mapped[str | None] = mapped_column(Text)
+    #: G23 in three columns: which classifier, how sure, and when. Without
+    #: them M9 produces labels and no way to ever score them.
+    classifier: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[float | None] = mapped_column(REAL)
+    classified_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
+
     __table_args__ = (
         CheckConstraint("direction IN ('outbound','inbound')", name="direction"),
-        # §11.4's seven classes. G23: unmeasured, and `auto_reply` is the one
-        # that must not be wrong — a false negative corrupts §7.13's priors.
+        # §11.4's seven classes, plus the two of migration 0001's that §11.4
+        # lacks and the poll still needs — `bounce` (a DSN arrives in the
+        # mailbox) and `unclear` (the classifier must be able to abstain,
+        # because G23 has no eval set and a model with no abstention turns
+        # unmeasured accuracy into confident wrong labels). Migration 0010
+        # renamed three of 0001's to §11.4's names and says why.
         CheckConstraint(
             "classification IS NULL OR classification IN "
-            "('positive','referral','decline','later','auto_reply','bounce','unclear')",
+            "('interested','not_now','referral','wrong_person','rejection',"
+            "'auto_reply','unsubscribe','bounce','unclear')",
             name="classification",
+        ),
+        CheckConstraint(
+            "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
+            name="confidence_range",
         ),
         Index(
             "ix_message_rfc_message_id",
             "rfc_message_id",
             postgresql_where=text("rfc_message_id IS NOT NULL"),
         ),
+        Index(
+            "ix_message_provider_msg_id",
+            "provider_msg_id",
+            unique=True,
+            postgresql_where=text("provider_msg_id IS NOT NULL"),
+        ),
+        Index("ix_message_thread_received", "thread_id", "received_at"),
     )
 
 

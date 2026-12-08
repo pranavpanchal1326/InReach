@@ -146,7 +146,7 @@
     "checks": [
       [
         "ck_audit_log_action",
-        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text, 'profile_correction'::text, 'send_blocked'::text])"
+        "action = ANY (ARRAY['send'::text, 'approve'::text, 'mailbox_connect'::text, 'mailbox_revoke'::text, 'erasure'::text, 'forensics_view'::text, 'sending_setting_change'::text, 'retention_delete'::text, 'login'::text, 'export'::text, 'account_delete'::text, 'er_decision'::text, 'unsubscribe'::text, 'profile_correction'::text, 'send_blocked'::text, 'referral_recorded'::text])"
       ]
     ],
     "columns": [
@@ -1666,7 +1666,11 @@
     "checks": [
       [
         "ck_message_classification",
-        "classification IS NULL OR (classification = ANY (ARRAY['positive'::text, 'referral'::text, 'decline'::text, 'later'::text, 'auto_reply'::text, 'bounce'::text, 'unclear'::text]))"
+        "classification IS NULL OR (classification = ANY (ARRAY['interested'::text, 'not_now'::text, 'referral'::text, 'wrong_person'::text, 'rejection'::text, 'auto_reply'::text, 'unsubscribe'::text, 'bounce'::text, 'unclear'::text]))"
+      ],
+      [
+        "ck_message_confidence_range",
+        "confidence IS NULL OR confidence >= 0::double precision AND confidence <= 1::double precision"
       ],
       [
         "ck_message_direction",
@@ -1721,6 +1725,42 @@
         "name": "received_at",
         "nullable": false,
         "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "references_header",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "from_address",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "provider_msg_id",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "classifier",
+        "nullable": true,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "confidence",
+        "nullable": true,
+        "type": "real"
+      },
+      {
+        "default": null,
+        "name": "classified_at",
+        "nullable": true,
+        "type": "timestamptz"
       }
     ],
     "foreign_keys": [
@@ -1737,9 +1777,24 @@
     ],
     "indexes": [
       [
+        "ix_message_provider_msg_id",
+        [
+          "provider_msg_id"
+        ],
+        true
+      ],
+      [
         "ix_message_rfc_message_id",
         [
           "rfc_message_id"
+        ],
+        false
+      ],
+      [
+        "ix_message_thread_received",
+        [
+          "received_at",
+          "thread_id"
         ],
         false
       ]
@@ -2689,7 +2744,7 @@
     "checks": [
       [
         "ck_thread_state",
-        "state = ANY (ARRAY['open'::text, 'replied'::text, 'closed'::text, 'bounced'::text])"
+        "state = ANY (ARRAY['open'::text, 'replied'::text, 'snoozed'::text, 'closed'::text, 'bounced'::text])"
       ]
     ],
     "columns": [
@@ -2728,6 +2783,12 @@
         "name": "last_event_at",
         "nullable": false,
         "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "snooze_until",
+        "nullable": true,
+        "type": "timestamptz"
       }
     ],
     "foreign_keys": [
@@ -2753,6 +2814,13 @@
       ]
     ],
     "indexes": [
+      [
+        "ix_thread_snoozed",
+        [
+          "snooze_until"
+        ],
+        false
+      ],
       [
         "ix_thread_user_id_state",
         [

@@ -276,6 +276,70 @@ class Settings(BaseSettings):
     transport have no sending domain worth resolving, and a test suite that
     made four DNS queries per send would be a suite that fails on a train."""
 
+    # ── M9, the reply loop (§11.4) ─────────────────────────────────────
+    reply_inbox: str = Field("bag", alias="REPLY_INBOX")
+    """`gmail` or `bag`. §11.4 specifies Gmail `historyId` polling; the default
+    here is `bag`.
+
+    The same inversion as `SEND_TRANSPORT`, and it must be read with the same
+    plainness: `bag` **does not read a mailbox**. It takes its messages from a
+    directory of `.eml` files and drives the whole reply loop — the cursor, the
+    `In-Reply-To` match, the classifier, every action in §11.4's table, the
+    referral chain and the warranted draft. Every figure measured against it is
+    a figure about this system and not about Gmail, and
+    `docs/milestones/m9-exit-report.md` says so where it cannot be missed.
+
+    It pairs with `SEND_TRANSPORT=record` on purpose: `record` writes `.eml`
+    and `bag` reads it, so the headers that thread a replayed reply to its
+    letter are the headers the send path actually produced."""
+
+    reply_bag_dir: str = Field("", alias="MARGIN_REPLY_DIR")
+    """Where `REPLY_INBOX=bag` reads the messages it did not receive.
+
+    Empty means an empty bag, which is what most of the test suite wants — a
+    poll that finds nothing is the ordinary case and should need no fixture. A
+    directory is what the exit drill wants."""
+
+    reply_classifier: str = Field("lexical", alias="REPLY_CLASSIFIER")
+    """`lexical`, `groq` or `ollama`. §11.4 specifies "a local model, few-shot,
+    over the reply body"; the default here is `lexical`.
+
+    **The headers are not part of this choice**, and that is the one deviation
+    from §11.4 worth stating in the configuration itself: RFC 3834's
+    `Auto-Submitted: auto-replied` is decisive evidence that a message is an
+    out-of-office, and §11.4's own reason for giving `auto_reply` a row —
+    "counting an out-of-office as a reply corrupts every downstream metric and
+    every fitted prior in §7.13" — is an argument for deciding it from the
+    header rather than from a model's reading of the prose. So
+    `margin.replies.classify` reads headers first, whatever this is set to, and
+    this setting chooses what classifies the *rest*.
+
+    `lexical` is a transparent pattern classifier, not a mock: its rules are
+    data in one dictionary, every verdict carries the rule that fired, and it
+    abstains to `unclear` rather than guessing. What it cannot do is read a
+    sentence it has no pattern for, and G23 is open precisely because there is
+    no labelled set here to say how often that happens."""
+
+    reply_confidence_floor: float = Field(0.55, alias="REPLY_CONFIDENCE_FLOOR")
+    """Below this, a classification becomes `unclear` and a person decides.
+
+    G23 names `auto_reply` as the class that must not be wrong, and this is the
+    knob that trades the two error directions against each other for the other
+    six. It is not applied to the header rules, which are evidence rather than
+    inference, and it is not applied to `unsubscribe`, which §11.5 requires be
+    honoured on a weaker signal than it would take to act on anything else."""
+
+    referral_autosend: bool = Field(False, alias="REFERRAL_AUTOSEND")
+    """Whether a referral-warranted draft goes to the outbox or to review.
+
+    False, and this is the one place M9 declines a capability it has. §11.4
+    calls the referral chain "the highest-value event in cold outreach" and the
+    chain ends at a *draft*; §6's whole review interface exists because a
+    letter is sent by a person and not by a pipeline. A referral extracted from
+    free text by the patterns in `margin.replies.referral` is exactly the kind
+    of inference that should meet a human before it meets a stranger's inbox,
+    and the name of the person it writes to was typed by somebody else."""
+
     # ── M4, the account layer (Part XI) ────────────────────────────────
     mailbox_key: str = Field("", alias="MAILBOX_KEY")
     """Base64 of 32 random bytes — the libsodium secretbox key for §11.3's

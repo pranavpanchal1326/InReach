@@ -41,6 +41,10 @@ playwright-report/
 # not. Keeping both would make every soak run a diff.
 eval/results/*.worker.log
 eval/results/*.log
+# `SEND_TRANSPORT=record` writes one `.eml` per drill message here. M8 commits
+# the single sample it argues about (`m8_sample.eml`); the rest is per-run
+# output like the logs above, and committing it would make every drill a diff.
+eval/results/m8_eml/
 !eval/results/README.md
 
 # ── editor and OS ─────────────────────────────────────────────────────

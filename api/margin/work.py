@@ -42,6 +42,32 @@ PRIORITY: Final[dict[str, int]] = {
     # `work_id`, which is arrival order.
     "score": 4,
     "enrich": 4,
+    # M9. §7.1's DAG has neither, because §11.4 was written after it — the
+    # same situation `score` was in. Both share priority 2 with `gate`, and
+    # the sharing is argued rather than convenient:
+    #
+    # `poll` and `reply` are **live work about a real person who has already
+    # written back**, which puts them above everything in the 3–9 band by
+    # §7.11's own rule ("a 2.3M-row MCA import cannot delay a letter"), and
+    # below `send` at 1 because a letter already approved and rendered is the
+    # one thing in this queue that a person is waiting on.
+    #
+    # Sharing with `gate` rather than taking a number of their own is the
+    # choice §7.11's 1–9 CHECK forces, and the right one here: a reply to
+    # classify and a draft to re-gate are both cheap, both bounded, and
+    # neither is waiting on the other. Within one priority the order is
+    # `work_id`, which is arrival order — so a reply that arrived before a
+    # regeneration was asked for is handled first.
+    #
+    # **`reply`'s position is not a safety mechanism**, and `handlers.replies`
+    # says so at length: an unsubscribe is honoured by the guard inside the
+    # send's transaction, not by being classified sooner.
+    "poll": 2,
+    "reply": 2,
+    # `resurface` is a sweep, and it belongs with the other sweeps. It shares
+    # 4 with `score` and `enrich` for want of a free slot; unlike them it is
+    # one indexed UPDATE, so its position costs nothing either way.
+    "resurface": 4,
     "extract": 5,
     "resolve": 6,
     "embed": 7,
@@ -72,7 +98,18 @@ PRIORITY: Final[dict[str, int]] = {
 #: and the same company scored for two users is two rows by design. A
 #: corpus-scoped `score` would have to pick one user's profile to rank the
 #: world against.
-USER_SCOPED: Final[frozenset[str]] = frozenset({"score", "generate", "gate", "send"})
+#: **M9 adds `poll` and `reply` and deliberately not `resurface`.** The test
+#: §11.1 states, applied for the third time: which half of Appendix B does the
+#: work write to? `poll` reads one user's `mailbox` and writes `message` rows
+#: under their `thread`; `reply` writes `thread`, `outreach_event` and
+#: `audit_log`, all of them per-user. `resurface` is a single indexed `UPDATE`
+#: over every due snooze in the table — it writes per-user rows, but it is not
+#: *about* a user, and giving it a `user_id` would turn one query into one
+#: query per account to answer a question the index already answers in one
+#: pass. The same shape as `embed`, and for the same reason.
+USER_SCOPED: Final[frozenset[str]] = frozenset(
+    {"score", "generate", "gate", "send", "poll", "reply"}
+)
 
 #: Retry backoff, in seconds, indexed by attempt. Short enough that a transient
 #: failure clears within one tick; long enough that a broken source is not

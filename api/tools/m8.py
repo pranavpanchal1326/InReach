@@ -274,8 +274,20 @@ def _arm(count: int) -> dict[str, Any]:
 
 
 def _seed_recipient(session: Any, n: int, address: str) -> str:
-    """One person with one confirmed address. No facts: the drill is about the
-    send path, and a fixture that built a fact ledger would be measuring M1."""
+    """One person at one company, with one confirmed address.
+
+    **No facts**: the drill is about the send path, and a fixture that built a
+    fact ledger would be measuring M1.
+
+    **But a company, and an affiliation.** A founder affiliated with nothing is
+    not a row this corpus can produce — every person in it arrives through a
+    company — and the omission had a consequence beyond realism: §11.4 scopes a
+    referral to the company the referrer is at, so `replies.referral.chain`
+    (correctly) refuses to write a referred person with no company to attach
+    them to. M9's drill therefore classified a referral and chained nothing,
+    and the thing at fault was this fixture's premise rather than either loop.
+    An affiliation is not a `fact`, so the paragraph above still holds.
+    """
     entity_id = session.execute(
         text(
             "INSERT INTO entity (kind, canonical_name) VALUES ('person', :name) "
@@ -293,6 +305,27 @@ def _seed_recipient(session: Any, n: int, address: str) -> str:
         ).scalar_one()
     )
     domain = address.rsplit("@", 1)[1]
+    company_entity = session.execute(
+        text(
+            "INSERT INTO entity (kind, canonical_name) VALUES ('company', :name) "
+            "RETURNING entity_id"
+        ),
+        {"name": f"Drill Co {n:02d}"},
+    ).scalar_one()
+    company_id = session.execute(
+        text(
+            "INSERT INTO company (entity_id, name, domain, hq_city) "
+            "VALUES (CAST(:e AS uuid), :name, :d, 'Pune') RETURNING company_id"
+        ),
+        {"e": company_entity, "name": f"Drill Co {n:02d}", "d": domain},
+    ).scalar_one()
+    session.execute(
+        text(
+            "INSERT INTO affiliation (person_id, company_id, role, valid_from) "
+            "VALUES (CAST(:p AS uuid), CAST(:c AS uuid), 'Founder', CURRENT_DATE)"
+        ),
+        {"p": person_id, "c": company_id},
+    )
     session.execute(
         text(
             "INSERT INTO email_candidate (person_id, address, address_sha256, pattern, "

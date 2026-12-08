@@ -81,6 +81,32 @@ MAX_PER_PREDICATE: Final = 2
 #: docs/06 ②: "fewer than two facts clear `strong`" is a refusal.
 MIN_STRONG_FACTS: Final = 2
 
+#: Relevance given to a **warrant** — a fact named by the caller as the reason
+#: this letter is being written at all. M9 has exactly one: §11.4's referral.
+#:
+#: A warrant is `strong` by construction, and it satisfies ② on its own. Both
+#: halves of that are decisions, and the second one is the larger:
+#:
+#: **Why `strong`.** `relevance` is §7.7's estimate of whether the *sender's*
+#: profile makes a fact worth mentioning — a model's guess. A referral is not a
+#: guess: a person who knows the recipient has said, in writing, that this
+#: contact should happen. Running that through the ranker would score it by how
+#: well a reason sentence could be written about it, which is the wrong
+#: question asked of the one fact in the ledger that was authored by a human
+#: about this specific pairing.
+#:
+#: **Why it is enough on its own.** ② asks *is there anything to say that is
+#: true of them and not of everyone?* §11.4 answers it directly: "*'Rohan
+#: suggested I write to you'* is not cold outreach at all, and it sits in a
+#: different reply-rate class entirely." The honest counter-argument is that a
+#: letter whose only content is the referral says nothing about the recipient,
+#: and that is true — it is a different letter, not a worse one, and G4's
+#: generic-remainder test still measures it. What would be indefensible is the
+#: reverse: refusing to write to somebody their colleague specifically pointed
+#: us at, because the corpus happens to hold only one public fact about them.
+#: That is the Don't-Send gate firing on the best lead in the system.
+WARRANT_RELEVANCE: Final = 1.0
+
 #: `strong` = relevance > 0.5 **and** specificity at or above the candidate
 #: median (docs/06 ②).
 STRONG_RELEVANCE: Final = 0.5
@@ -275,6 +301,12 @@ class Selection:
     specificity_median: float
     strong_count: int
     corpus_size: int = 0
+    #: Whether ② was satisfied by a warrant rather than by the strong-fact
+    #: count (`WARRANT_RELEVANCE`). Stored on the draft, because "this letter
+    #: was written because somebody referred them" is the single most
+    #: important thing a reviewer can know about it, and inferring it from a
+    #: predicate in the binding list is not the same as being told.
+    warranted: bool = False
 
     @property
     def specificity_measurable(self) -> bool:
@@ -295,6 +327,7 @@ class Selection:
             "refusal": self.refusal,
             "specificity_median": round(self.specificity_median, 4),
             "strong_count": self.strong_count,
+            "warranted": self.warranted,
             "corpus_size": self.corpus_size,
             "specificity_measurable": self.specificity_measurable,
             "thresholds": {
@@ -303,6 +336,7 @@ class Selection:
                 "max_facts": MAX_FACTS,
                 "max_per_predicate": MAX_PER_PREDICATE,
                 "idf_min_corpus": IDF_MIN_CORPUS,
+                "warrant_relevance": WARRANT_RELEVANCE,
             },
         }
 
@@ -430,6 +464,7 @@ def select(
     reasons: Sequence[rank.Reason] = (),
     never_mention: Sequence[str] = (),
     today: date | None = None,
+    warrant_fact_ids: Sequence[str] = (),
 ) -> Selection:
     """Score every candidate fact, diversify, cap, and decide ② (docs/06).
 
@@ -437,6 +472,12 @@ def select(
     the ranker could write a sentence about is relevant to *this* sender, and
     a fact it could not is not. That is the load-bearing join between ranking
     and messaging that PLAN.md's second commitment asserts, made mechanical.
+
+    `warrant_fact_ids` names facts the caller is writing *because of* —
+    M9's referral is the only one — and `WARRANT_RELEVANCE` says what that
+    does and why. A warrant that is in `never_mention` is still dropped: the
+    user's blocklist outranks the reason for the letter, because a letter the
+    sender would not have written is not improved by being warranted.
 
     `never_mention` is `profile.constraints.never_mention`, applied **here**
     as well as in G1. docs/06 says it is "a hard blocklist checked in gate 1,
@@ -459,6 +500,7 @@ def select(
             by_fact[reason.fact_id] = reason
 
     banned = [b.strip().casefold() for b in never_mention if b and b.strip()]
+    warrants = {w for w in warrant_fact_ids if w}
 
     scored: list[Candidate] = []
     for fact in facts:
@@ -481,7 +523,9 @@ def select(
                 else fact.get("valid_from")
             ),
             relevance=(
-                round(
+                WARRANT_RELEVANCE
+                if fact["fact_id"] in warrants
+                else round(
                     RELEVANCE_WITH_REASON
                     + RELEVANCE_REASON_RANGE * min(1.0, reason.weight),
                     4,
@@ -525,8 +569,16 @@ def select(
                 c,
                 strong=(
                     c.dropped_for is None
-                    and c.relevance > STRONG_RELEVANCE
-                    and c.specificity >= cut
+                    and (
+                        # A warrant is strong by construction. It is also
+                        # exempt from the specificity median, and that is not
+                        # a convenience: a referral is unique to one pairing
+                        # by definition, so its IDF is the corpus maximum and
+                        # comparing it against the median of facts about a
+                        # *company* is comparing two different populations.
+                        c.fact_id in warrants
+                        or (c.relevance > STRONG_RELEVANCE and c.specificity >= cut)
+                    )
                 ),
             )
         )
@@ -552,8 +604,10 @@ def select(
     banned_out = [c for c in marked if c.dropped_for is not None]
     strong = sum(1 for c in chosen if c.strong)
 
+    warranted = any(c.fact_id in warrants for c in chosen)
+
     refusal: str | None = None
-    if strong < MIN_STRONG_FACTS:
+    if strong < MIN_STRONG_FACTS and not warranted:
         refusal = (
             f"{strong} fact(s) clear the strong bar (relevance > {STRONG_RELEVANCE} "
             f"and specificity >= {cut:.3f}); {MIN_STRONG_FACTS} are needed. "
@@ -574,4 +628,5 @@ def select(
         specificity_median=cut,
         strong_count=strong,
         corpus_size=total,
+        warranted=warranted,
     )

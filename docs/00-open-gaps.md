@@ -273,3 +273,102 @@ rendered, the token is derived and unique, `POST /u/{token}` is tested — and
 whether Gmail draws its native control and posts to that URL is observable
 only from a real mailbox, which §0.4 keeps out of this repository. Same
 reason for listing it as G13.
+
+## Status after M9 (2026-12-08)
+
+Same convention: the bodies above stay as written. M9 is the reply loop, and
+a loop that reads a mailbox raises gaps a plan written against outbound work
+could not have had.
+
+**Narrowed by M9, and not closed.**
+
+- **G23 · reply classification accuracy** — the mechanism now exists and the
+  number still does not. Every classified row stores `classifier`,
+  `confidence` and `classified_at`; `POST /thread/{id}/classify` stores a
+  person's correction as `classifier = 'human'`, so a corrected label does not
+  carry the name of the model that got it wrong into the evaluation set it will
+  become. After a few hundred real replies, G23's ~200 labels are a query.
+  What reduces the exposure meanwhile is structural rather than statistical:
+  `auto_reply` is reached from RFC 3834 headers **before any model runs**, and
+  `classify.NOT_ENGAGEMENT` is a single constant, so §7.13's priors and
+  §11.9's numerator cannot drift apart about what counts as a reply. No
+  accuracy figure is claimed anywhere in M9.
+- **G6 · API contract** — Appendix C now carries M9's five, and keeps the two
+  it had already specified at the paths it specified them.
+
+**Still open, unchanged.** G2, G3, G4, G7, G8–G14 (the frontend set), G15–G31
+as listed. M9 touched none of them.
+
+### New, and each is a real limit of what shipped
+
+**The drill ran, and it found the defect that mattered.** `tools/m9.py drill`
+delivered three messages against rows `outbox.mark_sent` had actually written,
+and all three matched nothing: `mark_sent` stores the `Message-ID` **with** its
+angle brackets, as the header went out, while an inbound `In-Reply-To` is
+parsed without them, as RFC 5322 intends. Both sides correct, two spellings,
+compared with `=` — **no real reply could ever have matched a real letter**, and
+the branch it fell into is the privacy drop, which is designed to be silent.
+The whole suite passed throughout, because the test fixture wrote the bare
+form. `tools/m4.py connect-local` was added so the drill can run at all from a
+clean checkout, and it refuses unless both transports are already incapable of
+reaching a provider. The M9 exit report's §8.1 is the full account.
+
+**G32 — No mailbox has ever been polled.** §0.4 forbids a credential in this
+repository, so `users.history.list` has never been called against Gmail.
+`REPLY_INBOX` defaults to `bag`, which reads `.eml` files from a directory;
+`tests/test_m9_poll.py` drives the poll handler against an injected client and
+covers the cursor, the first-poll-reads-nothing rule, `Expired` resetting the
+cursor and admitting the gap, `Unavailable` backing off through `work.fail`,
+the per-id match-and-drop, and the cursor advancing last. Every one of those is
+a claim about **our** reaction to a provider's response. What is untested is
+Gmail: that `historyId` behaves as documented, that an expired cursor arrives
+as a 404 rather than something else, that `labelId=INBOX` filters what the docs
+say, and that a real mailbox's volume fits `MAX_PER_POLL = 50`.
+
+*Closing it:* one connected mailbox and one real reply. `tools/m9.py drill`
+already reports `poll_exercised: false` with this reason, so the gap is in the
+drill's own output and not only here. Listed for the reason G13 and G14 are:
+an unmet exit clause that lives only in a milestone report is one nobody
+re-reads.
+
+**G33 — The referral chain writes a person row from a regular expression.**
+This is the one M9 decision with real consequences, and the exit report argues
+it at length. `evidence.WARRANT_RELEVANCE` lets a single `was_referred_by`
+fact satisfy §7.9's Don't-Send gate alone, and that fact is asserted by code
+that parsed a sentence. Four things bound it and none of them is the pattern
+being good: `extract` refuses rather than guesses; `never_mention` still
+outranks the warrant; `REFERRAL_AUTOSEND` is false so the chain ends in
+`review`; and an address is taken from outside the referral sentence only when
+a token of its local part matches the referred name.
+
+*What is still open:* the extractor has never met a real referral. Two of M9's
+five defects were failures of that refusal being **too strict** — a global
+`re.IGNORECASE` that made `[A-Z]` match lowercase, and an address one sentence
+away being dropped — which is the direction to fail in, and is also evidence
+that the patterns were written against imagined mail. The honest measurement
+is precision on real referrals, and it needs the same thing G32 does.
+
+**G34 — `POST /thread/{id}/correct` is specified and not built.** §11.8's
+in-thread correction sends an outbound *letter* after the system made a wrong
+claim — with its own gates, its own audit trail and its own decision about
+what happens to the provenance of a sentence written to retract another. It is
+a sibling of `classify`, not a version of it. Appendix C lists it as `NOT
+BUILT` rather than dropping it, and M9 did not improvise it for the reason M7
+did not improvise G8's generated client.
+
+**G35 — The referral graph is an asset with no picture of it.** §11.4: "the
+graph is the asset; the list is not". `stats.graph` returns edges with both
+endpoints named and `GET /replies/graph` serves them; nothing renders them, and
+S5's thread view is specified and unbuilt. The data shipped ahead of the
+screen deliberately — the claim that every referral edge raises the value of
+the whole dataset is checkable only if the edges can be read — but a list of
+edges is not the asset the sentence describes.
+
+**G36 — A resurfaced thread does nothing.** `on_not_now` snoozes for 90 days
+and the nightly `resurface` cadence returns the thread to `open` with a
+`resurfaced` edge. Nothing composes the follow-up. §11.4's "check back in Q3"
+currently means the user does the checking, and the system's contribution is
+to put the thread back in front of them on the right day. Composing a
+follow-up needs a draft bound to the *earlier conversation* rather than to
+public facts, which is a §7.9 question — what warrants a second letter — and
+not a scheduling one.
