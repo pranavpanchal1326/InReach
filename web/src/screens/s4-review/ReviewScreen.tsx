@@ -87,7 +87,12 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
     mutationFn: () => api.approve(draftId, `approve:${draftId}`),
     onSuccess: (result) => {
       setRefusal(null);
-      say(`Queued for ${result.outbox.recipient} · nothing sends until a tick claims it`, 'Undo');
+      // No undo offered. The approval and its outbox row are one commit and
+      // there is no route that withdraws a queued row, so a `⌘Z` here would
+      // be a promise the product cannot keep — on the one action where a
+      // broken promise costs most. (Hold accepts only `review`, `gating` and
+      // `generating`, so it is not a way back either.) docs/23 tracks it.
+      say(`Queued for ${result.outbox.recipient} · nothing sends until a tick claims it`);
       void client.invalidateQueries({ queryKey: ['draft', draftId] });
       void client.invalidateQueries({ queryKey: ['outbox'] });
     },
@@ -132,15 +137,25 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
     [sentences.length],
   );
 
-  const toggleCut = useCallback(() => {
+  const flip = useCallback((line: number) => {
     setCutLines((was) => {
       const next = new Set(was);
-      if (next.has(at)) next.delete(at);
-      else next.add(at);
-      say(next.has(at) ? `Line ${at + 1} marked · r rewrites it` : `Line ${at + 1} restored`, 'Undo');
+      if (next.has(line)) next.delete(line);
+      else next.add(line);
       return next;
     });
-  }, [at, say]);
+  }, []);
+
+  const toggleCut = useCallback(() => {
+    // Decided from the current set, outside the updater: React may run an
+    // updater twice, and a toast is not something to say twice.
+    const marking = !cutLines.has(at);
+    flip(at);
+    say(
+      marking ? `Line ${at + 1} marked · r rewrites it` : `Line ${at + 1} restored`,
+      () => flip(at),
+    );
+  }, [at, cutLines, flip, say]);
 
   const toggleRedaction = useCallback(() => {
     setRedacted((was) => {

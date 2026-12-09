@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client';
 import './tokens/tokens.css';
 import './app.css';
 import { ToastProvider } from './components/Toast';
+import { shouldRetry } from './lib/api/client';
 import { KeymapProvider } from './lib/keyboard/useKeymap';
 import { router } from './router';
 
@@ -24,7 +25,8 @@ const client = new QueryClient({
       // (§listing: two queries over the whole scored set) every time the user
       // alt-tabs. The queue and the outbox poll on their own terms instead.
       refetchOnWindowFocus: false,
-      retry: 1,
+      // Never a 4xx — see `shouldRetry`.
+      retry: shouldRetry,
       staleTime: 10_000,
     },
   },

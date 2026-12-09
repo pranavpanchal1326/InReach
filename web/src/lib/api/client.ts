@@ -200,18 +200,66 @@ async function call(
     const csrf = csrfToken();
     if (csrf) headers[CSRF_HEADER] = csrf;
   }
-  const response = await fetch(`${BASE}${path}`, {
-    method,
-    headers,
-    credentials: 'include',
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    });
+  } catch {
+    // `fetch` rejects only when no response arrived at all: the API is down,
+    // the network is gone, or CORS refused the response. The browser's own
+    // sentence for all three is "Failed to fetch", which names nothing a
+    // person can act on, so it is replaced by one that does.
+    throw new ApiError(UNREACHABLE, {
+      title: 'Cannot reach InReach',
+      detail: `Nothing answered at ${BASE}. Check that the API is running, then try again.`,
+    });
+  }
   const text = await response.text();
-  const parsed: unknown = text ? JSON.parse(text) : null;
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      // A proxy's 502 page, or a platform's HTML error, is not a problem
+      // document. Parsing it would throw a `SyntaxError` about `<` and that
+      // would be the sentence on screen; the status line is the honest part.
+      if (response.ok) {
+        throw new ApiError(response.status, {
+          title: 'Unreadable response',
+          detail: `${method} ${path} did not return JSON.`,
+        });
+      }
+    }
+  }
   if (!response.ok) {
-    throw new ApiError(response.status, (parsed ?? {}) as Partial<Problem>);
+    const problem = parsed !== null && typeof parsed === 'object' ? parsed : {};
+    throw new ApiError(response.status, {
+      title: response.statusText || `HTTP ${response.status}`,
+      ...(problem as Partial<Problem>),
+    });
   }
   return parsed;
+}
+
+/** `ApiError.status` when no response arrived at all. */
+export const UNREACHABLE = 0;
+
+/**
+ * React Query's retry policy for every query in the app.
+ *
+ * A `4xx` is an answer, not a fault: a 401 retried is still signed out, a 409
+ * retried is still missing a profile, and each retry doubles the requests a
+ * signed-out first paint makes. Only what might succeed a moment later is
+ * retried, once: the network and the server's own failures.
+ */
+export function shouldRetry(failures: number, error: unknown): boolean {
+  if (failures >= 1) return false;
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+  return true;
 }
 
 export interface ListQuery {

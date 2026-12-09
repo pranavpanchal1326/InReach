@@ -332,6 +332,20 @@ it has been through `freeze_migrations.py`, `alembic check`, the Appendix B diff
 or the design gate. The milestone's own report describes two drift bugs that
 only a test run found; the gates that would catch the third have not run.
 
+### P1.9 — An approval cannot be taken back
+
+S4's approve toast used to read `⌘Z Undo`, and nothing bound `⌘Z`: the
+prompt was drawn, the key did nothing. The prompt is gone — an undo the
+product cannot perform is worse than none — and `⌘Z` now works where it can
+(a marked line, which is local state). What it cannot do is withdraw an
+approval: the approval and its outbox row commit together, `ck_outbox_state`
+has no state for "withdrawn by the sender", and `POST /draft/{id}/hold` admits
+only `review`, `gating` and `generating`. Closing it needs a forward-only
+migration adding that state, a `POST /outbox/{id}/withdraw` that succeeds only
+while the row is `queued` (never `leased`), and the toast's undo wired to it.
+Until then the window between approving and the next tick is real and
+unusable.
+
 ---
 
 ## P2 — quality claims unvalidated

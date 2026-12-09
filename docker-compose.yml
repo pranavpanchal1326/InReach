@@ -97,6 +97,36 @@ services:
       INGEST_ENABLED: 'false'
     ports: ['${API_PORT:-8000}:8000']
 
+  # The local stand-in for `.github/workflows/tick.yml`.
+  #
+  # §7.1: nothing calls the next stage directly — every stage writes a
+  # `work_item` and only `POST /tick` drains them. In production a scheduler
+  # calls it; here nothing did, so a fresh stack accepted a résumé and then
+  # never scored, generated or sent anything, while S2 said "the score stages
+  # run on a tick" about a tick that never came. A minute's cadence with a
+  # small budget keeps a dev machine responsive without crawling anything:
+  # `INGEST_ENABLED` is off above, so a tick only advances work you created.
+  ticker:
+    build: *image
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      api: { condition: service_started }
+    environment:
+      TICK_TOKEN: ${TICK_TOKEN:?}
+    command:
+      - sh
+      - -c
+      - >-
+        while true; do
+        curl -sS -o /dev/null -w 'tick %{http_code}\n'
+        -X POST http://api:8000/tick
+        -H "Authorization: Bearer $$TICK_TOKEN"
+        -H 'Content-Type: application/json'
+        --data '{"budget_ms": 20000}' --max-time 60 || true;
+        sleep 60;
+        done
+    restart: unless-stopped
+
   # Vite's dev server, not the built bundle: this service exists so the two
   # halves can be driven together, and `vite preview` would let a stale build
   # hide a CORS failure.
@@ -106,6 +136,9 @@ services:
     depends_on: [api]
     environment:
       VITE_API_BASE: http://localhost:${API_PORT:-8000}
+      # See `server.watch` in `web/vite.config.ts`: without it, edits made on
+      # the host never reach this container's dev server.
+      VITE_POLL: '1'
     volumes:
       - ./web:/web
       # A named volume over `node_modules` so the container's install — Linux

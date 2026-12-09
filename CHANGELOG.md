@@ -15,6 +15,35 @@ does not).
 
 In progress. No exit report yet, so nothing here is closed.
 
+- **Seven defects found by driving the composed stack in a browser**, each
+  invisible to the suites because none of them signs out, loses the network,
+  or presses a key the interface advertises:
+  - *The pipeline never moved under compose.* Nothing called `POST /tick`, so
+    a fresh stack took a résumé and then never scored, drafted or sent, and
+    `/health` sat at 503. A `ticker` service now stands in for `tick.yml`.
+  - *Edits never reached the compose dev server* on a Windows or macOS host —
+    a bind mount raises no file events in the container. `VITE_POLL` turns on
+    polling there and nowhere else.
+  - *Sign-out left you signed in, on screen.* A refetch that fails keeps its
+    last data, so "Connected as …" stayed after the session ended, along with
+    every cached answer for the next person on that tab. The cache is now
+    reset.
+  - *S4 offered `⌘Z Undo` after approving, and nothing bound `⌘Z`.* An undo is
+    now a function the toast runs — by key or by click — and is offered only
+    where one exists (a marked line). Approval has none; `docs/23` P1.9 says
+    what closing that needs. `⌘Z` inside a text field stays the field's.
+  - *S1 offered a signed-out visitor the whole résumé form*, which could only
+    fail on submit. It now asks them to sign in first.
+  - *Network and proxy failures surfaced as browser internals* ("Failed to
+    fetch", a `SyntaxError` about `<`). They are now problem-shaped, and a
+    `4xx` is no longer retried — which halves the requests a signed-out first
+    paint makes.
+  - *At 375px the list cut every reason to two words.* Rows stack on a phone
+    and the reason wraps. The palette also reaches all six screens now, not
+    three.
+  `web/tests/resilience.test.tsx` pins the client half; the gate still passes
+  all five rules with the desktop baselines unchanged.
+
 - **The SPA↔API seam is runnable.** `docker-compose.yml` and `.env.example`
   bring up the database, the migrations, the API and the web client with one
   command, with every credential interpolated and no value in the repository.

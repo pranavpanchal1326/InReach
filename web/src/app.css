@@ -1103,6 +1103,20 @@ body {
   display: flex;
   align-items: center;
   gap: var(--s-3);
+  /* A button now, because an undo has to be reachable without the key. The
+     toast itself stays click-through so it never blocks the page beneath;
+     only this control takes the pointer, and only while it is shown. */
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.toast[data-on='1'] .u {
+  pointer-events: auto;
+}
+.toast .u:hover {
+  color: var(--text-1);
 }
 
 ::selection {
@@ -1655,8 +1669,42 @@ body {
     flex-direction: column;
   }
 
+  /* Stacked, not side by side. At 375px the trail — three meters, the
+     activity strip, the address state — took most of the row and left the
+     reason two words wide ("same Go …"), with name and role wrapping one word
+     to a line beneath it. The reason is the row's whole argument (§5.2), so
+     on a phone it gets the full width and is allowed to wrap; the evidence
+     strip follows underneath. Row heights are measured, not assumed
+     (`measureElement`), so the virtual list stays correct. */
   .row {
     padding: var(--s-4) var(--s-5);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+
+  .row .why {
+    white-space: normal;
+  }
+
+  .row .who {
+    flex-wrap: wrap;
+    gap: 0 var(--s-3);
+  }
+
+  .row .trail {
+    justify-content: space-between;
+  }
+
+  /* The numbers say it; the words did not fit beside them, and ran off the
+     edge as "Today's room7 /". The meter keeps its `aria-label`, so nothing
+     is lost to a screen reader. */
+  .side-foot .lbl span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* A letter's line numbers are forensics, and forensics is desk work. */

@@ -33,6 +33,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Pill } from '../../components/atoms';
+import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
 import type { Correction, ProfileField } from '../../lib/api/schema';
@@ -229,6 +230,12 @@ export function IntakeScreen(): React.ReactNode {
     }
     void picked.text().then((body) => setText(body.slice(0, MAX_CHARS)));
   };
+
+  // Signed out, the form below could only ever fail on submit — after the
+  // person had pasted a whole résumé into it. Say so before they start.
+  if (profile.error instanceof ApiError && profile.error.status === 401) {
+    return <Refusal error={profile.error} noun="résumé" />;
+  }
 
   const pending = Object.values(verdicts);
   const data = profile.data;

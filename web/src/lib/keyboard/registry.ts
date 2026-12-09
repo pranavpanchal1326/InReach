@@ -43,6 +43,17 @@ export interface Scope {
 /** Cannot be bound by a scope. §6.3. */
 export const RESERVED = ['Mod+k', 'Escape'] as const;
 
+/** Combos a text field owns. A scope may bind them, but never inside a field. */
+const NATIVE_EDITING: ReadonlySet<string> = new Set([
+  'Mod+z',
+  'Mod+Shift+z',
+  'Mod+y',
+  'Mod+a',
+  'Mod+c',
+  'Mod+v',
+  'Mod+x',
+]);
+
 /**
  * `event` -> canonical key string.
  *
@@ -190,6 +201,11 @@ export class Registry {
     if (!binding) return false;
     const isGlobal = key in this.globals;
     if (!isGlobal && isTextEntry(event.target) && !modified(key)) return false;
+    // A modified key normally passes the text-field exemption — that is what
+    // lets `Alt+r` work from a field. The editing combos are the exception:
+    // `⌘Z` in a textarea is the textarea's undo, and an app binding that took
+    // it would throw away the person's typing to undo something else.
+    if (!isGlobal && isTextEntry(event.target) && NATIVE_EDITING.has(key)) return false;
     binding.run();
     return true;
   }

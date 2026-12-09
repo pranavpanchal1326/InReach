@@ -46,6 +46,11 @@ export function Palette(): React.ReactNode {
               <Command.Item onSelect={go('/')}>People</Command.Item>
               <Command.Item onSelect={go('/review')}>Review queue</Command.Item>
               <Command.Item onSelect={go('/outbox')}>Sent</Command.Item>
+              {/* The sidebar's other three. A palette that can reach fewer
+                  screens than the nav is a second, worse nav. */}
+              <Command.Item onSelect={go('/intake')}>Résumé</Command.Item>
+              <Command.Item onSelect={go('/connect')}>Mailbox</Command.Item>
+              <Command.Item onSelect={go('/settings')}>Settings</Command.Item>
             </Command.Group>
 
             <Command.Group heading="Here">

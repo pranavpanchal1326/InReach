@@ -29,7 +29,16 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig({
   root: HERE,
   plugins: [react()],
-  server: { fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] }, port: 5173 },
+  server: {
+    fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
+    port: 5173,
+    // Compose bind-mounts `web/` into a Linux container, and a Windows or
+    // macOS host's edits raise no filesystem event inside it — so the dev
+    // server went on serving the code it started with, and a person editing
+    // a screen was looking at the old one. Polling is opt-in: it costs CPU
+    // on a native checkout, where the events arrive by themselves.
+    ...(process.env['VITE_POLL'] ? { watch: { usePolling: true, interval: 300 } } : {}),
+  },
   preview: { port: 4173 },
   build: {
     target: 'es2022',

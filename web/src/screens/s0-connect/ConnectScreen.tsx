@@ -140,8 +140,15 @@ export function ConnectScreen(): React.ReactNode {
     mutationFn: () => api.logout('logout'),
     onSuccess: () => {
       setSent(null);
-      void client.invalidateQueries({ queryKey: ['me'] });
+      // **Reset, not invalidate.** A query that refetches into an error keeps
+      // its last good `data`, so invalidating `['me']` left "Connected as …"
+      // on screen after the session had ended — and every other cached
+      // answer (the queue, the outbox, the profile) still in memory for the
+      // next person to sign in on this tab. Resetting drops all of it and
+      // refetches what is mounted, which now answers 401.
+      void client.resetQueries();
     },
+    onError: (error) => say(error instanceof ApiError ? error.detail || error.title : String(error)),
   });
 
   // ── signed out ────────────────────────────────────────────────────────
