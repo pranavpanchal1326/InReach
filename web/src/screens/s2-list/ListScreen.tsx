@@ -27,6 +27,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Meter, Pill, Signal } from '../../components/atoms';
+import { Refusal } from '../../components/Refusal';
 import { api } from '../../lib/api/client';
 import type { ListSearch } from '../../router';
 import type { ListResponse, Tier } from '../../lib/api/schema';
@@ -202,15 +203,10 @@ export function ListScreen(): React.ReactNode {
     });
   };
 
-  if (query.isError) {
-    const error = query.error as Error;
-    return (
-      <div className="empty">
-        <h2>The list did not load</h2>
-        <p>{error.message}</p>
-      </div>
-    );
-  }
+  // Two of the three answers here are onboarding, not failure: a 401 is
+  // "sign in" and the route's 409 is "no profile yet". `Refusal` is where
+  // that distinction lives, for all four screens that make it.
+  if (query.isError) return <Refusal error={query.error} noun="list" />;
 
   if (!head) {
     return (

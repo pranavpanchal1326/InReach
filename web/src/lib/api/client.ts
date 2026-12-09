@@ -122,6 +122,63 @@ function expect<T>(route: Route, path: string, body: unknown): T {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
+/**
+ * The longest `Idempotency-Key` this client will put on the wire.
+ *
+ * Not a protocol limit — there is none — but a header is a shared budget and
+ * `correct:${JSON.stringify(corrections)}` has no upper bound at all.
+ */
+const KEY_MAX = 96;
+
+/** Everything outside RFC 9110's token grammar that we are willing to keep. */
+const KEY_UNSAFE = /[^A-Za-z0-9._:-]/g;
+
+/**
+ * 64-bit FNV-1a over the UTF-8 bytes, as hex.
+ *
+ * `BigInt` rather than two 32-bit halves because the halves are where this
+ * gets written wrong, and this runs once per mutation — not in a loop that
+ * anyone will profile.
+ */
+function fnv1a64(value: string): string {
+  const PRIME = 0x100000001b3n;
+  const MASK = 0xffffffffffffffffn;
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(value)) {
+    hash = ((hash ^ BigInt(byte)) * PRIME) & MASK;
+  }
+  return hash.toString(16).padStart(16, '0');
+}
+
+/**
+ * A logical action key, as a value a browser will actually send.
+ *
+ * **This is a real bug's fix, not a precaution.** S1 derived its key from the
+ * résumé — `intake:${text.length}:${text.slice(0, 64)}` — so that a double
+ * submit is one intake. A résumé's first 64 characters contain a newline, and
+ * a newline is not a legal header value: `fetch` threw
+ * `TypeError: Failed to execute 'fetch' on 'Window': Invalid value` before
+ * the request left the browser, and **every** résumé upload failed. Both
+ * suites were green, because jsdom's `fetch` does not enforce the grammar a
+ * browser enforces.  `PATCH /profile` and `PATCH /me/settings` build their
+ * keys out of `JSON.stringify` and were one non-Latin-1 character from the
+ * same failure.
+ *
+ * So the sanitising happens **here**, beside the minting, for the reason the
+ * minting is here: a screen cannot forget it, and a screen cannot reintroduce
+ * it by composing a key out of something a person typed.
+ *
+ * The hash of the *whole* key is what keeps it an idempotency key — two
+ * different résumés must not collapse into one retry once the unsafe
+ * characters are replaced. The readable prefix is kept so the value still
+ * says which action it belongs to in a log.
+ */
+export function headerSafeKey(key: string): string {
+  const digest = fnv1a64(key);
+  const prefix = key.replace(KEY_UNSAFE, '-').slice(0, KEY_MAX - digest.length - 1);
+  return `${prefix}.${digest}`;
+}
+
 async function call(
   method: Method,
   path: string,
@@ -132,7 +189,9 @@ async function call(
   if (method !== 'GET') {
     // Stable per logical action when the caller supplies one, random when it
     // does not. `crypto.randomUUID` is the only randomness in this file.
-    headers['Idempotency-Key'] = options.key ?? crypto.randomUUID();
+    headers['Idempotency-Key'] = options.key
+      ? headerSafeKey(options.key)
+      : crypto.randomUUID();
     // The other half of §11.2's double submit. Omitted when there is no
     // cookie to read — an unauthenticated mutation is going to be refused for
     // that reason, and sending an empty header would make it look like a CSRF

@@ -93,7 +93,12 @@ describe('the fetch wrapper', () => {
     document.cookie = 'margin_session_csrf=tok-42; path=/';
     const seen = stubFetch();
     await api.approve('draft-1', 'key-1');
-    expect(seen.headers()['Idempotency-Key']).toBe('key-1');
+    // Derived from `key-1` rather than equal to it: the key is hashed into a
+    // legal header value before it is sent, because a key built out of text
+    // a person typed is not one. `tests/idempotency-key.test.ts` specifies
+    // that derivation; here it matters only that the action is still
+    // identifiable and that a key is sent at all.
+    expect(seen.headers()['Idempotency-Key']).toMatch(/^key-1\.[0-9a-f]{16}$/);
   });
 
   it('sends no csrf header on a GET', async () => {

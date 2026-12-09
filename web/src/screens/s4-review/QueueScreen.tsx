@@ -12,6 +12,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Pill } from '../../components/atoms';
+import { Refusal } from '../../components/Refusal';
 import { api } from '../../lib/api/client';
 import { isTelemetry } from '../../lib/api/gates';
 import { ago } from '../../lib/format';
@@ -19,14 +20,7 @@ import { ago } from '../../lib/format';
 export function QueueScreen(): React.ReactNode {
   const query = useQuery({ queryKey: ['queue', 'review'], queryFn: () => api.queue('review') });
 
-  if (query.isError) {
-    return (
-      <div className="empty">
-        <h2>The queue did not load</h2>
-        <p>{(query.error as Error).message}</p>
-      </div>
-    );
-  }
+  if (query.isError) return <Refusal error={query.error} noun="queue" />;
   if (!query.data) {
     return (
       <div className="empty">

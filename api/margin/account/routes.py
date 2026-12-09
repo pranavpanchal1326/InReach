@@ -52,7 +52,7 @@ import time
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -248,10 +248,21 @@ async def magic_link(request: Request, body: MagicLinkRequest) -> JSONResponse:
 
 
 @router.get("/auth/callback")
-async def auth_callback(
-    request: Request, token: str, tz: str = "UTC"
-) -> JSONResponse:
-    """Spend a link, open a session, set the cookie (§11.2)."""
+async def auth_callback(request: Request, token: str, tz: str = "UTC") -> Response:
+    """Spend a link, open a session, set the cookie (§11.2).
+
+    **A browser is sent back to the client; everything else still gets the
+    JSON.** This route ends a flow that began on a screen, and it used to end
+    it on a JSON document at the API's origin: the cookie was set, the person
+    was signed in, and there was nothing on the page to click. The suite could
+    not see it — `TestClient` asks for `*/*` and reads the body — so the
+    product's front door was a dead end while 1,414 tests were green.
+
+    The cookies are set on the redirect itself, so the one response both
+    signs the person in and puts them in the product. See
+    `web.redirect_target` for why the destination cannot come from the
+    request.
+    """
     try:
         with db_session() as s:
             signed = auth.consume_link(s, token, timezone=tz)
@@ -270,16 +281,24 @@ async def auth_callback(
             title="Unusable timezone",
             detail=str(exc),
         )
-    response = JSONResponse(
-        {
-            "user_id": signed.user_id,
-            "email": signed.email,
-            "role": signed.role,
-            "timezone": signed.timezone,
-            "created_user": signed.created_user,
-            "expires_at": signed.expires_at.isoformat(),
-            "trace_id": request.state.trace_id,
-        }
+    body = {
+        "user_id": signed.user_id,
+        "email": signed.email,
+        "role": signed.role,
+        "timezone": signed.timezone,
+        "created_user": signed.created_user,
+        "expires_at": signed.expires_at.isoformat(),
+        "trace_id": request.state.trace_id,
+    }
+    # A new account has no profile, so the list it would land on is empty and
+    # the only useful next step is the résumé. An existing one goes to the
+    # list. 303, not 302: the flow ends here and a reload must not re-spend a
+    # link that is already spent.
+    back = web.redirect_target(request, "/intake" if signed.created_user else "/")
+    response: Response = (
+        RedirectResponse(back, status_code=status.HTTP_303_SEE_OTHER)
+        if back
+        else JSONResponse(body)
     )
     cfg = settings()
     response.set_cookie(
@@ -560,7 +579,7 @@ async def mailbox_connect(
 @router.get("/mailbox/callback/{provider}")
 async def mailbox_callback(
     request: Request, provider: str, code: str = "", state: str = "", error: str = ""
-) -> JSONResponse:
+) -> Response:
     """Finish OAuth: exchange the code, store the grant encrypted.
 
     The `state` carries the user, so this route does not need the session
@@ -630,6 +649,14 @@ async def mailbox_callback(
             title="Over-broad grant refused",
             detail=str(exc),
         )
+    # Google sends the person's *browser* here, so a browser is sent back to
+    # the screen that started the consent — the same reason as
+    # `auth_callback`, and the more visible of the two: a user who has just
+    # granted Gmail access to their own mailbox should not have to read JSON
+    # to find out it worked.
+    back = web.redirect_target(request, "/connect")
+    if back:
+        return RedirectResponse(back, status_code=status.HTTP_303_SEE_OTHER)
     return JSONResponse(
         {
             "mailbox_id": connected.mailbox_id,

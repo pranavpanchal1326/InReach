@@ -59,3 +59,45 @@ def needs_idempotency(request: Request, key: str | None) -> JSONResponse | None:
         title="Idempotency-Key required",
         detail="Appendix C: all mutations require an Idempotency-Key header.",
     )
+
+
+def wants_html(request: Request) -> bool:
+    """True when the caller is a browser following a link, not a client.
+
+    The test is `Accept`, and it is the right one rather than a convenient
+    one: a browser navigating to a URL sends `text/html` first by
+    specification, and nothing else does. `TestClient` sends `*/*`, `curl`
+    sends `*/*`, and `fetch` in this product's own client sends
+    `application/json` because `call()` sets it. So the JSON contract is
+    unchanged for every caller that is reading a body, and only the caller
+    that is *looking at a page* is sent to a page.
+    """
+    return "text/html" in request.headers.get("accept", "")
+
+
+def redirect_target(request: Request, path: str) -> str | None:
+    """Where to send a browser that has just finished a flow, or `None`.
+
+    `None` for an API client, and `None` for a deployment that has configured
+    neither `WEB_BASE_URL` nor `CORS_ORIGINS` — there the JSON answer is the
+    only answer there has ever been, and inventing a redirect to a client
+    that may not exist would be worse than the document.
+
+    The path is a literal from the calling route, never anything a request
+    carried: a redirect target taken from a query parameter is an open
+    redirect, and a sign-in callback is exactly where one would be wanted.
+    """
+    if not wants_html(request):
+        return None
+    base = settings().web_base_url.strip().rstrip("/")
+    if not base:
+        # `perimeter` imports nothing from this module, so this is not a cycle.
+        # It is imported here rather than at module scope because `app` builds
+        # its middleware from `perimeter` while importing the routers.
+        from margin import perimeter
+
+        origins = perimeter.cors_origins()
+        base = origins[0].rstrip("/") if origins else ""
+    if not base:
+        return None
+    return f"{base}{path}"

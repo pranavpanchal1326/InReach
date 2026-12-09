@@ -401,6 +401,24 @@ class Settings(BaseSettings):
     credentialed request, so it would block the client rather than allow it.
     `MARGIN_ENV=development` adds Vite's dev and preview origins."""
 
+    web_base_url: str = Field("", alias="WEB_BASE_URL")
+    """Where the SPA lives, so a link in an email can come back to it.
+
+    **Found by following a sign-in link in a browser.** `GET /auth/callback`
+    and `GET /mailbox/callback/{provider}` both end a flow that *began* in the
+    client, and both answered with `JSONResponse`. The session cookie was set
+    correctly and the person was left looking at a JSON document on the API's
+    origin, with nothing on the page leading back to the product. Every test
+    passed, because `TestClient` reads the body and a body was there.
+
+    Empty means "derive it": the first entry of `CORS_ORIGINS`, which is
+    exactly the origin the SPA calls from, and which `docker-compose.yml`
+    already derives from `WEB_PORT`. A same-origin deployment needs neither
+    and gets neither — `web.redirect_target()` returns `None` and the JSON
+    answer stands, which is also what an API client gets at any deployment.
+
+    Set it explicitly when the SPA is not the first CORS origin."""
+
     rate_limit_enabled: bool = Field(True, alias="RATE_LIMIT_ENABLED")
     """§11.7's brake on the unauthenticated routes. On by default — the one
     that matters is `POST /auth/magic-link`, which sends mail to an address the

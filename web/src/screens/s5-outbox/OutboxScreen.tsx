@@ -16,6 +16,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pill } from '../../components/atoms';
+import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { api } from '../../lib/api/client';
 import type { OutboxRow } from '../../lib/api/schema';
@@ -67,14 +68,7 @@ export function OutboxScreen(): React.ReactNode {
     },
   });
 
-  if (query.isError) {
-    return (
-      <div className="empty">
-        <h2>The outbox did not load</h2>
-        <p>{(query.error as Error).message}</p>
-      </div>
-    );
-  }
+  if (query.isError) return <Refusal error={query.error} noun="outbox" />;
   if (!query.data) {
     return (
       <div className="empty">

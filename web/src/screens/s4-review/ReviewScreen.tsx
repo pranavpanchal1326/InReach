@@ -24,6 +24,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Meter, Pill } from '../../components/atoms';
+import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
 import { TELEMETRY } from '../../lib/api/gates';
@@ -171,14 +172,7 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
     'Alt+r': { label: 'Redaction test', run: toggleRedaction },
   });
 
-  if (query.isError) {
-    return (
-      <div className="empty">
-        <h2>That draft did not load</h2>
-        <p>{(query.error as Error).message}</p>
-      </div>
-    );
-  }
+  if (query.isError) return <Refusal error={query.error} noun="draft" />;
   if (!draft) {
     return (
       <div className="empty">

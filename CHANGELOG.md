@@ -59,6 +59,51 @@ In progress. No exit report yet, so nothing here is closed.
 - Governance: `SECURITY.md`, `CONTRIBUTING.md`, `CODEOWNERS`, this file, and
   issue templates.
 
+### Found by driving the running product in a browser
+
+Four defects that 1,414 Python tests, 79 web tests and five green design-gate
+rules could not see, because none of them is a browser signing in. Each is
+fixed with the regression test that would have caught it.
+
+- **Résumé intake failed for every user, always.** S1 derived its
+  `Idempotency-Key` from the first 64 characters of the résumé, so that a
+  double submit would be one intake. A résumé's first 64 characters contain a
+  newline; a newline is not a legal header value. Chrome threw
+  `TypeError: Failed to execute 'fetch' on 'Window': Invalid value` before the
+  request left the browser, and onboarding could not be completed at all.
+  jsdom's `fetch` does not enforce RFC 9110's grammar, which is why the suite
+  was green. Keys are now hashed into a header-safe, bounded, still-stable
+  value inside `call()` — one place, so no screen can reintroduce it — and
+  `web/tests/idempotency-key.test.ts` asserts the grammar directly.
+  `PATCH /profile` and `PATCH /me/settings` built their keys out of
+  `JSON.stringify` and were one non-Latin-1 character from the same failure.
+- **The sign-in link was a dead end.** `GET /auth/callback` set the session
+  cookie and answered `200 application/json`: the person was signed in and
+  looking at a JSON document on the API's origin, with nothing to click.
+  `GET /mailbox/callback/{provider}` did the same immediately after a Google
+  consent screen. Both now `303` a browser back into the client — a new
+  account to the résumé screen, a returning one to the list — while every
+  caller that reads a body still gets the identical JSON, decided by `Accept`.
+  The destination is a literal from the route plus `WEB_BASE_URL` (defaulting
+  to the first CORS origin), never anything the request carried;
+  `api/tests/test_m12_return_to_client.py` tries four open-redirect payloads.
+- **The product's first sentence to a new user was a problem document.**
+  Signed out, the list read *"The list did not load — Sign in with a magic
+  link (§11.2)."*; signed in with no profile, *"The list did not load — POST
+  /profile with résumé text first (§5.1)."* The second is also untrue: the
+  list loaded, and answered. Both are now the onboarding step they describe,
+  with a link to it, in one `Refusal` component shared by the four screens
+  that had each written their own — and a real fault still renders as a fault,
+  with its trace id.
+- **The documented Google redirect URI was a path no router serves.**
+  `.env.example` said `<PUBLIC_BASE_URL>/account/mailbox/callback`;
+  `account/routes.py` builds `/mailbox/callback/{provider}`. An operator
+  following the file got `redirect_uri_mismatch` and could never connect a
+  mailbox. Corrected — and `.env.example` now documents the settings it
+  omitted, including the eight provider switches that decide whether this
+  generates letters or fills in a template, and `GROQ_API_KEY`, which is read
+  straight from the environment and appeared in no document at all.
+
 ## 2026-12-08 — M10, Operate
 
 Fourteen days unattended (run compressed, and the report says so), §9.3's
