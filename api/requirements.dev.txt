@@ -25,6 +25,6 @@ Pygments==2.21.0
 # here: 36,673 lines of Python had no lint gate at all.
 ruff==0.14.6
 mypy==1.19.0
-pytest-cov==8.0.0
+pytest-cov==7.1.0
 # Parallel collection, so the 13-minute suite is not the inner loop.
-pytest-xdist==3.9.0
+pytest-xdist==3.8.0
