@@ -16,6 +16,7 @@ machine (`docs/21` point 3).
 
 from __future__ import annotations
 
+import contextlib
 import socket
 import threading
 from collections.abc import Callable, Iterator
@@ -23,7 +24,6 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from margin.emails import dnsq, providers, smtp_probe
-
 
 # ════════════════════════════════════════════════════════════════════════
 # A real, tiny SMTP server
@@ -94,10 +94,8 @@ class FakeSmtpServer:
 
     def close(self) -> None:
         self._stop.set()
-        try:
+        with contextlib.suppress(OSError):
             self._sock.close()
-        except OSError:
-            pass
 
 
 def _prober_against(server: FakeSmtpServer) -> smtp_probe.SmtpProber:

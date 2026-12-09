@@ -43,6 +43,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin import work
 from margin.account import mailbox as mailbox_mod
 from margin.handlers import register
 from margin.replies import actions as actions_mod
@@ -50,7 +51,6 @@ from margin.replies import classify as classify_mod
 from margin.replies import inbox as inbox_mod
 from margin.replies import thread as thread_mod
 from margin.work import Lease
-from margin import work
 
 log = logging.getLogger("margin.handlers.replies")
 

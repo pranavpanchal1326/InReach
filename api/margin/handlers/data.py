@@ -164,7 +164,7 @@ def extract(session: Session, lease: Lease) -> dict[str, Any]:
     `done` with a count of zero, not `failed`.
     """
     subject = lease.subject_id
-    pending = session.execute(
+    pending: int = session.execute(
         text(
             """
             SELECT count(*) FROM raw_document d

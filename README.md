@@ -27,8 +27,10 @@ PLAN.md](PLAN.md) argues the case; this is not a clone.
 
 ## Status
 
-Nine milestones are closed, each with an exit report that records what was
-measured **and what the measurement does not cover**.
+Ten milestones are closed, each with an exit report that records what was
+measured **and what the measurement does not cover**. M11 — hardening and
+deployability — is in progress and has no exit report yet, so nothing below
+claims it.
 
 | | Milestone | Exit test | |
 |---|---|---|---|
@@ -42,6 +44,7 @@ measured **and what the measurement does not cover**.
 | **M7** | Review interface | 10 drafts reviewed by a person who did not build it · S2 virtualised, S4, the keymap registry, the palette | **[report](docs/milestones/m7-exit-report.md)** |
 | **M8** | Delivery | 20 messages, 0 duplicates, 0 uncertain · SPF/DKIM/DMARC · one-click unsubscribe from a real client · bounce taxonomy | **[report](docs/milestones/m8-exit-report.md)** |
 | **M9** | Replies | a reply ingested, classified, and a referral chained into a new warranted draft · out-of-office correctly not counted | **[report](docs/milestones/m9-exit-report.md)** |
+| **M10** | Operate | 14 days unattended · the six-number dashboard and four alerts · retention running · DPDP erasure with tombstones · the four legal documents | **[report](docs/milestones/m10-exit-report.md)** |
 
 Each report leads with what it could not establish, because that is the part
 worth reading:

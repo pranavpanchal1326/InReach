@@ -523,7 +523,7 @@ def test_failures_back_off_exponentially_and_are_capped(session: Session) -> Non
     assert max(waits) <= wm.BACKOFF_CEILING_SECONDS, waits
     # Full jitter is only worth having if it actually spreads the retries out;
     # twelve identical delays would mean the jitter was not wired up.
-    assert len(set(round(w, 3) for w in waits)) > 3, waits
+    assert len({round(w, 3) for w in waits}) > 3, waits
     mark = wm.read(session, "probe")
     assert mark.in_backoff is True
     assert mark.backoff_seconds_remaining > 0

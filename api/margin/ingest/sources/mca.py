@@ -56,7 +56,6 @@ written down rather than implied.
 from __future__ import annotations
 
 import csv
-import io
 import json
 import logging
 import pathlib
@@ -74,7 +73,7 @@ from margin.ingest import RunContext, SourceSpec, register
 from margin.ingest import watermark as wm
 from margin.ingest.bloom import CinFilter
 from margin.ingest.contract import Contract
-from margin.ingest.fetch import Throttled, Unsafe, safe_fetch
+from margin.ingest.fetch import Throttled, safe_fetch
 
 log = logging.getLogger("margin.ingest.mca")
 
@@ -730,7 +729,9 @@ def stream_rows(path: pathlib.Path) -> Iterator[dict[str, Any]]:
     if path.name.lower().endswith(".gz"):
         import gzip
 
-        handle: Any = gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="")
+        # Bound, then entered by the `with` below — the branch picks the
+        # opener, not the lifetime. SIM115 cannot see across it.
+        handle: Any = gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="")  # noqa: SIM115
     else:
         handle = path.open("r", encoding="utf-8", errors="replace", newline="")
     with handle as fh:

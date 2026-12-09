@@ -22,8 +22,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from margin.account import auth
-from margin.account import consent
+from margin.account import auth, consent
 from margin.app import app
 from tests.conftest import TEST_TOKEN
 from tests.replies import FOUNDER, a_dsn, a_reply, a_sent_letter

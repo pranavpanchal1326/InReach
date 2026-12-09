@@ -63,6 +63,7 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin.deliver import guard as _guard
 from margin.retrieval import embed as embed_mod
 from margin.retrieval import mmr as mmr_mod
 from margin.retrieval import rerank as rerank_mod
@@ -152,11 +153,29 @@ class RetrievalReport:
 #: into a query twice and a view would hide the `LIMIT` interaction that is the
 #: whole point.
 #:
-#: TODO(M8): §11.7's lifetime cap — two messages per recipient person, ever,
-#: across the platform, unless they reply — belongs in this fragment. It cannot
-#: be written yet: `outbox` has no rows until the send path exists, and a
-#: predicate over an empty table is untestable rather than merely unused.
-_NOT_SUPPRESSED: Final = """
+#: §11.7's lifetime cap is **in** this fragment now — the third clause. The
+#: TODO that stood here said it could not be written because "`outbox` has no
+#: rows until the send path exists, and a predicate over an empty table is
+#: untestable rather than merely unused". M8 shipped the send path and the
+#: precondition went with it, leaving the product's central anti-spam promise
+#: as a comment (`docs/23-release-readiness-gaps.md` P1.2).
+#:
+#: **This is the courtesy, not the control.** `deliver.guard.assert_sendable`
+#: is where a capped person is actually refused, for the same reason
+#: suppression is also checked there: retrieval shapes a list, and a list is
+#: not a gate. What this clause buys is that a founder who has already had two
+#: unanswered letters stops appearing as an opportunity — the alternative is a
+#: queue that keeps offering drafts the send path will refuse, which trains a
+#: user to approve letters that quietly go nowhere.
+#: Imported, not retyped. The cap and the state list exist once, in
+#: `deliver.guard`, and are interpolated here — because this fragment and the
+#: guard disagreeing is precisely the drift class §11.13's CI job exists to
+#: catch, and a hardcoded `2` beside a `LIFETIME_CAP` constant is how that
+#: disagreement starts. `tests/test_m11_lifetime_cap.py` pins the agreement.
+_CAP: Final = _guard.LIFETIME_CAP
+_CONTACT_STATES_SQL: Final = ", ".join(f"'{s}'" for s in _guard.CONTACT_STATES)
+
+_NOT_SUPPRESSED: Final = f"""
       NOT EXISTS (
         SELECT 1 FROM suppression s
          WHERE s.domain IS NOT NULL
@@ -182,7 +201,38 @@ _NOT_SUPPRESSED: Final = """
              )
         )
       )
-"""
+      AND NOT (
+        -- §11.7: every known person at this company has had two unanswered
+        -- letters. Shaped exactly like the suppression clause above, and for
+        -- the same reason: the `EXISTS` guard means a company nobody has
+        -- resolved a person at is not mistaken for a company whose people are
+        -- all spent. Without it, `NOT EXISTS (… uncapped …)` is vacuously true
+        -- on an empty set and the clause would hide the entire corpus.
+        EXISTS (
+          SELECT 1 FROM affiliation a WHERE a.company_id = c.company_id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM affiliation a
+           WHERE a.company_id = c.company_id
+             -- "unless they reply" lifts the cap, so a person who answered is
+             -- uncapped however many letters they had.
+             AND (
+               EXISTS (
+                 SELECT 1 FROM message m
+                   JOIN thread t ON t.thread_id = m.thread_id
+                  WHERE t.person_id = a.person_id
+                    AND m.direction = 'inbound'
+               )
+               OR (
+                 SELECT count(*) FROM outbox o
+                   JOIN draft d ON d.draft_id = o.draft_id
+                  WHERE d.person_id = a.person_id
+                    AND o.state IN ({_CONTACT_STATES_SQL})
+               ) < {_CAP}
+             )
+        )
+      )
+"""  # noqa: S608 - interpolates module constants only; values are bound
 
 #: §7.6's statement, with three differences, each of which is a correctness fix
 #: rather than a change of design:
@@ -234,7 +284,7 @@ SELECT u.company_id,
  GROUP BY u.company_id
  ORDER BY rrf DESC, u.company_id
  LIMIT :candidates
-"""
+"""  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 #: Stage 3 needs the document text; stage 4 needs the vector. One statement for
@@ -252,14 +302,14 @@ SELECT c.company_id,
        c.embedding::text  AS vec
   FROM company c
  WHERE c.company_id = ANY(CAST(:ids AS uuid[]))
-"""
+"""  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 _SUPPRESSED_COUNT = text(
     f"""
 SELECT count(*) FROM company c
  WHERE NOT ({_NOT_SUPPRESSED})
-"""
+"""  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 

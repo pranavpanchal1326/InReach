@@ -46,9 +46,7 @@ def _url() -> str:
 
 def include_object(obj, name, type_, reflected, compare_to) -> bool:  # noqa: ANN001
     schema = getattr(obj, "schema", None)
-    if schema in FOREIGN_SCHEMAS:
-        return False
-    return True
+    return schema not in FOREIGN_SCHEMAS
 
 
 def render_item(type_, obj, autogen_context) -> str | bool:  # noqa: ANN001

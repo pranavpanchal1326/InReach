@@ -48,7 +48,9 @@ from margin.account import mailbox as mailbox_mod
 from margin.config import settings
 from margin.deliver import auth as auth_mod
 from margin.deliver import bounce as bounce_mod
-from margin.deliver import guard, outbox as outbox_mod, render as render_mod, window
+from margin.deliver import guard, window
+from margin.deliver import outbox as outbox_mod
+from margin.deliver import render as render_mod
 from margin.deliver import transport as transport_mod
 from margin.handlers import register
 from margin.work import Lease
@@ -183,7 +185,15 @@ def send(
     )
     try:
         guard.assert_sendable(
-            session, row.recipient, user_id=user_id, actor=actor,
+            session, row.recipient,
+            # §11.7's lifetime cap needs the person, not the address — one
+            # person can be reachable at several addresses, and a cap keyed on
+            # the address would be two letters per *guess* rather than two per
+            # human. `person_id` is already resolved above for the sending
+            # window, so this is the cap's one call site, on the only path a
+            # real letter takes.
+            person_id=str(person_id) if person_id else None,
+            user_id=user_id, actor=actor,
             trace_id=lease.payload.get("trace_id"),
         )
     except guard.Blocked as blocked:

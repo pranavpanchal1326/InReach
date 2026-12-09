@@ -102,6 +102,25 @@ CADENCES: Final[tuple[Cadence, ...]] = (
         timedelta(days=1),
         offset=timedelta(hours=20, minutes=10),
     ),
+    # M10 — §9.4's four conditions, once per tick bucket. Twenty minutes is
+    # §7.2's own cadence, so this is "every tick" expressed the way every
+    # other cadence in this tuple is expressed, and it inherits the three
+    # properties ADR-0002 argues for unchanged: a tick that fires twice
+    # enqueues one evaluation, a tick that fires late evaluates late, a tick
+    # that is dropped is picked up by the next one.
+    #
+    # **Not nightly, and the reason is the asymmetry in §9.4's own table.**
+    # Two of the four conditions are about something a person must do now —
+    # stop sending, adjudicate a row — and a nightly evaluation would make the
+    # alert's latency sixteen hours worse than the queue's. The two slower
+    # conditions (a source failing for a day, a stale control plane) cost
+    # nothing by being asked more often, because each is one indexed read.
+    #
+    # Offset zero, deliberately: every other cadence here is spread so that a
+    # monthly import and an hourly feed do not land in one tick, and this is
+    # the one unit of work that *should* run in the same tick as everything
+    # else — it is the thing that reports on what the rest of them did.
+    Cadence("alert.tick", "alert", timedelta(minutes=20)),
 )
 
 #: Each source's cadence spreads across the period rather than landing on the

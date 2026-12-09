@@ -1,0 +1,746 @@
+{
+  "generated_at": "2026-12-08T15:12:39.748603+00:00",
+  "criterion": "14 days unattended with no manual intervention \u00b7 the six-number dashboard and four alerts \u00b7 retention job running \u00b7 DPDP erasure with tombstones \u00b7 the four legal documents published",
+  "retention_rules": {
+    "raw_document": 30,
+    "fact": "permanent",
+    "draft_sent": 730,
+    "draft_rejected": 90,
+    "outreach_event": 30,
+    "product_event": 30,
+    "suppression": "permanent",
+    "er_decision": "permanent",
+    "message_body": 730,
+    "alert_event_resolved": 30,
+    "person_tombstone": "permanent",
+    "work_item_done": 7
+  },
+  "drill": {
+    "started_at": "2026-12-08T15:12:39.748603+00:00",
+    "settings": {
+      "margin_env": "development",
+      "send_transport": "record",
+      "legal_dir": "D:/AI Cold mailing/docs/legal",
+      "ingest_enabled": false,
+      "ingest_disabled_by_the_drill": true,
+      "why_ingest_is_off": "ADR-0003: MCA and DPIIT are snapshot-only and no snapshot is committed (\u00a70.4), so their cadences would fail for a reason outside M10. \u00a713: fake the network, never the database."
+    },
+    "erasure": {
+      "reset": {
+        "people": 1,
+        "company": 1,
+        "drill_tombstones": 1,
+        "drill_watermarks": 0,
+        "drill_suppressions": 1
+      },
+      "first_ingest": {
+        "records": 1,
+        "companies_created": 1,
+        "companies_matched": 0,
+        "people_created": 1,
+        "people_refused_by_tombstone": 0,
+        "block_keys": 5,
+        "facts_seen": 2,
+        "facts_new": 2
+      },
+      "subject": {
+        "identity_sha256": "5640a7edccb702d0269fb22a625f5500fb0ea06e9793f664148b74e64ca4a36c",
+        "address_sha256": "5c81bf874ccbd715d529fd4478e77b151798eab6a1f0ace2e2053917031436fa",
+        "suppressed_before": 0,
+        "preview": {
+          "fact": 1,
+          "affiliation": 1,
+          "email_candidate": 1,
+          "draft": 0,
+          "candidate_score": 0,
+          "thread": 0,
+          "message": 0,
+          "outbox": 0,
+          "outreach_event": 0,
+          "entity_block": 2
+        }
+      },
+      "erased": {
+        "erased": true,
+        "tombstone_id": "a9032587-fb3b-472c-95c3-a672d3b6e950",
+        "already_erased": false,
+        "removed": {
+          "fact": 1,
+          "affiliation": 1,
+          "email_candidate": 1,
+          "draft": 0,
+          "candidate_score": 0,
+          "thread": 0,
+          "message": 0,
+          "outbox": 0,
+          "outreach_event": 0,
+          "entity_block": 2,
+          "er_decision": 0,
+          "entity_merge": 0,
+          "person": 1,
+          "entity": 1
+        },
+        "addresses_suppressed": 1,
+        "tombstones_written": 1
+      },
+      "after": {
+        "person_rows": 0,
+        "fact_rows": 0,
+        "entity_rows": 0,
+        "tombstones": 1,
+        "audit_erasure_rows": 5,
+        "address_rows_in_clear": 0,
+        "address_suppressed": 1
+      },
+      "second_ingest": {
+        "records": 1,
+        "companies_created": 0,
+        "companies_matched": 1,
+        "people_created": 0,
+        "people_refused_by_tombstone": 1,
+        "block_keys": 5,
+        "facts_seen": 1,
+        "facts_new": 1
+      },
+      "re_ingest_refused": 1,
+      "person_came_back": false,
+      "referral_door": {
+        "guarded": true,
+        "exercised_here": false,
+        "covered_by": "tests/test_m10_erasure.py::test_a_colleague_cannot_refer_an_erased_person",
+        "refusal": "the referred person has been erased (\u00a79.6 tombstone)"
+      }
+    },
+    "alerts": {
+      "baseline_firing": [],
+      "tick_stale": {
+        "exercised": true,
+        "opened": true,
+        "reopened_on_second_evaluation": false,
+        "open_rows_while_firing": 1,
+        "closed": true
+      },
+      "source_failing": {
+        "exercised": true,
+        "opened": true,
+        "reopened_on_second_evaluation": false,
+        "open_rows_while_firing": 1,
+        "closed": true
+      },
+      "letter": {
+        "pre_existing": false,
+        "written_by_the_drill": true,
+        "recipient": "alert-drill@tombstone-drill.invalid",
+        "state": "queued",
+        "never_sent": true
+      },
+      "uncertain_outbox": {
+        "exercised": true,
+        "opened": true,
+        "reopened_on_second_evaluation": false,
+        "open_rows_while_firing": 1,
+        "closed": true,
+        "outbox_row": "a73d1d50-25d1-4146-b386-1319de98e7c1"
+      },
+      "reputation_block": {
+        "exercised": true,
+        "opened": true,
+        "reopened_on_second_evaluation": false,
+        "open_rows_while_firing": 1,
+        "closed": true,
+        "outbox_row": "a73d1d50-25d1-4146-b386-1319de98e7c1"
+      },
+      "restored": {
+        "outbox_row": "a73d1d50-25d1-4146-b386-1319de98e7c1",
+        "state": "queued",
+        "expected_state": "queued",
+        "bounce_class": null,
+        "expected_bounce_class": null
+      },
+      "history": [
+        {
+          "alert_key": "reputation_block",
+          "severity": "critical",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:40.798950+00:00",
+          "closed_at": "2026-12-08T15:12:40.885798+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "uncertain_outbox",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:40.678625+00:00",
+          "closed_at": "2026-12-08T15:12:40.757935+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:40.527469+00:00",
+          "closed_at": "2026-12-08T15:12:40.598940+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "tick_stale",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:40.373813+00:00",
+          "closed_at": "2026-12-08T15:12:40.489944+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "reputation_block",
+          "severity": "critical",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:36.204812+00:00",
+          "closed_at": "2026-12-08T15:12:36.264995+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "uncertain_outbox",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:36.118657+00:00",
+          "closed_at": "2026-12-08T15:12:36.177704+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:35.969175+00:00",
+          "closed_at": "2026-12-08T15:12:36.034894+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "tick_stale",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:12:35.867196+00:00",
+          "closed_at": "2026-12-08T15:12:35.934920+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "reputation_block",
+          "severity": "critical",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:50.920592+00:00",
+          "closed_at": "2026-12-08T15:05:51.004673+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "uncertain_outbox",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:50.808114+00:00",
+          "closed_at": "2026-12-08T15:05:50.887644+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:50.654227+00:00",
+          "closed_at": "2026-12-08T15:05:50.727105+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "tick_stale",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:50.550199+00:00",
+          "closed_at": "2026-12-08T15:05:50.620907+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "reputation_block",
+          "severity": "critical",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:46.367526+00:00",
+          "closed_at": "2026-12-08T15:05:46.447784+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "uncertain_outbox",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:46.240280+00:00",
+          "closed_at": "2026-12-08T15:05:46.330980+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:46.074388+00:00",
+          "closed_at": "2026-12-08T15:05:46.149326+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "tick_stale",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:05:45.951318+00:00",
+          "closed_at": "2026-12-08T15:05:46.036353+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "reputation_block",
+          "severity": "critical",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:04:00.835896+00:00",
+          "closed_at": "2026-12-08T15:04:00.911078+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "uncertain_outbox",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:04:00.722945+00:00",
+          "closed_at": "2026-12-08T15:04:00.794067+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:04:00.536565+00:00",
+          "closed_at": "2026-12-08T15:04:00.620334+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:03:30.361577+00:00",
+          "closed_at": "2026-12-08T15:03:30.459162+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "source_failing",
+          "severity": "medium",
+          "state": "resolved",
+          "observed_by": "drill",
+          "opened_at": "2026-12-08T15:03:14.278201+00:00",
+          "closed_at": "2026-12-08T15:03:14.378611+00:00",
+          "seconds": 0.1
+        },
+        {
+          "alert_key": "tick_stale",
+          "severity": "high",
+          "state": "resolved",
+          "observed_by": "tick",
+          "opened_at": "2026-12-08T15:03:14.087688+00:00",
+          "closed_at": "2026-12-08T15:05:45.888896+00:00",
+          "seconds": 151.8
+        }
+      ]
+    },
+    "retention": {
+      "runs": [
+        {
+          "work_id": 49,
+          "state": "done",
+          "last_error": null,
+          "tick": {
+            "claimed": 2,
+            "done": 2,
+            "failed": 0,
+            "retried": 0,
+            "duration_ms": 155
+          },
+          "audit_rows_last_5_min": 0
+        },
+        {
+          "work_id": 55,
+          "state": "done",
+          "last_error": null,
+          "tick": {
+            "claimed": 1,
+            "done": 1,
+            "failed": 0,
+            "retried": 0,
+            "duration_ms": 155
+          },
+          "audit_rows_last_5_min": 0
+        }
+      ],
+      "rules": 12,
+      "permanent": [
+        "er_decision",
+        "fact",
+        "person_tombstone",
+        "suppression"
+      ],
+      "windows": {
+        "raw_document": 30,
+        "draft_sent": 730,
+        "draft_rejected": 90,
+        "outreach_event": 30,
+        "product_event": 30,
+        "message_body": 730,
+        "alert_event_resolved": 30,
+        "work_item_done": 7
+      }
+    },
+    "legal": {
+      "documents": [
+        {
+          "slug": "terms",
+          "title": "Terms of use",
+          "must_say": "what the user is responsible for \u2014 it is their name on the letter",
+          "published": true,
+          "sha256": "92a753710776004fbea645ba615951ff3a2e35d8e23bf7797ce9ea8ae9660fb8",
+          "bytes": 4773,
+          "url": "/legal/terms"
+        },
+        {
+          "slug": "privacy",
+          "title": "Privacy policy",
+          "must_say": "DPDP notice: what is collected, why, retention, the erasure route",
+          "published": true,
+          "sha256": "cc6490c976a3e45b72b75bd73747566c4f9d205b91dcd61595722a2089be8997",
+          "bytes": 7761,
+          "url": "/legal/privacy"
+        },
+        {
+          "slug": "acceptable-use",
+          "title": "Acceptable use",
+          "must_say": "no bulk unsolicited commercial mail, no scraping on our behalf, no impersonation; breach ends the account",
+          "published": true,
+          "sha256": "cf4286435409120cbdd7c81903015cd2836b061f673ce318fb1c1ba4a158fb04",
+          "bytes": 4425,
+          "url": "/legal/acceptable-use"
+        },
+        {
+          "slug": "data-processing",
+          "title": "If you received a letter sent through this product",
+          "must_say": "what we hold about recipients, and how a recipient exercises erasure without having an account",
+          "published": true,
+          "sha256": "3c34527a6b6fbf461b4eef1412bbe5456b28affff11abc83b269d000bd24bfdc",
+          "bytes": 6287,
+          "url": "/legal/data-processing"
+        }
+      ],
+      "count": 4,
+      "complete": true,
+      "source": "D:\\AI Cold mailing\\docs\\legal"
+    },
+    "dashboard": {
+      "queue_depth": {
+        "retain": {
+          "done": 11
+        },
+        "embed": {
+          "done": 1
+        },
+        "poll": {
+          "done": 1
+        },
+        "resurface": {
+          "done": 1
+        },
+        "alert": {
+          "done": 1
+        }
+      },
+      "freshness": {
+        "p50_age_seconds": 1.1,
+        "sources": 1,
+        "by_kind": {
+          "synthetic": {
+            "newest": "2026-12-08T15:12:40.254737+00:00",
+            "age_seconds": 1.1,
+            "facts": 2
+          }
+        }
+      },
+      "gate_rejection": {
+        "window_days": 7,
+        "by_gate": {}
+      },
+      "quota_remaining": {
+        "groq_tokens": 200000,
+        "github_api": 60,
+        "smtp_sends": 100
+      },
+      "send_outcomes": {
+        "window_days": 7,
+        "sent": 0,
+        "bounced": 0,
+        "suppressed": 0,
+        "by_state": {
+          "queued": 1
+        }
+      },
+      "uncertain_outbox": {
+        "count": 0,
+        "oldest": null,
+        "must_be_zero": true,
+        "human_task": false
+      }
+    },
+    "finished_at": "2026-12-08T15:12:41.349327+00:00",
+    "seconds": 1.6
+  },
+  "exit_test": {
+    "criterion": "14 days unattended with no manual intervention \u00b7 the six-number dashboard and four alerts \u00b7 retention job running \u00b7 DPDP erasure with tombstones \u00b7 the four legal documents published",
+    "clauses": {
+      "unattended_14_days": {
+        "pass": null,
+        "unrun": true,
+        "reason": "no M10 soak report in eval/results/. 14 days is 1,008 ticks at \u00a77.2's */20 cadence; run `python ops/soak.py --profile m10`. A compressed run tests the control plane's logic and not its endurance, and the soak's own report says which it was."
+      },
+      "dashboard_and_alerts": {
+        "pass": true,
+        "numbers": [
+          "queue_depth",
+          "freshness",
+          "gate_rejection",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "conditions": [
+          "reputation_block",
+          "uncertain_outbox",
+          "tick_stale",
+          "source_failing"
+        ],
+        "conditions_with_a_recorded_episode": [
+          "reputation_block",
+          "source_failing",
+          "tick_stale",
+          "uncertain_outbox"
+        ],
+        "conditions_never_exercised_here": [],
+        "all_four_exercised": true,
+        "unrun": null,
+        "firing_now": []
+      },
+      "retention_running": {
+        "pass": true,
+        "retain_items_done": 11,
+        "last_run": "2026-12-08T15:12:41.198456+00:00",
+        "retention_delete_audit_rows": 0,
+        "last_deletion": null,
+        "rules": 12,
+        "scheduled": "retain.nightly, 19:30 UTC (schedule.CADENCES)"
+      },
+      "erasure_with_tombstones": {
+        "pass": true,
+        "tombstones": 1,
+        "addresses_suppressed_by_erasure": 1,
+        "audit_erasure_rows": 5,
+        "guarded_writers": [
+          "corpus.land_many",
+          "replies.referral.chain"
+        ]
+      },
+      "legal_documents_published": {
+        "pass": true,
+        "documents": [
+          {
+            "slug": "terms",
+            "published": true,
+            "sha256": "92a753710776004fbea645ba615951ff3a2e35d8e23bf7797ce9ea8ae9660fb8"
+          },
+          {
+            "slug": "privacy",
+            "published": true,
+            "sha256": "cc6490c976a3e45b72b75bd73747566c4f9d205b91dcd61595722a2089be8997"
+          },
+          {
+            "slug": "acceptable-use",
+            "published": true,
+            "sha256": "cf4286435409120cbdd7c81903015cd2836b061f673ce318fb1c1ba4a158fb04"
+          },
+          {
+            "slug": "data-processing",
+            "published": true,
+            "sha256": "3c34527a6b6fbf461b4eef1412bbe5456b28affff11abc83b269d000bd24bfdc"
+          }
+        ],
+        "served_at": [
+          "/legal/terms",
+          "/legal/privacy",
+          "/legal/acceptable-use",
+          "/legal/data-processing"
+        ],
+        "documents_with_no_operator_placeholder": [],
+        "reviewed_by_a_lawyer": false
+      }
+    },
+    "passed": [
+      "dashboard_and_alerts",
+      "erasure_with_tombstones",
+      "legal_documents_published",
+      "retention_running"
+    ],
+    "unrun": [
+      "unattended_14_days"
+    ],
+    "failed": [],
+    "pass": false
+  },
+  "dashboard": {
+    "queue_depth": {
+      "retain": {
+        "done": 11
+      },
+      "embed": {
+        "done": 1
+      },
+      "poll": {
+        "done": 1
+      },
+      "resurface": {
+        "done": 1
+      },
+      "alert": {
+        "done": 1
+      }
+    },
+    "freshness": {
+      "p50_age_seconds": 1.2,
+      "sources": 1,
+      "by_kind": {
+        "synthetic": {
+          "newest": "2026-12-08T15:12:40.254737+00:00",
+          "age_seconds": 1.2,
+          "facts": 2
+        }
+      }
+    },
+    "gate_rejection": {
+      "window_days": 7,
+      "by_gate": {}
+    },
+    "quota_remaining": {
+      "groq_tokens": 200000,
+      "github_api": 60,
+      "smtp_sends": 100
+    },
+    "send_outcomes": {
+      "window_days": 7,
+      "sent": 0,
+      "bounced": 0,
+      "suppressed": 0,
+      "by_state": {
+        "queued": 1
+      }
+    },
+    "uncertain_outbox": {
+      "count": 0,
+      "oldest": null,
+      "must_be_zero": true,
+      "human_task": false
+    }
+  },
+  "alerts": {
+    "readings": {
+      "reputation_block": {
+        "firing": false,
+        "severity": "critical",
+        "detail": {
+          "blocked_messages": 0,
+          "latest": null,
+          "window_hours": 72
+        }
+      },
+      "uncertain_outbox": {
+        "firing": false,
+        "severity": "high",
+        "detail": {
+          "uncertain": 0,
+          "oldest": null
+        }
+      },
+      "tick_stale": {
+        "firing": false,
+        "severity": "high",
+        "detail": {
+          "seconds_since_last_tick": 0.2,
+          "threshold_seconds": 7200,
+          "ever_ticked": true
+        }
+      },
+      "source_failing": {
+        "firing": false,
+        "severity": "medium",
+        "detail": {
+          "sources": [],
+          "threshold_hours": 24
+        }
+      }
+    },
+    "firing": [],
+    "opened": [],
+    "closed": []
+  },
+  "legal": {
+    "documents": [
+      {
+        "slug": "terms",
+        "title": "Terms of use",
+        "must_say": "what the user is responsible for \u2014 it is their name on the letter",
+        "published": true,
+        "sha256": "92a753710776004fbea645ba615951ff3a2e35d8e23bf7797ce9ea8ae9660fb8",
+        "bytes": 4773,
+        "url": "/legal/terms"
+      },
+      {
+        "slug": "privacy",
+        "title": "Privacy policy",
+        "must_say": "DPDP notice: what is collected, why, retention, the erasure route",
+        "published": true,
+        "sha256": "cc6490c976a3e45b72b75bd73747566c4f9d205b91dcd61595722a2089be8997",
+        "bytes": 7761,
+        "url": "/legal/privacy"
+      },
+      {
+        "slug": "acceptable-use",
+        "title": "Acceptable use",
+        "must_say": "no bulk unsolicited commercial mail, no scraping on our behalf, no impersonation; breach ends the account",
+        "published": true,
+        "sha256": "cf4286435409120cbdd7c81903015cd2836b061f673ce318fb1c1ba4a158fb04",
+        "bytes": 4425,
+        "url": "/legal/acceptable-use"
+      },
+      {
+        "slug": "data-processing",
+        "title": "If you received a letter sent through this product",
+        "must_say": "what we hold about recipients, and how a recipient exercises erasure without having an account",
+        "published": true,
+        "sha256": "3c34527a6b6fbf461b4eef1412bbe5456b28affff11abc83b269d000bd24bfdc",
+        "bytes": 6287,
+        "url": "/legal/data-processing"
+      }
+    ],
+    "count": 4,
+    "complete": true,
+    "source": "D:\\AI Cold mailing\\docs\\legal"
+  }
+}

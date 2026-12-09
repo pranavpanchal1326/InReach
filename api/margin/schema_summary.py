@@ -29,7 +29,6 @@ import json
 import os
 import re
 import sys
-import textwrap
 from pathlib import Path
 from typing import Any, Final
 
@@ -52,6 +51,11 @@ GROUPS: Final[list[tuple[str, str, list[list[str]]]]] = [
             ["company", "person", "affiliation"],
             ["source", "raw_document", "fact", "survivorship_rule"],
             ["email_candidate", "email_pattern", "suppression"],
+            # M10. Shared corpus, because it is a guard on `person`: one copy,
+            # read by every ingest, and an erasure honoured for one user's
+            # outreach is honoured for everybody's (§11.1's rule, and the same
+            # reason `suppression` is global).
+            ["person_tombstone"],
             ["sector_node"],
         ],
     ),
@@ -75,7 +79,7 @@ GROUPS: Final[list[tuple[str, str, list[list[str]]]]] = [
     (
         "**Control plane and audit** — platform-owned:",
         "platform",
-        [["work_item", "ingest_watermark", "quota_ledger", "audit_log"]],
+        [["work_item", "ingest_watermark", "quota_ledger", "audit_log", "alert_event"]],
     ),
 ]
 

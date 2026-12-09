@@ -77,7 +77,48 @@ const outboxRoute = createRoute({
   component: lazyRouteComponent(() => import('./screens/s5-outbox/OutboxScreen'), 'OutboxScreen'),
 });
 
-const routeTree = rootRoute.addChildren([listRoute, queueRoute, draftRoute, outboxRoute]);
+/**
+ * S0. Lazy like the rest, and deliberately **not** the index route.
+ *
+ * Making it the index would put the sign-in form in the initial chunk that
+ * §6.4 budgets at 180 kB — paid for on every visit by everybody already
+ * signed in, which is almost every visit. The screen that needs it reads a
+ * `401` and is one navigation away.
+ */
+const connectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/connect',
+  component: lazyRouteComponent(() => import('./screens/s0-connect/ConnectScreen'), 'ConnectScreen'),
+});
+
+/**
+ * S1. §5.1's intake — the screen that gives §7.7 something to rank against.
+ */
+const intakeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/intake',
+  component: lazyRouteComponent(() => import('./screens/s1-intake/IntakeScreen'), 'IntakeScreen'),
+});
+
+/** S8. §11.6's settings, which decide when and how much this account sends. */
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: lazyRouteComponent(
+    () => import('./screens/s8-settings/SettingsScreen'),
+    'SettingsScreen',
+  ),
+});
+
+const routeTree = rootRoute.addChildren([
+  listRoute,
+  queueRoute,
+  draftRoute,
+  outboxRoute,
+  connectRoute,
+  intakeRoute,
+  settingsRoute,
+]);
 
 /**
  * A router over the one route tree.

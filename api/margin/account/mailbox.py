@@ -88,7 +88,7 @@ FORBIDDEN_SCOPES: Final[tuple[str, ...]] = (
 )
 
 GOOGLE_AUTH_URL: Final = "https://accounts.google.com/o/oauth2/v2/auth"
-GOOGLE_TOKEN_URL: Final = "https://oauth2.googleapis.com/token"
+GOOGLE_TOKEN_URL: Final = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint URL, not a credential
 GOOGLE_REVOKE_URL: Final = "https://oauth2.googleapis.com/revoke"
 
 #: §7.10's ladder, per mailbox, as a step function of `warmup_day`.

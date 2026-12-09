@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import CONTRACT from '../src/lib/api/contract.json';
 import { GATE_ORDER, TELEMETRY } from '../src/lib/api/gates';
-import { DRAFT, LIST, ME, OUTBOX, QUEUE } from '../src/stories/fixtures';
+import { DRAFT, LIST, MAGIC_LINK, ME, OUTBOX, QUEUE } from '../src/stories/fixtures';
 
 /**
  * `POST /draft/{id}/approve` has no fixture and needs none: nothing renders
@@ -24,6 +24,7 @@ import { DRAFT, LIST, ME, OUTBOX, QUEUE } from '../src/stories/fixtures';
 const NO_FIXTURE = ['POST /draft/{id}/approve'];
 
 const FIXTURES: Record<string, unknown> = {
+  'POST /auth/magic-link': MAGIC_LINK,
   'GET /me': ME,
   'GET /list': LIST,
   'GET /queue': QUEUE,

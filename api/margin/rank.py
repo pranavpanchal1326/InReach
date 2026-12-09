@@ -388,6 +388,16 @@ def capability_fit(
 # ════════════════════════════════════════════════════════════════════════
 
 
+# The shortest string allowed to establish a shared repository in `warrant`'s
+# second signal. Four characters, because the two sides are free text written
+# by different hands and matched by containment: "api", "app" or "web" as a
+# profile artefact would match a large share of the corpus and award a quarter
+# of the warrant axis for nothing. Raising it loses real overlaps; lowering it
+# manufactures them, and a manufactured warrant is a letter that should not
+# have been sent.
+_MIN_ARTEFACT_OVERLAP: Final = 4
+
+
 def _overlapping(a_from: Any, a_to: Any, b_from: Any, b_to: Any) -> bool:
     """Do two half-open date ranges intersect? `None` means open-ended.
 
@@ -433,7 +443,9 @@ def warrant(
     Four signals, each worth a quarter and each with its own evidence:
 
     1. a shared employer **with overlapping dates**;
-    2. a commit in the company's own repository (`commits_to`);
+    2. a repository they have commits in (`commits_to`) that the sender's own
+       profile also names as their work — the overlap is the warrant, not the
+       fact by itself;
     3. a shared cohort (`yc_batch`) the sender's own history names;
     4. a piece of the sender's work the company's stated need is about.
 
@@ -490,17 +502,55 @@ def warrant(
             hits += 0.25
             break
 
-    # 2 — a commit in their repository.
-    my_hosts = {str(a.get("value", "")).casefold() for a in artefacts}
+    # 2 — a repository they have commits in that the sender has worked in too.
+    #
+    # `commits_to` is, per `facts.py`, "`person` -> the company whose
+    # repository they have commits in". It is therefore a fact about the
+    # **recipient**, and on its own it is not a warrant at all: this axis asks
+    # why *the sender* is credible to *this recipient*, and "they contribute
+    # to their own company's repository" says nothing about the sender.
+    #
+    # It became one only when matched against the sender's own artefacts, and
+    # that match was written and then not used — `my_hosts` was built here and
+    # never read, which `ruff`'s F841 found. The consequence was not cosmetic.
+    # Every `commits_to` fact scored a quarter of the warrant axis, with a
+    # reason sentence ("They have commits from X") that never mentioned the
+    # sender, so a pair with no shared ground whatsoever could clear §7.9's
+    # Don't-Send gate on a warrant that did not exist. Requiring the match
+    # makes the axis stricter, which is the only safe direction for a gate
+    # whose purpose is to withhold letters.
+    #
+    # Containment in either direction, because the two sides are written by
+    # different hands: an artefact is whatever the sender typed into their
+    # profile ("github.com/acme/thing", "Acme") and the object is whatever the
+    # ledger holds for the company. Both sides must be at least
+    # `_MIN_ARTEFACT_OVERLAP` characters, or a three-letter artefact would
+    # match half the corpus and manufacture exactly the warrant this is
+    # closing.
+    my_hosts = {
+        value
+        for a in artefacts
+        if len(value := str(a.get("value", "")).casefold().strip()) >= _MIN_ARTEFACT_OVERLAP
+    }
     for fact in facts:
         if fact["predicate"] != "commits_to":
             continue
+        target = _object_text("commits_to", fact.get("object_json")).casefold().strip()
+        if len(target) < _MIN_ARTEFACT_OVERLAP:
+            continue
+        shared = next((h for h in sorted(my_hosts) if target in h or h in target), None)
+        if shared is None:
+            continue
+        # The sentence has to name both halves, because the warrant *is* the
+        # overlap. It binds to the real `fact_id` — the external claim is the
+        # one about the recipient, and §11.14 forbids inventing a binding for
+        # the other half, which came from the sender's own profile.
         reasons.append(
             Reason(
                 axis="warrant",
                 text=(
-                    fact.get("evidence_span")
-                    or f"They have commits from {_object_text('commits_to', fact.get('object_json'))}."
+                    f"They have commits in {target}, which is also in your "
+                    f"own work ({shared})."
                 )[:300],
                 fact_id=fact["fact_id"],
                 weight=0.25,

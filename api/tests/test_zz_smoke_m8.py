@@ -1,6 +1,7 @@
 from __future__ import annotations
-from sqlalchemy import text
+
 from sqlalchemy.orm import Session
+
 from tests.sending import a_draft, a_profile, connect_mailbox, open_window
 from tests.world import build_world, give_address
 

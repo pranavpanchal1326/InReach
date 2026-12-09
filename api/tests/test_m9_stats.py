@@ -127,7 +127,7 @@ def test_every_class_in_not_engagement_is_excluded_and_no_other_is(
     session.commit()
 
     rate = stats_mod.reply_rate(session, user_id)
-    assert rate["by_class"] == {k: 1 for k in CLASSES}
+    assert rate["by_class"] == dict.fromkeys(CLASSES, 1)
     assert set(rate["excluded_from_numerator"]) == set(NOT_ENGAGEMENT)
     # Every class except the non-engagement ones and `unclear`.
     assert rate["replies"] == len(CLASSES) - len(NOT_ENGAGEMENT) - 1

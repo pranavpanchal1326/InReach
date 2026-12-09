@@ -56,6 +56,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from margin import perimeter
 from margin.account import auth, consent, crypto, mailbox, portability, rls, web
 from margin.config import settings
 from margin.db import session as db_session
@@ -103,6 +104,33 @@ _unauthorised = web.unauthorised
 _needs_idempotency = web.needs_idempotency
 
 
+def _sign_state(payload: str) -> str:
+    """MAC over an **exact** payload.
+
+    Separate from `_state_token` on purpose, and the separation is the fix for
+    a real bug. The first version had `_read_state` recompute the expected MAC
+    by calling `_state_token(user_id, provider)` — which mints a *fresh*
+    `expires` from the current clock and signs that. The presented MAC covers
+    the payload as minted, so the two agreed only while
+    `int(time.time())` had not advanced between the consent redirect and the
+    callback.
+
+    In this suite that is sub-second and the tests passed; it is why
+    `test_m4_api.py` failed intermittently rather than always
+    (`docs/23-release-readiness-gaps.md` P1.1). **In production it means a
+    mailbox connection fails whenever the user spends more than the remainder
+    of one second on Google's consent screen** — that is, always. A signature
+    must be verified over the bytes that were signed, and the way to make that
+    impossible to get wrong is to have one function that signs a payload and
+    no way to sign anything else.
+    """
+    return hmac.new(
+        hashlib.sha256(settings().mailbox_key.encode()).digest(),
+        payload.encode(),
+        hashlib.sha256,
+    ).hexdigest()[:32]
+
+
 def _state_token(user_id: str, provider: str) -> str:
     """A signed, expiring `state`, so the callback needs no server-side row.
 
@@ -112,12 +140,7 @@ def _state_token(user_id: str, provider: str) -> str:
     """
     expires = int(time.time()) + STATE_TTL_SECONDS
     payload = f"{user_id}:{provider}:{expires}"
-    mac = hmac.new(
-        hashlib.sha256(settings().mailbox_key.encode()).digest(),
-        payload.encode(),
-        hashlib.sha256,
-    ).hexdigest()[:32]
-    return f"{payload}:{mac}"
+    return f"{payload}:{_sign_state(payload)}"
 
 
 def _read_state(state: str, provider: str) -> str | None:
@@ -127,16 +150,20 @@ def _read_state(state: str, provider: str) -> str | None:
     user_id, got_provider, expires, mac = parts
     if got_provider != provider:
         return None
+    # **Verify the MAC before trusting any field, `expires` included.** Reading
+    # the expiry off an unverified string and then checking the signature would
+    # let a caller choose which branch rejects them, and the cheap check is the
+    # one that should not run first on attacker-controlled input.
+    #
+    # Constant-time: here there *is* a secret-derived value being compared,
+    # which is the distinction `auth` draws — a hash lookup needs no such care,
+    # a MAC check does.
+    if not hmac.compare_digest(mac, _sign_state(f"{user_id}:{got_provider}:{expires}")):
+        return None
     try:
         if int(expires) < int(time.time()):
             return None
     except ValueError:
-        return None
-    expected = _state_token(user_id, provider).rsplit(":", 1)[1]
-    # Constant-time: here there *is* a secret-derived value being compared,
-    # which is the distinction `auth` draws — a hash lookup needs no such care,
-    # a MAC check does.
-    if not hmac.compare_digest(mac, expected):
         return None
     return user_id
 
@@ -156,7 +183,29 @@ async def magic_link(request: Request, body: MagicLinkRequest) -> JSONResponse:
     defaults to false: on a reachable deployment that flag would let anybody
     sign in as anybody by typing their address. `tools/m4.py link` is the
     supported route in the meantime.
+
+    **Two rate limits, not one, and the second is the point.** `auth.request_link`
+    already caps *outstanding* links per address, which stops a flood from
+    filling the table — it does not stop one from arriving in a stranger's
+    inbox, because a spent or expired link frees the slot. The per-address
+    budget here is what makes this route unusable as a mail bomb, and the
+    per-IP budget is what stops one caller walking an address list. Both are
+    counted **before** the address is looked up, so neither becomes a timing
+    oracle for whether an account exists.
     """
+    if (refusal := perimeter.check(request, "magic_link_ip", perimeter.client_ip(request))) is not None:
+        return refusal
+    # Keyed on the normalised address, so case and spacing cannot buy a second
+    # budget. Hashed, because this key lives in memory next to a log line and
+    # an address is personal data (§9.5).
+    if (
+        refusal := perimeter.check(
+            request,
+            "magic_link_email",
+            hashlib.sha256(body.email.strip().lower().encode()).hexdigest()[:32],
+        )
+    ) is not None:
+        return refusal
     try:
         with db_session() as s:
             link = auth.request_link(s, body.email)
@@ -242,6 +291,10 @@ async def auth_callback(
         max_age=int(auth.SESSION_TTL.total_seconds()),
         path="/",
     )
+    # The CSRF token is minted with the session and dies with it. Readable by
+    # the SPA on purpose — echoing it back is the whole mechanism — and
+    # authenticating nothing on its own (`margin.perimeter`).
+    perimeter.issue_csrf(response, perimeter.mint_csrf())
     return response
 
 
@@ -254,6 +307,9 @@ async def logout(request: Request) -> JSONResponse:
         ended = auth.revoke_session(s, token)
     response = JSONResponse({"ended": bool(ended), "trace_id": request.state.trace_id})
     response.delete_cookie(cfg.session_cookie, path="/")
+    # A CSRF cookie outliving its session is harmless and confusing; the next
+    # sign-in would mint a second one and the browser would keep both.
+    perimeter.clear_csrf(response)
     return response
 
 
@@ -328,7 +384,7 @@ async def patch_settings(
                 assignments = ", ".join(f"{k} = :{k}" for k in given)
                 scoped.execute(
                     text(
-                        f"UPDATE user_setting SET {assignments}, updated_at = now() "
+                        f"UPDATE user_setting SET {assignments}, updated_at = now() "  # noqa: S608 - interpolates module constants only; values are bound
                         " WHERE user_id = margin_current_user()"
                     ),
                     given,
@@ -658,7 +714,16 @@ async def unsubscribe(request: Request, token: str) -> JSONResponse:
     Always 200, whatever the token was. A recipient who clicks this must see
     that it worked; telling them their token was invalid would be both
     unhelpful and an oracle for which tokens exist.
+
+    **The rate limit here is the loosest in the system and that is deliberate.**
+    This POST is submitted by the recipient's mail *provider*, which retries and
+    which shares an egress IP with every other customer of that provider. A
+    tight budget would turn §9.6's one-click promise into a coin flip for the
+    second person at Gmail to unsubscribe that hour. It exists only to stop a
+    token-guessing loop, which the 32-byte capability already makes pointless.
     """
+    if (refusal := perimeter.check(request, "unsubscribe_ip", perimeter.client_ip(request))) is not None:
+        return refusal
     with db_session() as s:
         out = consent.unsubscribe(s, token)
         s.commit()

@@ -177,7 +177,7 @@ def score(session: Session, lease: Lease) -> dict[str, Any]:
         # §7.1: the continuation is a row, not a recursive call. The bucket is
         # a minute rather than a count, for the reason `handlers.retrieval`
         # records: a `dedupe_key` outlives the row it deduplicated.
-        bucket = session.execute(text("SELECT to_char(now(), 'YYYYMMDDHH24MI')")).scalar_one()
+        bucket: str = session.execute(text("SELECT to_char(now(), 'YYYYMMDDHH24MI')")).scalar_one()
         work.enqueue(
             session,
             "score",

@@ -206,7 +206,7 @@ def parse(raw: str) -> PersonName | None:
     # "R Venkatesh" — the initial leads. The name proper is what follows, and
     # whether the initial is a surname or a patronymic is not knowable here.
     if initials[0] and not initials[-1]:
-        rest = [t for t, is_init in zip(tokens, initials) if not is_init]
+        rest = [t for t, is_init in zip(tokens, initials, strict=True) if not is_init]
         if len(rest) == 1:
             return PersonName(
                 raw=str(raw), first=rest[0], last=None, middle=(), shape="initial_first"
@@ -219,7 +219,7 @@ def parse(raw: str) -> PersonName | None:
             shape="initial_first",
         )
 
-    full = [t for t, is_init in zip(tokens, initials) if not is_init]
+    full = [t for t, is_init in zip(tokens, initials, strict=True) if not is_init]
     if not full:
         return None
     if len(full) == 1:
@@ -450,9 +450,8 @@ def _render(template: str, name: PersonName) -> str | None:
     render as "ravi." — a trailing dot is a syntactically invalid local part,
     and a 550 for syntax reads exactly like a 550 for "no such mailbox".
     """
-    if "{last}" in template or "{l}" in template:
-        if not name.last:
-            return None
+    if ("{last}" in template or "{l}" in template) and not name.last:
+        return None
     # On an initial-as-surname, three templates collapse to noise rather than
     # to an unlikely address, and the distinction matters because the ladder
     # charges for an attempt either way:

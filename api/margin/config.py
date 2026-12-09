@@ -389,6 +389,43 @@ class Settings(BaseSettings):
     """`Secure` on the session cookie. True by default and turned off only for
     a local HTTP dev server: a default of false is a default that ships."""
 
+    # ── the web perimeter (margin/perimeter.py) ────────────────────────
+    cors_origins: str = Field("", alias="CORS_ORIGINS")
+    """Comma-separated browser origins allowed to call this API with
+    credentials. **Empty is correct for a same-origin deployment** and wrong
+    for any deployment whose SPA lives elsewhere; `/health` reports
+    `cross_origin_ready` so the second case is visible rather than discovered
+    in a browser console.
+
+    A `*` is rejected outright: the fetch spec forbids a wildcard origin on a
+    credentialed request, so it would block the client rather than allow it.
+    `MARGIN_ENV=development` adds Vite's dev and preview origins."""
+
+    rate_limit_enabled: bool = Field(True, alias="RATE_LIMIT_ENABLED")
+    """§11.7's brake on the unauthenticated routes. On by default — the one
+    that matters is `POST /auth/magic-link`, which sends mail to an address the
+    caller chose. Turned off only in tests that assert the unlimited path."""
+
+    csrf_enabled: bool = Field(True, alias="CSRF_ENABLED")
+    """Double-submit CSRF on cookie-authenticated mutations. Defence in depth
+    behind `SameSite=lax`; see `margin.perimeter` for the three exemptions."""
+
+    trust_proxy_header: bool = Field(False, alias="TRUST_PROXY_HEADER")
+    """Read the client address from `X-Forwarded-For`. **False by default,
+    because the header is attacker-controlled unless a proxy strips it** — and
+    a rate limiter keyed on a spoofable header silently limits nothing. Set it
+    true only when something in front of this app overwrites that header."""
+
+    legal_dir: str = Field("", alias="MARGIN_LEGAL_DIR")
+    """Where §11.10's four documents are read from. M10.
+
+    Empty means `docs/legal/` beside this checkout, which is where they are
+    committed. The setting exists because the documents are **served**, not
+    compiled in (`margin.ops.legal` says why there is one copy), and a
+    deployment whose working directory is not the repository root would
+    otherwise publish three documents and a 404 — which is exactly the
+    condition G24 describes."""
+
     @field_validator("database_url")
     @classmethod
     def _require_psycopg_driver(cls, v: str) -> str:

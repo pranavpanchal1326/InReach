@@ -151,7 +151,9 @@ def _brief(
     ]
 
     scored = rank.score_person(session, profile=profile, person_id=person_id)
-    user = session.execute(_USER, {"user_id": user_id}).mappings().first() or {}
+    user: dict[str, Any] = dict(
+        session.execute(_USER, {"user_id": user_id}).mappings().first() or {}
+    )
     constraints = profile.get("constraints") or {}
     never_mention = [
         *(constraints.get("never_mention") or []),
@@ -414,9 +416,14 @@ def gate(session: Session, lease: Lease) -> dict[str, Any]:
     recipient = session.execute(
         _RECIPIENT, {"person_id": str(head["person_id"])}
     ).mappings().first()
+    # `recipient or {}` is a `RowMapping` or a bare `{}`, and the empty dict
+    # has no key type — so `.get("person_entity")` has nothing to resolve
+    # against. Materialising it once gives the lookups a type and reads better
+    # than repeating the fallback twice.
+    person: dict[str, Any] = dict(recipient or {})
     entities = [
         str(e)
-        for e in ((recipient or {}).get("person_entity"), (recipient or {}).get("company_entity"))
+        for e in (person.get("person_entity"), person.get("company_entity"))
         if e
     ]
     all_facts = [

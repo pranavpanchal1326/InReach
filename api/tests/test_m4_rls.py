@@ -96,11 +96,16 @@ def alices_world(session: Session, two_users: tuple[str, str]) -> dict[str, str]
         "INSERT INTO entity (kind, canonical_name) VALUES ('company', 'Acme') "
         "RETURNING entity_id"
     ).entity_id
-    company = one(
+    # Not bound: the row matters, its id does not.
+    # `test_the_shared_corpus_is_readable_by_everybody` asserts that a scoped
+    # session still counts one `company`, which is why this row is inserted at
+    # all — the corpus stays readable across users while the per-user rows
+    # above it do not.
+    one(
         "INSERT INTO company (entity_id, name, domain) "
         "VALUES (:e, 'Acme', 'acme.invalid') RETURNING company_id",
         e=company_entity,
-    ).company_id
+    )
     person = one(
         "WITH e AS ("
         "  INSERT INTO entity (kind, canonical_name) VALUES ('person', 'A Founder') "
@@ -550,15 +555,16 @@ def test_as_user_reports_who_the_database_thinks_it_is_answering(
 
 @pytest.mark.parametrize("bad", ["", "not-a-uuid", "'; DROP TABLE app_user; --"])
 def test_as_user_refuses_a_user_id_that_is_not_a_uuid(session: Session, bad: str) -> None:
-    with pytest.raises(ValueError, match="uuid"):
-        with rls.as_user(session, bad):
-            pass
+    with pytest.raises(ValueError, match="uuid"), rls.as_user(session, bad):
+        pass
 
 
 def test_as_user_refuses_an_unknown_role(
     session: Session, two_users: tuple[str, str]
 ) -> None:
     alice, _ = two_users
-    with pytest.raises(ValueError, match="unknown role"):
-        with rls.as_user(session, alice, role="superuser"):
-            pass
+    with (
+        pytest.raises(ValueError, match="unknown role"),
+        rls.as_user(session, alice, role="superuser"),
+    ):
+        pass

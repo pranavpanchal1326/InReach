@@ -1,6 +1,11 @@
 {
-  "$comment": "The keys each screen reads, named once. src/lib/api/client.ts asserts them at runtime; api/tests/test_m7_contract.py drives every route listed here and asserts the live response carries them. Two readers, one file — which is the only reason the hand-written types in schema.ts are defensible. Adding a route to the client means adding it here, and the Python test fails until it knows how to build data for it. `gates` is here for the same reason: the gate vocabulary is part of what the API promises, `routes` cannot carry it, and S4 and the review queue both decide what to draw from it.",
+  "$comment": "The keys each screen reads, named once. src/lib/api/client.ts asserts them at runtime; api/tests/test_m7_contract.py drives every route listed here and asserts the live response carries them. Two readers, one file \u2014 which is the only reason the hand-written types in schema.ts are defensible. Adding a route to the client means adding it here, and the Python test fails until it knows how to build data for it. `gates` is here for the same reason: the gate vocabulary is part of what the API promises, `routes` cannot carry it, and S4 and the review queue both decide what to draw from it.",
   "routes": {
+    "POST /auth/magic-link": [
+      "issued",
+      "expires_at",
+      "trace_id"
+    ],
     "GET /me": [
       "user_id",
       "mailboxes",
@@ -39,7 +44,7 @@
     ]
   },
   "gates": {
-    "$comment": "`order` is margin.generate.gates.GATE_ORDER — the gates that can reject a draft, in the order they run. `telemetry` is gates.TELEMETRY: G3 and G4 are statistics, not verdicts, and §8.10 measured both inverted (AUC 0.393 and 0.319), so a screen that draws either as a reason a draft was refused tells the reviewer the opposite of what was measured. Neither can reject — both always abstain — so `failed_gate` naming one is impossible data. test_m7_contract.py asserts both lists against the Python.",
+    "$comment": "`order` is margin.generate.gates.GATE_ORDER \u2014 the gates that can reject a draft, in the order they run. `telemetry` is gates.TELEMETRY: G3 and G4 are statistics, not verdicts, and \u00a78.10 measured both inverted (AUC 0.393 and 0.319), so a screen that draws either as a reason a draft was refused tells the reviewer the opposite of what was measured. Neither can reject \u2014 both always abstain \u2014 so `failed_gate` naming one is impossible data. test_m7_contract.py asserts both lists against the Python.",
     "order": [
       "G1",
       "G2",

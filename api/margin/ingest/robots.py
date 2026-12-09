@@ -211,10 +211,13 @@ class Policy:
             if found < 0:
                 return -1
             pos = found + len(part)
-        if anchored and pos != len(path):
-            # With a wildcard before it, the tail may match later in the path.
-            if "*" not in body or not path.endswith(parts[-1]):
-                return -1
+        # With a wildcard before it, the tail may match later in the path.
+        if (
+            anchored
+            and pos != len(path)
+            and ("*" not in body or not path.endswith(parts[-1]))
+        ):
+            return -1
         return len(pattern)
 
     def allows(self, path: str) -> bool:

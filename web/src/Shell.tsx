@@ -19,6 +19,9 @@ const TITLE: Record<string, string> = {
   '/': 'People',
   '/review': 'Review',
   '/outbox': 'Sent',
+  '/intake': 'Résumé',
+  '/connect': 'Mailbox',
+  '/settings': 'Settings',
 };
 
 export function Shell(): React.ReactNode {
@@ -41,6 +44,9 @@ export function Shell(): React.ReactNode {
     people: null,
     review: queue.data?.counts['review'] ?? null,
     sent: outbox.data?.counts['sent'] ?? null,
+    // Connected ones, not every row: a revoked mailbox in the count would
+    // read as "you have one" on the screen whose job is to say you do not.
+    mailboxes: me.data ? me.data.mailboxes.filter((box) => box.status === 'connected').length : null,
     room: ceiling > 0 ? { used: Math.max(0, ceiling - remaining), ceiling } : null,
   };
 

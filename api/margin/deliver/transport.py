@@ -43,6 +43,7 @@ a class here would be the first step to having one.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import json
 import logging
@@ -59,7 +60,7 @@ from margin.deliver.render import Rendered
 log = logging.getLogger("margin.deliver.transport")
 
 GMAIL_SEND_URL: Final = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
-GOOGLE_TOKEN_URL: Final = "https://oauth2.googleapis.com/token"
+GOOGLE_TOKEN_URL: Final = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint URL, not a credential
 
 #: Seconds. Long enough for a 100 kB POST on a slow link, short enough that a
 #: tick is not held by one message. Every expiry here lands in `uncertain`, so
@@ -143,16 +144,17 @@ class Gmail:
                 raw = response.read().decode()
         except urllib.error.HTTPError as exc:
             body = ""
-            try:
+            # A provider that returns an error body usually explains itself in
+            # it, and one that does not is not a second failure. `suppress`
+            # rather than `except: pass` so the intent is in the keyword.
+            with contextlib.suppress(Exception):
                 body = exc.read().decode()[:600]
-            except Exception:  # noqa: BLE001 - the body is a courtesy
-                pass
             if exc.code in (429, 500, 502, 503, 504):
                 # The provider answered, so nothing is ambiguous: it told us it
                 # did not accept the message.
                 raise Transient(f"{exc.code} from the provider: {body}") from exc
             raise Refused(f"{exc.code} from the provider: {body}") from exc
-        except (socket.timeout, TimeoutError) as exc:
+        except TimeoutError as exc:
             if ambiguous:
                 raise Ambiguous(f"timed out after the request was written: {exc}") from exc
             raise Transient(f"timed out before the request was written: {exc}") from exc

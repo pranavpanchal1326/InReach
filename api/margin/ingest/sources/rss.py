@@ -361,7 +361,13 @@ def parse_feed(body: str) -> list[dict[str, Any]]:
     feed a parse error instead of a file read.
     """
     try:
-        root = ET.fromstring(body)
+        # `defusedxml` is not a dependency here, and the two attacks it
+        # defends against are already closed: `ElementTree` does not
+        # resolve external entities (an undefined one is a ParseError,
+        # caught below), and `margin.ingest.fetch` refuses any body over
+        # MAX_BYTES — 2 MB, enforced on the streamed bytes rather than on
+        # an advisory Content-Length — so an expansion bomb cannot arrive.
+        root = ET.fromstring(body)  # noqa: S314 - see above
     except ET.ParseError as exc:
         raise Unsafe("feed", f"unparseable XML: {exc}") from None
     items: list[dict[str, Any]] = []
@@ -457,9 +463,7 @@ def run(ctx: RunContext) -> dict[str, Any]:
     for feed_key, url in FEEDS:
         if ctx.expired:
             break
-        validators = None if ctx.flag("full_refresh") else {
-            k: v for k, v in (cursor.get(f"{feed_key}_validators") or {}).items()
-        }
+        validators = None if ctx.flag("full_refresh") else dict((cursor.get(f"{feed_key}_validators") or {}).items())
         try:
             page = safe_fetch(session, url, max_bytes=MAX_BYTES, validators=validators)
         except Throttled as exc:
@@ -502,12 +506,17 @@ def run(ctx: RunContext) -> dict[str, Any]:
                     # another outlet, in the same ISO week.
                     feed_dupes += 1
                     continue
-                record = _funding_record(event, item, when)
+                record: corpus.CompanyRecord | None = _funding_record(event, item, when)
             else:
                 record = _news_record(session, item, when)
-                if record is None:
-                    feed_nothing += 1
-                    continue
+            # One check for both branches. `_funding_record` always returns a
+            # record — a headline with a parsed round is a company by
+            # definition — so this only ever fires for the news path, which is
+            # where it used to live; having it here is what lets the rest of
+            # the loop know the record exists.
+            if record is None:
+                feed_nothing += 1
+                continue
 
             # One `source` row per article: the article *is* the evidence, and
             # §7.3 binds a fact to the document it was read from.
@@ -601,11 +610,6 @@ def _funding_record(
     either merge into a registry company or sit as its own entity with a row in
     `er_decision` saying why it did not.
     """
-    amount = (
-        f"{event['as_reported']} {event['currency']}"
-        if "as_reported" in event
-        else "an undisclosed amount"
-    )
     return corpus.CompanyRecord(
         name=event["company"],
         recent_text=item["title"][:500],

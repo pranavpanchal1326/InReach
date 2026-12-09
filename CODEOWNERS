@@ -1,0 +1,33 @@
+# Review ownership. One owner for now, which is the honest state of the
+# project; the file exists so that the paths which need a second pair of eyes
+# are named rather than remembered.
+#
+# GitHub matches the *last* pattern that applies, so the specific blocks below
+# override the catch-all.
+
+*                               @pranavpanchal1326
+
+# ── the things that are expensive to get wrong ───────────────────────────
+
+# Appendix B is the schema of record and migrations are forward-only (§11.13).
+# A reviewed migration is cheaper than a rollback that does not exist.
+/api/migrations/                @pranavpanchal1326
+/api/schema/                    @pranavpanchal1326
+
+# The account layer: RLS, sessions, the CSRF check, mailbox grants. A mistake
+# here is a cross-tenant read, which is the worst outcome this repo has.
+/api/margin/account/            @pranavpanchal1326
+/api/margin/perimeter.py        @pranavpanchal1326
+
+# The send path and the gate that can stop it. §7.9's Don't-Send gate and
+# §11.7's caps are the difference between outreach and spam.
+/api/margin/deliver/            @pranavpanchal1326
+/api/margin/generate/gates.py   @pranavpanchal1326
+
+# Erasure, retention and the published legal documents. §11.10 means the text
+# in `docs/legal/` is a promise, not copy.
+/api/margin/ops/                @pranavpanchal1326
+/docs/legal/                    @pranavpanchal1326
+
+# CI is what makes every other rule in this file enforceable.
+/.github/workflows/             @pranavpanchal1326

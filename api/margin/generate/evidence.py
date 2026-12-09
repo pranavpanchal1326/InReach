@@ -509,7 +509,10 @@ def select(
         )
         haystack = f"{object_text} {rank._object_text(fact['predicate'], fact.get('object_json'))}".casefold()
         hit = next((b for b in banned if b in haystack), None)
-        reason = by_fact.get(fact["fact_id"])
+        # Not `reason`: that name is the loop variable above, typed
+        # `rank.Reason`, and reusing it here for an optional made the two
+        # meanings share one declaration.
+        best_reason = by_fact.get(fact["fact_id"])
         candidate = Candidate(
             fact_id=fact["fact_id"],
             predicate=fact["predicate"],
@@ -527,16 +530,16 @@ def select(
                 if fact["fact_id"] in warrants
                 else round(
                     RELEVANCE_WITH_REASON
-                    + RELEVANCE_REASON_RANGE * min(1.0, reason.weight),
+                    + RELEVANCE_REASON_RANGE * min(1.0, best_reason.weight),
                     4,
                 )
-                if reason
+                if best_reason
                 else RELEVANCE_WITHOUT_REASON
             ),
             specificity=_idf(index.get((fact["predicate"], _canonical(fact.get("object_json"))), 1), total),
             recency=_recency(fact["predicate"], fact.get("valid_from"), today),
             provenance=_provenance(fact.get("source_kind"), fact.get("evidence_span") or ""),
-            reason=reason.text if reason else None,
+            reason=best_reason.text if best_reason else None,
             dropped_for=f"never_mention:{hit}" if hit else None,
         )
         scored.append(candidate)

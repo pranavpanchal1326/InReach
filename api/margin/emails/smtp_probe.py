@@ -38,10 +38,10 @@ Three further properties, each for a measured reason:
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import secrets
 import smtplib
-import socket
 import time
 from typing import Final, Protocol
 
@@ -280,7 +280,7 @@ class SmtpProber:
         try:
             conn = self._open(mx_host)
             self.connections += 1
-        except (OSError, socket.timeout, smtplib.SMTPException) as exc:
+        except (TimeoutError, OSError, smtplib.SMTPException) as exc:
             # The measured case on a residential or cloud host: outbound 25 is
             # filtered and the connection times out. Not a fact about the
             # domain (`docs/21` point 3).
@@ -317,16 +317,16 @@ class SmtpProber:
                 domain=domain, mx_host=mx_host, catch_all=catch_all, reachable=True,
                 results=tuple(results), catch_all_results=tuple(catch_results), note=note,
             )
-        except (OSError, socket.timeout, smtplib.SMTPException) as exc:
+        except (TimeoutError, OSError, smtplib.SMTPException) as exc:
             return DomainProbe(
                 domain=domain, mx_host=mx_host, catch_all=None, reachable=True,
                 note=f"{type(exc).__name__}: {exc}"[:200],
             )
         finally:
-            try:
+            # QUIT is a courtesy to the peer; the probe's answer is already
+            # decided and a failure to say goodbye must not change it.
+            with contextlib.suppress(Exception):
                 conn.quit()
-            except Exception:
-                pass
 
     def _rcpt(self, conn: Transport, address: str) -> RcptResult:
         if self.rcpts and self._pause:
@@ -334,7 +334,7 @@ class SmtpProber:
         self.rcpts += 1
         try:
             code, message = conn.rcpt(address)
-        except (OSError, socket.timeout, smtplib.SMTPException) as exc:
+        except (TimeoutError, OSError, smtplib.SMTPException) as exc:
             return RcptResult(address=address, outcome=ERROR, message=str(exc)[:200])
         text = message.decode("utf-8", "replace") if isinstance(message, bytes) else str(message)
         return RcptResult(

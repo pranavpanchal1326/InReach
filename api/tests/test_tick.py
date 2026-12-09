@@ -301,7 +301,7 @@ def test_cadence_bucket_rolls_over(session):
 def test_tick_defers_a_kind_the_quota_will_not_admit(session, make_user, monkeypatch):
     from margin import quota
 
-    monkeypatch.setitem(handlers.HANDLERS, "generate", lambda s, l: {})
+    monkeypatch.setitem(handlers.HANDLERS, "generate", lambda s, lease: {})
     user = make_user()
     work.enqueue(session, "generate", user_id=user)
     # Burn the day's Groq budget.

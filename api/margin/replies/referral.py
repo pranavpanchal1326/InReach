@@ -71,6 +71,7 @@ from sqlalchemy.orm import Session
 
 from margin import facts as facts_mod
 from margin import work
+from margin.ops import erase
 from margin.replies.classify import Label
 
 #: `source.kind` for a reply. Deliberately **not** in `facts.SOURCE_TIER`:
@@ -98,7 +99,7 @@ def message_urn(message_id: str) -> str:
 #: the pattern is deliberately about *shape* rather than about a name list —
 #: a gazetteer would reject every name it had not been given, which in this
 #: market is most of them.
-_NAME_TOKEN = r"[A-Z][\w'’\-]{1,24}"
+_NAME_TOKEN = r"[A-Z][\w'’\-]{1,24}"  # noqa: S105 - a name regex; "token" is lexical
 _NAME = rf"{_NAME_TOKEN}(?:\s+{_NAME_TOKEN}){{0,2}}"
 
 #: Words that pass `_NAME_TOKEN` and are not names. Sentence-initial articles
@@ -539,6 +540,27 @@ def chain(session: Session, *, ctx: dict[str, Any], label: Label) -> Chained:
         return Chained(refused="no name passed `extract`'s three tests")
 
     company_id = str(referrer["company_id"])
+
+    # ── 0. M10 — §9.6's tombstone ───────────────────────────────────────
+    # The other door into the `person` table, and it has to be guarded too.
+    # `corpus.land_many`'s guard stops an *ingest* resurrecting an erased
+    # person; this stops a *colleague* doing it. The second is the more
+    # pointed case: an erasure says this person does not want to be in this
+    # corpus, and a third party naming them in an email is not consent they
+    # gave. §4's whole argument for the warrant — "a colleague who knows both
+    # parties has stated in writing that this contact should happen" — is an
+    # argument about evidence, not about authority over somebody else's
+    # erasure.
+    #
+    # It is a refusal with a reason rather than a silent skip, for the same
+    # reason the other two refusals in this function are: `Chained.refused` is
+    # what the action table reports and what a test can assert.
+    if erase.is_tombstoned(session, company_id, found.name):
+        return Chained(
+            extracted=found,
+            company_id=company_id,
+            refused="the referred person has been erased (§9.6 tombstone)",
+        )
 
     # ── 1. the person, scoped to the company (G7: no person-level ER) ───
     existing = session.execute(

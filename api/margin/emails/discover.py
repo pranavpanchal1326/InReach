@@ -255,9 +255,7 @@ def plausible(address: str) -> bool:
         return False
     if host.endswith((".local", ".internal", ".invalid", ".test", ".localdomain", ".arpa")):
         return False
-    if any(marker in addr for marker in _BOT_MARKERS):
-        return False
-    return True
+    return not any(marker in addr for marker in _BOT_MARKERS)
 
 
 def from_patch(body: str, url: str) -> list[Observation]:
@@ -589,7 +587,7 @@ def _get_json(session: Session, url: str, *, client: Any = None) -> tuple[Any, s
         return None, f"refused: {exc}"
     except fetch_mod.Throttled as exc:
         return None, f"throttled: {exc}"[:200]
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - named in the note, not swallowed
         return None, f"{type(exc).__name__}: {exc}"[:200]
     if got.status != 200:
         return None, f"HTTP {got.status}"
@@ -785,8 +783,16 @@ def collect_github(
                     source=GIT_COMMIT, observations=tuple(found), attempted=attempted,
                     ran=False, note=f"org {login}; patches stopped: {exc}"[:200],
                 )
-            except Exception:
-                continue
+            # No `except Exception: continue` here. There was one, and it could
+            # not catch anything legitimate: `safe_fetch` converts every
+            # `httpx.HTTPError` into `Throttled` before it leaves
+            # `margin.ingest.fetch`, so the clause above already holds every
+            # transport failure. What the broad clause actually caught was
+            # programming errors, and it turned them into a run that reported
+            # success with silently fewer observations — the collector's own
+            # `note` would say "N patch(es) read" while N parses had failed.
+            # Letting it raise puts the failure in the work queue, where
+            # `failed_items` on `/health` reports it.
             if got.status != 200:
                 continue
             found.extend(from_patch(got.text, patch_url))
@@ -833,7 +839,7 @@ def collect_security_txt(session: Session, domain: str, *, client: Any = None) -
             return CollectorRun(
                 source=SECURITY_TXT, attempted=attempted, ran=False, note=str(exc)[:200]
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - named in the note, not swallowed
             return CollectorRun(
                 source=SECURITY_TXT, attempted=attempted,
                 note=f"{type(exc).__name__}: {exc}"[:200],
@@ -893,8 +899,10 @@ def gravatar_exists(session: Session, address: str, *, client: Any = None) -> bo
         )
     except (fetch_mod.Unsafe, fetch_mod.Throttled):
         return None
-    except Exception:
-        return None
+    # Same reasoning as the patch loop above: a second, broader clause
+    # returning the same `None` added nothing a transport failure needed and
+    # silently turned a bug into "we could not tell". `None` here means
+    # "unknown", and a crash must not be able to impersonate it.
     if got.status == 200:
         return True
     if got.status == 404:

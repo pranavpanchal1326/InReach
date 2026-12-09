@@ -69,7 +69,8 @@ from margin.config import settings  # noqa: E402
 from margin.db import session as db_session  # noqa: E402
 from margin.deliver import auth as auth_mod  # noqa: E402
 from margin.deliver import bounce as bounce_mod  # noqa: E402
-from margin.deliver import guard, outbox as outbox_mod  # noqa: E402
+from margin.deliver import guard  # noqa: E402
+from margin.deliver import outbox as outbox_mod
 from margin.deliver import transport as transport_mod  # noqa: E402
 from margin.handlers import delivery  # noqa: E402
 from margin.profile import store as profile_store  # noqa: E402

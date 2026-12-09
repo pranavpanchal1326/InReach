@@ -106,3 +106,74 @@ jobs:
           if [ "$failed" != "0" ]; then
             echo "::warning::$failed item(s) failed in this tick — see S6 / the queue"
           fi
+
+      # §9.4 — M10. **This step is the pager**, and it is here rather than in a
+      # workflow of its own for two reasons.
+      #
+      # 1. One of the four conditions is "no successful tick in 2 h", and that
+      #    cannot be observed from inside the tick: by the time the in-tick
+      #    evaluator runs, a tick has just succeeded (`margin/handlers/ops.py`).
+      #    This reader is outside the worker, so it is the one that can see it —
+      #    and if the Space is gone entirely, the step above fails and GitHub
+      #    mails the repository owner, which is the same fact by another route.
+      # 2. §9.4's own constraint is "only four conditions page, because an
+      #    alert nobody acts on trains people to ignore alerts". A `critical`
+      #    condition fails the job, which is what GitHub notifies on; a `high`
+      #    or `medium` one is an annotation. A product with no on-call gets the
+      #    pager it can actually have, for ₹0.
+      #
+      # `if: always()` so that a tick which returned 5xx still gets its alerts
+      # evaluated — a broken worker is exactly when the conditions matter.
+      - name: Evaluate the four alerts
+        if: always()
+        env:
+          TICK_URL: ${{ secrets.TICK_URL }}
+          TICK_TOKEN: ${{ secrets.TICK_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TICK_URL:-}" ] || [ -z "${TICK_TOKEN:-}" ]; then
+            echo "::warning::TICK_URL or TICK_TOKEN is not configured; alerts not evaluated"
+            exit 0
+          fi
+
+          # `/ops/alerts/evaluate` is the *recording* route and this is the
+          # outside reader, so `observed_by` lands as `reader` on every episode
+          # this step opens. The GET is read-only and would record nothing.
+          base="${TICK_URL%/tick}"
+          http_code=$(curl -sS -X POST "$base/ops/alerts/evaluate" \
+            -H "Authorization: Bearer $TICK_TOKEN" \
+            -H "Content-Type: application/json" \
+            --max-time 60 --retry 1 --retry-connrefused --retry-delay 5 \
+            --output alerts.json \
+            --write-out '%{http_code}' || true)
+
+          if [ "$http_code" != "200" ]; then
+            echo "::error::alert evaluation returned $http_code — §9.4's conditions are unwatched" >&2
+            exit 1
+          fi
+
+          # The summary is public on a public repository. `alert_event.detail`
+          # holds aggregate counts and our own identifiers and never an
+          # address (migration 0011), which is what makes echoing it safe.
+          {
+            echo "### alerts (§9.4)"
+            echo
+            echo '```json'
+            head -c 4000 alerts.json || true
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          python - <<'PY'
+          import json, sys
+          data = json.load(open("alerts.json"))
+          firing = data.get("firing") or []
+          for alert in firing:
+              key, sev = alert.get("alert_key"), alert.get("severity")
+              level = "error" if sev == "critical" else "warning"
+              print(f"::{level}::{sev} alert firing: {key} — {json.dumps(alert.get('detail'))}")
+          # §9.4's severities decide what pages. `critical` is "stop all
+          # sending immediately; human review", and failing the job is the
+          # only notification channel this deployment has.
+          sys.exit(1 if any(a.get("severity") == "critical" for a in firing) else 0)
+          PY

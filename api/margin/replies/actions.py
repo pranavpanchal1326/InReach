@@ -37,12 +37,14 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any, Callable, Final
+from typing import Any, Final
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin import db
 from margin.replies.classify import Label
 
 #: Where a `not_now` with no stated timeframe lands. §11.4 asks for "any
@@ -129,25 +131,23 @@ def _cancel_queued_sends(session: Session, *, user_id: str, person_id: str) -> i
     refused tells a different story from one cancelled the moment the reply
     arrived.
     """
-    return (
-        session.execute(
-            text(
-                """
-                UPDATE outbox o
-                   SET state = 'suppressed', lease_until = NULL,
-                       last_error = 'cancelled by a reply (§11.4)'
-                 WHERE o.user_id = CAST(:u AS uuid)
-                   AND o.state IN ('queued','leased')
-                   AND o.draft_id IN (
-                         SELECT d.draft_id FROM draft d
-                          WHERE d.person_id = CAST(:p AS uuid)
-                            AND d.user_id = CAST(:u AS uuid))
-                """
-            ),
-            {"u": user_id, "p": person_id},
-        ).rowcount
-        or 0
+    cancelled = session.execute(
+        text(
+            """
+            UPDATE outbox o
+               SET state = 'suppressed', lease_until = NULL,
+                   last_error = 'cancelled by a reply (§11.4)'
+             WHERE o.user_id = CAST(:u AS uuid)
+               AND o.state IN ('queued','leased')
+               AND o.draft_id IN (
+                     SELECT d.draft_id FROM draft d
+                      WHERE d.person_id = CAST(:p AS uuid)
+                        AND d.user_id = CAST(:u AS uuid))
+            """
+        ),
+        {"u": user_id, "p": person_id},
     )
+    return db.affected(cancelled) or 0
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -257,19 +257,17 @@ def on_wrong_person(session: Session, ctx: Context, label: Label) -> Applied:
     `referral` (the rule order in `classify._RULES` says why) and takes the
     other path, which closes nothing.
     """
-    closed = (
-        session.execute(
-            text(
-                """
-                UPDATE affiliation
-                   SET valid_to = CURRENT_DATE
-                 WHERE person_id = CAST(:p AS uuid) AND valid_to IS NULL
-                """
-            ),
-            {"p": ctx["person_id"]},
-        ).rowcount
-        or 0
+    closed_rows = session.execute(
+        text(
+            """
+            UPDATE affiliation
+               SET valid_to = CURRENT_DATE
+             WHERE person_id = CAST(:p AS uuid) AND valid_to IS NULL
+            """
+        ),
+        {"p": ctx["person_id"]},
     )
+    closed = db.affected(closed_rows) or 0
     _set_thread(session, ctx["thread_id"], "closed")
     _event(
         session,
@@ -368,20 +366,18 @@ def on_unsubscribe(session: Session, ctx: Context, label: Label) -> Applied:
     addresses = [a for a in (ctx.get("from_address"), ctx.get("recipient")) if a]
     written = 0
     for address in dict.fromkeys(addresses):
-        written += (
-            session.execute(
-                text(
-                    """
-                    INSERT INTO suppression (address_sha256, reason)
-                    VALUES (:h, 'unsubscribe')
-                    ON CONFLICT (address_sha256) WHERE address_sha256 IS NOT NULL
-                    DO NOTHING
-                    """
-                ),
-                {"h": consent_mod.address_hash(address)},
-            ).rowcount
-            or 0
+        suppressed = session.execute(
+            text(
+                """
+                INSERT INTO suppression (address_sha256, reason)
+                VALUES (:h, 'unsubscribe')
+                ON CONFLICT (address_sha256) WHERE address_sha256 IS NOT NULL
+                DO NOTHING
+                """
+            ),
+            {"h": consent_mod.address_hash(address)},
         )
+        written += db.affected(suppressed) or 0
     _set_thread(session, ctx["thread_id"], "closed")
     _event(
         session,

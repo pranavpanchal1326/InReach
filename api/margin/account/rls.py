@@ -131,7 +131,7 @@ def current_user(session: Session) -> str | None:
     # caller compares it against a `Principal.user_id` (a string), and a
     # comparison that is False because one side is a `UUID` object is the
     # quietest possible way for an identity check to be wrong.
-    value = session.execute(text("SELECT margin_current_user()")).scalar_one()
+    value: object = session.execute(text("SELECT margin_current_user()")).scalar_one()
     return None if value is None else str(value)
 
 

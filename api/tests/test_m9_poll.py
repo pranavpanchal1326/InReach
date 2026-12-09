@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from margin import work
 from margin.handlers import replies as handler
 from margin.replies import inbox as inbox_mod
-from tests.replies import FOUNDER, a_reply, a_sent_letter, inbound
+from tests.replies import a_reply, a_sent_letter, inbound
 from tests.sending import a_profile
 from tests.world import build_world
 

@@ -140,8 +140,7 @@ _TOKEN = re.compile(r"[a-z0-9][a-z0-9+#./-]*")
 #: hashing embedder's geometry, which is the one thing that would make the
 #: offline provider actively misleading rather than merely weak.
 _STOP: Final[frozenset[str]] = frozenset(
-    """a an and are as at be but by for from has have he her his in is it its of on or
-    that the their they this to was were will with you your we our us i""".split()
+    ["a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "from", "has", "have", "he", "her", "his", "in", "is", "it", "its", "of", "on", "or", "that", "the", "their", "they", "this", "to", "was", "were", "will", "with", "you", "your", "we", "our", "us", "i"]
 )
 
 

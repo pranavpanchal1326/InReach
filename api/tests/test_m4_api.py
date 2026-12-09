@@ -313,6 +313,69 @@ def test_the_callback_refuses_a_state_issued_for_another_provider(
     ).status_code == 400
 
 
+def test_a_state_still_verifies_after_the_clock_advances(signed_in_client) -> None:
+    """The regression test for the bug that made this file flaky.
+
+    `_read_state` used to recompute the expected MAC with `_state_token`, which
+    mints a **fresh** `expires` from the current clock — so a `state` verified
+    only while `int(time.time())` had not advanced since it was issued. Two
+    runs of this suite in five failed on it, in two different tests, and the
+    production meaning was worse than flakiness: **a real user spends seconds
+    on Google's consent screen, so a mailbox connection would have failed
+    essentially always.**
+
+    The clock is moved rather than waited on — a test that slept for a second
+    would pass for the wrong reason on a fast machine and be a second slower on
+    every run forever.
+    """
+    from margin.account import routes as account_routes
+
+    state = signed_in_client.post(
+        "/mailbox/connect/gmail", headers={"Idempotency-Key": "c-clock"}
+    ).json()["state"]
+    user_id, provider, expires, _mac = state.split(":")
+    assert provider == "gmail"
+    assert account_routes._read_state(state, "gmail") == user_id
+
+    issued_at = int(expires) - account_routes.STATE_TTL_SECONDS
+    clock = {"now": float(issued_at)}
+    monkey = pytest.MonkeyPatch()
+    try:
+        monkey.setattr(account_routes.time, "time", lambda: clock["now"])
+        # Five seconds later: well inside the 600 s TTL, and far enough that
+        # the old implementation's recomputed MAC could not match.
+        clock["now"] = float(issued_at + 5)
+        assert account_routes._read_state(state, "gmail") == user_id, (
+            "a state must verify over the payload it was signed with, not over "
+            "a freshly minted one"
+        )
+        # And the TTL still ends: one second past expiry is refused.
+        clock["now"] = float(int(expires) + 1)
+        assert account_routes._read_state(state, "gmail") is None
+    finally:
+        monkey.undo()
+
+
+def test_a_state_with_a_stretched_expiry_is_refused(signed_in_client) -> None:
+    """The other half of the same property: if the MAC covered only the user
+    and the provider, a caller could extend their own `state` for ever by
+    editing the expiry. It is inside the signature, so this fails."""
+    from margin.account import routes as account_routes
+
+    state = signed_in_client.post(
+        "/mailbox/connect/gmail", headers={"Idempotency-Key": "c-stretch"}
+    ).json()["state"]
+    user_id, provider, expires, mac = state.split(":")
+    forged = f"{user_id}:{provider}:{int(expires) + 86_400}:{mac}"
+    assert account_routes._read_state(forged, "gmail") is None
+    assert (
+        signed_in_client.get(
+            "/mailbox/callback/gmail", params={"code": "x", "state": forged}
+        ).status_code
+        == 400
+    )
+
+
 def test_a_denied_consent_is_reported_as_such(client) -> None:
     response = client.get("/mailbox/callback/gmail", params={"error": "access_denied"})
     assert response.status_code == 400

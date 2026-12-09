@@ -45,7 +45,7 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from margin import work
+from margin import db, work
 from margin.handlers import register
 from margin.retrieval import embed as embed_mod
 from margin.retrieval import search as search_mod
@@ -78,7 +78,7 @@ _STALE_PAGE = text(
        AND (CAST(:only AS uuid) IS NULL OR c.company_id = CAST(:only AS uuid))
      ORDER BY c.company_id
      LIMIT :limit
-    """
+    """  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 _WRITE = text(
@@ -141,7 +141,7 @@ def embed(session: Session, lease: Lease) -> dict[str, Any]:
                     f"{embedder.name} returned {len(vec)} dimensions, "
                     f"expected {embedder.dim}"
                 )
-            written = session.execute(
+            write = session.execute(
                 _WRITE,
                 {
                     "company_id": str(row.company_id),
@@ -149,7 +149,8 @@ def embed(session: Session, lease: Lease) -> dict[str, Any]:
                     "digest": row.digest,
                     "model": embedder.name,
                 },
-            ).rowcount
+            )
+            written = db.affected(write)
             if written:
                 embedded += 1
             else:
@@ -180,7 +181,7 @@ def embed(session: Session, lease: Lease) -> dict[str, Any]:
         # `dedupe_key` outlives the row it deduplicated — the row stays `done`
         # — so a key derived from the remaining count would block the next
         # sweep that happened to find the same number of stale rows, forever.
-        bucket = session.execute(
+        bucket: str = session.execute(
             text("SELECT to_char(now(), 'YYYYMMDDHH24MI')")
         ).scalar_one()
         work.enqueue(

@@ -143,7 +143,7 @@ def request_link(session: Session, email: str, *, now: datetime | None = None) -
         raise ValueError("that is not an email address")
     moment = (now or datetime.now(UTC)).astimezone(UTC)
 
-    outstanding = session.execute(
+    outstanding: int = session.execute(
         text(
             "SELECT count(*) FROM login_token "
             " WHERE email = :e AND consumed_at IS NULL AND expires_at > :now"
@@ -397,7 +397,7 @@ def describe(session: Session, principal: Principal) -> dict[str, Any]:
         ),
         {"u": principal.user_id},
     ).first()
-    sessions = session.execute(
+    sessions: int = session.execute(
         text(
             "SELECT count(*) FROM user_session "
             " WHERE user_id = CAST(:u AS uuid) AND revoked_at IS NULL AND expires_at > now()"

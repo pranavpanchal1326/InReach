@@ -1,0 +1,658 @@
+{
+  "exit_test": "M10 \u2014 14 days unattended, the dashboard and the four alerts",
+  "verdict": "PASS",
+  "started_at": "2026-12-08T16:57:15.437331+00:00",
+  "finished_at": "2026-12-08T17:23:20.725370+00:00",
+  "configuration": {
+    "ticks": 1008,
+    "interval_seconds": 1.0,
+    "budget_ms": 200000,
+    "items_fed_per_tick": 8,
+    "overlap_every": 7,
+    "chaos_every": 120
+  },
+  "coverage": {
+    "simulated_hours_at_20_min_cadence": 336.0,
+    "wall_clock_hours": 0.28,
+    "compressed": true,
+    "lease_seconds": 300,
+    "ingest_enabled": false,
+    "ingest_note": "INGEST_ENABLED=false for the worker: MCA and DPIIT are snapshot-only (ADR-0003) and would fail two work items a day for a reason outside the control plane.",
+    "lease_expiry_simulated": true,
+    "note": "A compressed run tests the control plane's logic over its 1008-tick sequence, not its endurance over 336 elapsed hours. Time-dependent failures (token expiry, pooler idle timeouts, slow leaks) are only covered by --interval 1200."
+  },
+  "totals": {
+    "ticks_posted": 1154,
+    "ticks_non_200": 0,
+    "items_enqueued": 9024,
+    "items_done_reported": 8894,
+    "items_processed_distinct": 9024,
+    "items_failed": 0,
+    "leases_recovered": 104,
+    "worker_restarts": 8,
+    "evictions_attempted": 8,
+    "evictions_landed_mid_tick": 8,
+    "leases_left_behind_by_evictions": 104,
+    "lease_expiries_forced": 104,
+    "leftover_by_state": {
+      "done": 9024
+    },
+    "database_bytes": 14801943
+  },
+  "latency_ms": {
+    "p50": 437.0,
+    "p95": 530,
+    "max": 5110,
+    "first_decile_mean": 437.8,
+    "last_decile_mean": 471.4
+  },
+  "checks": {
+    "every_tick_returned_200": true,
+    "no_item_processed_twice": true,
+    "everything_enqueued_was_processed": true,
+    "no_failed_items": true,
+    "backlog_drained": true,
+    "no_expired_leases_left": true,
+    "health_ok_at_the_end": true,
+    "health_never_degraded_mid_run": true,
+    "latency_did_not_drift": true,
+    "every_eviction_landed_mid_tick": true,
+    "an_eviction_left_leases_behind": true,
+    "lease_recovery_ran_after_an_eviction": true,
+    "the_alert_cadence_ran": true,
+    "the_retention_job_ran": true,
+    "the_dashboard_answered_every_sample": true,
+    "the_dashboard_had_six_numbers_every_sample": true,
+    "the_four_conditions_were_evaluated_from_outside_the_tick": true,
+    "no_alert_needing_a_human_ever_fired": true,
+    "no_manual_intervention": true
+  },
+  "health_samples": [
+    {
+      "tick": 42,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 84,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 126,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 168,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 210,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 252,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 294,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 336,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 378,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 420,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.1,
+      "failed_items": 0
+    },
+    {
+      "tick": 462,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 504,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 546,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.1,
+      "failed_items": 0
+    },
+    {
+      "tick": 588,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 630,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 672,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.1,
+      "failed_items": 0
+    },
+    {
+      "tick": 714,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 756,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 798,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 882,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 924,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    },
+    {
+      "tick": 966,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.1,
+      "failed_items": 0
+    },
+    {
+      "tick": 1008,
+      "http_status": 200,
+      "status": "ok",
+      "seconds_since_last_tick": 0.0,
+      "failed_items": 0
+    }
+  ],
+  "failures": [],
+  "report_path": "D:\\AI Cold mailing\\eval\\results\\m10_soak_20261208T165715Z.json",
+  "m10": {
+    "criterion": "14 days unattended with no manual intervention",
+    "cadence_items_done": {
+      "alert": 3,
+      "resurface": 1,
+      "retain": 1
+    },
+    "alert_episodes": [
+      {
+        "alert_key": "tick_stale",
+        "state": "resolved",
+        "observed_by": "tick",
+        "n": 1
+      }
+    ],
+    "alerts_opened_during_the_run": [],
+    "manual_interventions": [],
+    "fault_injections": {
+      "worker_evictions": 8,
+      "lease_expiries_forced": 104,
+      "note": "Fault injection, not repair: the harness made the world worse and the system recovered without being helped. The restarts are of a worker the harness killed on purpose."
+    },
+    "cadences_are_wall_clock_and_this_run_is_compressed": true,
+    "wall_clock_minutes": 16.8,
+    "twenty_minute_buckets_crossed": 1,
+    "nightly_boundaries_crossed": 1,
+    "nightly_runs_at_full_cadence": 14,
+    "ops_samples": [
+      {
+        "tick": 42,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [
+          "tick_stale"
+        ],
+        "firing": []
+      },
+      {
+        "tick": 84,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 126,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 168,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 210,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 252,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 294,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 336,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 378,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 420,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 462,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 504,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 546,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 588,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 630,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 672,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 714,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 756,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 798,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 882,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 924,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 966,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      },
+      {
+        "tick": 1008,
+        "dashboard_status": 200,
+        "dashboard_numbers": [
+          "freshness",
+          "gate_rejection",
+          "queue_depth",
+          "quota_remaining",
+          "send_outcomes",
+          "uncertain_outbox"
+        ],
+        "uncertain_outbox": 0,
+        "alerts_status": 200,
+        "opened": [],
+        "closed": [],
+        "firing": []
+      }
+    ]
+  }
+}

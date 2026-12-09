@@ -22,8 +22,6 @@ This file pins down all four halves of that argument:
 
 from __future__ import annotations
 
-import json
-
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 

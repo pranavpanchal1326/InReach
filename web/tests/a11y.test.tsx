@@ -77,6 +77,9 @@ describe('rule 2 — axe-core on every screen story', () => {
       's4-review',
       's4-queue',
       's5-outbox',
+      's1-intake',
+      's0-connect',
+      's8-settings',
     ]);
   });
 });

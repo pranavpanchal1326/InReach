@@ -169,10 +169,95 @@ def record_block(
     )
 
 
+#: §11.7's lifetime cap: **two messages per recipient person, ever, across the
+#: platform, unless they reply.**
+#:
+#: The TODO this closes sat in `retrieval/search.py` with a precise reason —
+#: "`outbox` has no rows until the send path exists, and a predicate over an
+#: empty table is untestable rather than merely unused". M8 shipped and the
+#: precondition went with it, which left the product's central anti-spam
+#: promise as a comment (`docs/23-release-readiness-gaps.md` P1.2).
+LIFETIME_CAP: Final = 2
+
+#: Outbox states that count as *having contacted this person*.
+#:
+#: `queued` and `leased` count, and that is the conservative choice on purpose:
+#: a message waiting in the outbox is one this system has committed to sending,
+#: so excluding them would let two drafts race past a cap of two. `bounced`
+#: counts because the recipient's server saw it. **`suppressed` and `failed` do
+#: not**, because nothing ever left — counting a refusal as a contact would let
+#: the guard exhaust somebody's lifetime budget by refusing to write to them.
+CONTACT_STATES: Final[tuple[str, ...]] = ("queued", "leased", "sent", "bounced", "uncertain")
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Lifetime:
+    """How many times this person has been contacted, and whether they answered."""
+
+    person_id: str
+    contacts: int
+    replied: bool
+
+    @property
+    def capped(self) -> bool:
+        """A reply lifts the cap for good: §11.7's "unless they reply".
+
+        The asymmetry is deliberate. Two unanswered letters is the limit of
+        what this product considers defensible; once somebody has written back,
+        the correspondence is theirs as much as ours, and a cap on it would be
+        an odd thing to enforce on their behalf.
+        """
+        return not self.replied and self.contacts >= LIFETIME_CAP
+
+    def as_dict(self) -> dict[str, Any]:
+        return {**dataclasses.asdict(self), "cap": LIFETIME_CAP, "capped": self.capped}
+
+
+def lifetime_contacts(session: Session, person_id: str) -> Lifetime:
+    """§11.7's count for one person, **across every user of the platform**.
+
+    One statement, and the `user_id` scoping that governs the rest of this
+    schema is deliberately absent. The cap is a promise to the *recipient*, and
+    a per-user cap would mean the tenth user of this tool is the tenth stranger
+    to write to the same founder twice — which is precisely the outcome §11.1
+    gives as the reason suppression is global.
+
+    A reply is read from `message.direction = 'inbound'` rather than from
+    `thread.state`, because `state` moves on for reasons that are not replies
+    (`snoozed`, `closed`, `bounced`) and an auto-responder is classified but
+    still inbound. §11.4's `auto_reply` class is the one case where that is
+    arguably too generous, and it is left generous on purpose: an out-of-office
+    means a human mailbox received it, and treating that as permission to write
+    twice more would be the wrong way to resolve the doubt.
+    """
+    row = session.execute(
+        text(
+            """
+            SELECT
+              (SELECT count(*)
+                 FROM outbox o
+                 JOIN draft d ON d.draft_id = o.draft_id
+                WHERE d.person_id = CAST(:p AS uuid)
+                  AND o.state = ANY(:states))                      AS contacts,
+              EXISTS (SELECT 1
+                        FROM message m
+                        JOIN thread t ON t.thread_id = m.thread_id
+                       WHERE t.person_id = CAST(:p AS uuid)
+                         AND m.direction = 'inbound')              AS replied
+            """
+        ),
+        {"p": str(person_id), "states": list(CONTACT_STATES)},
+    ).one()
+    return Lifetime(
+        person_id=str(person_id), contacts=int(row.contacts), replied=bool(row.replied)
+    )
+
+
 def assert_sendable(
     session: Session,
     address: str,
     *,
+    person_id: str | None = None,
     user_id: str | None = None,
     actor: str = "system",
     trace_id: str | None = None,
@@ -220,6 +305,25 @@ def assert_sendable(
             f"this {shape} is on the suppression list (§11.5) and never leaves it "
             "automatically.",
         )
+
+    # §11.7's lifetime cap, checked last of the four because it is the only one
+    # that needs a person rather than an address. `person_id=None` skips it,
+    # which is how `tools/*.py` and the address-level tests keep working — and
+    # why `handlers.delivery` passes the draft's person: a cap enforced only
+    # where somebody remembered to pass an argument is not a cap. The send
+    # handler is the one path a real letter takes, and it passes it.
+    if person_id is not None:
+        life = lifetime_contacts(session, person_id)
+        if life.capped:
+            record_block(
+                session, address=clean, reason="lifetime_cap", user_id=user_id,
+                actor=actor, trace_id=trace_id,
+            )
+            raise Blocked(
+                "lifetime_cap",
+                f"§11.7: this person has been contacted {life.contacts} times across "
+                f"the platform and has not replied. The lifetime cap is {LIFETIME_CAP}.",
+            )
 
 
 # ════════════════════════════════════════════════════════════════════════

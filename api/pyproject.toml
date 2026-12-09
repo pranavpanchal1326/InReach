@@ -25,10 +25,19 @@ dependencies = [
   # store a live Gmail credential in plaintext, so the import failing at start
   # is the correct outcome and `account.crypto` raises accordingly.
   "pynacl>=1.5",
+  # The ingest HTTP client. `margin.ingest.fetch` imports it at module scope,
+  # and `margin.app` reaches it transitively through the handler registry, so
+  # the API does not start without it. It was declared as a `dev` extra until
+  # the image was built: every install in this repository's history was a dev
+  # install, so nothing ever ran without it and the suite stayed green while
+  # `pip install margin-api` produced an application that could not import.
+  # The same lesson as `dnspython` above, from the other direction — there,
+  # a dependency the tests never exercise; here, one they always do.
+  "httpx>=0.28",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3", "httpx>=0.28"]
+dev = ["pytest>=8.3"]
 # M3's dense arm. `retrieval.embed` imports this lazily and names this extra in
 # its error message: the shipped default is the offline `hashing` provider, and
 # a 90 MB torch dependency is not something `pip install margin-api` should
@@ -42,6 +51,138 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["margin*"]
 
+# ════════════════════════════════════════════════════════════════════════
+# Lint (`docs/23-release-readiness-gaps.md` P2.4)
+#
+# There was no lint gate on this repository at all — 36,000 lines of Python
+# whose only automated opinion was the test suite. The first run found an
+# unused local in `margin/rank.py` that was a **scoring bug**: `my_hosts` was
+# built from the sender's artefacts and never read, so the `commits_to`
+# warrant fired for every company rather than for a shared repository, and a
+# pair with no common ground could clear §7.9's Don't-Send gate on a warrant
+# that did not exist. That is the argument for the gate, and it is a better
+# one than style.
+#
+# The rule set is chosen, not defaulted. What is in it and why:
+#
+#   E4/E7/E9, F  real errors: undefined names, unused imports, broken syntax
+#   W            trailing whitespace and friends
+#   I            import order, so a diff is about the change
+#   UP           the floor is 3.12; code written for 3.8 is noise
+#   B            bugbear — `zip()` without `strict=`, blind `assert raises`
+#   BLE          blind `except Exception`. **This one earns its place.** The
+#                codebase already annotates deliberate ones
+#                (`# noqa: BLE001 - <reason>`), and the un-annotated ones were
+#                exactly the two in `margin/emails/discover.py` that turned a
+#                crash into a collector run reporting success with silently
+#                fewer observations.
+#   C4, SIM, RET, PTH   comprehension, branch and path simplifications
+#   S            bandit. Worth having for a product that fetches untrusted
+#                pages and sends mail; see the per-file ignores for the parts
+#                of it that only make sense in application code.
+#
+# What is deliberately **out**, each for a stated reason rather than because
+# it was noisy:
+#
+#   E501  1,348 findings at 88 columns, and 31 outside `migrations/` even at
+#         120. They are hand-wrapped prose in module docstrings, which is the
+#         one thing in this repository nobody should reformat in bulk to
+#         satisfy a linter. Adopting `ruff format` is the honest way to own
+#         width, and `docs/23` records it as open.
+#   D     pydocstyle, 1,991 findings. Every module here has a real docstring
+#         that explains a decision; they are not one-line imperative summaries
+#         and should not become them.
+#   N     naming, 15 findings. The product is InReach and the package is
+#         `margin`; renaming identifiers to satisfy a convention is the one
+#         refactor this project has decided against.
+#   ARG   104 findings, nearly all handler signatures fixed by
+#         `margin.handlers`' registry contract — a handler takes `(session,
+#         lease)` whether or not it uses the lease.
+#   RUF100  165 stale `noqa` directives. Real cruft, and removing them is a
+#         165-line diff touching files this change has no other business in.
+#         `docs/23` records it.
+[tool.ruff]
+# The width the code is written to. Not gated (see E501 above); `ruff format`
+# would use it.
+line-length = 100
+target-version = "py312"
+extend-exclude = ["schema/*.json"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "UP", "B", "BLE", "C4", "SIM", "RET", "PTH", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# `assert` **is** the test suite; S101 in `tests/` is the rule misapplied.
+# S105/S106 fire on any constant whose name contains "token", which is every
+# fixture that hands a fake credential to a fake mailbox. S104 is one test
+# binding a throwaway server to 0.0.0.0, S603 is the suite shelling out to
+# `alembic`, and S311 is `random` used to build fixture data.
+"tests/*" = ["S101", "S104", "S105", "S106", "S311", "S603", "S608", "B017"]
+# The operator CLIs under `tools/` build reporting queries from their own
+# arguments, run by whoever already holds the database password. S608 there is
+# not a privilege boundary; in `margin/` every site is annotated individually
+# after an audit, so new string-built SQL in request-handling code still
+# fails.
+# S101: the operator CLIs assert their own preconditions before touching a
+# database — `tools/m1.py` checks that a cohort argument is one of the known
+# cohorts. These are developer tools run by hand, not request handlers, and
+# the assert is the error message.
+"tools/*" = ["S101", "S311", "S608"]
+# A migration is DDL. Its strings are the schema.
+# W291: `Revises: ` with its trailing space is Alembic's own generated
+# template, and `migrations/MANIFEST.sha256` freezes these files by content
+# hash (§11.13) — stripping a space would break the freeze to satisfy a
+# whitespace rule.
+# I001: a migration's import block is Alembic's, and
+# `migrations/MANIFEST.sha256` freezes these files by content hash (§11.13).
+# `ruff --fix` sorted the imports in 0001 and
+# `test_migrations_have_not_been_edited_since_they_were_frozen` caught it —
+# the test doing exactly its job. A lint rule must not be able to rewrite the
+# schema of record, and re-freezing to accommodate one would make the freeze
+# decorative.
+"migrations/*" = ["S608", "E501", "W291", "I001"]
+
+# ════════════════════════════════════════════════════════════════════════
+# Types (`docs/23-release-readiness-gaps.md` P2.4)
+#
+# `mypy` found 46 errors on its first run, and the useful ones were not style:
+# `margin/ingest/sources/yc.py` and `dpiit.py` were handing `land_many` a
+# `list[CompanyRecord | None]` because a `records = [r for r in records if r]`
+# rebind does not narrow a declared type; `margin/generate/evidence.py` reused
+# one name for a `Reason` and a `Reason | None`; `margin/replies/inbox.py` was
+# typed for `email.message.Message` while `policy=default` hands it an
+# `EmailMessage`, so the `get_content()` the parser depends on was a type error
+# and the fallback that made it work looked like the main path.
+#
+# Not strict mode. `disallow_untyped_defs` on 36,000 lines written without it
+# is a different project; what is on here is the set that finds wrong code
+# rather than missing annotations, and `docs/23` records strictness as open.
+[tool.mypy]
+python_version = "3.12"
+files = ["margin"]
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+warn_unreachable = false
+
+[[tool.mypy.overrides]]
+# §3's dense retrieval arm and §7.9's entailment gate. These are the `embed`
+# extra, imported inside the function that needs them and never installed in
+# CI — the shipped default is the offline `hashing` provider, and a 90 MB torch
+# dependency must not be the price of type-checking a control plane that may
+# never embed anything. `tests/test_m11_packaging.py` enforces that they stay
+# out of module scope, which is what makes this safe to ignore here.
+module = ["sentence_transformers.*", "torch.*", "transformers.*", "numpy.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["error::DeprecationWarning"]
+markers = [
+  # Opts out of the autouse `clean` fixture, and so out of needing Postgres.
+  # For tests that read the repository rather than drive the application:
+  # `test_m11_packaging.py` parses source and manifests, and is most useful
+  # precisely where no database exists — a pull-request check, a fresh clone.
+  "no_db: needs no database; skips the TRUNCATE fixture",
+]

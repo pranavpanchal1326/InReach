@@ -1,0 +1,120 @@
+# The whole product, one command:
+#
+#     cp .env.example .env     # then fill TICK_TOKEN and POSTGRES_PASSWORD
+#     docker compose up --build
+#
+#     API  http://localhost:8000      web  http://localhost:5173
+#
+# Those two ports, and the database's 55433, are `API_PORT`, `WEB_PORT` and
+# `DB_PORT` in `.env` if anything else on the machine already holds them. The
+# API's `CORS_ORIGINS` and the client's `VITE_API_BASE` are derived from them,
+# so the seam cannot be left half-moved.
+#
+# `docs/23-release-readiness-gaps.md` P0.1 and P0.2. Two gaps, one cause: the
+# SPA and the API had never been run *together*, so nothing noticed that the
+# client sends `credentials: 'include'` cross-origin to an API with no CORS
+# configuration at all. The web suite mocks `fetch`, the API suite is
+# in-process, the design gate renders fixtures — three green suites, none of
+# which crosses the seam. This file is that seam, made runnable.
+#
+# No secrets live here. Every credential is `${VAR:?}` interpolation read from
+# `.env`, which `.gitignore` keeps out of the tree (§0.4); `.env.example` is
+# the committed shape, with every value empty.
+#
+# **Development and self-host, not a production deployment.**
+# `AUTH_LINK_IN_RESPONSE=true` returns the sign-in link in the response body,
+# which on a reachable deployment would let anybody sign in as anybody —
+# `config.py` defaults it false and says why. `SEND_ENABLED` is absent and so
+# false (§0.4): no compose file should be the thing that starts sending real
+# letters. `docs/24-deployment.md` has the production shape.
+
+name: inreach
+
+services:
+  db:
+    # The image the suite and CI already use. pgvector, `ltree`, `halfvec` and
+    # `citext` are all load-bearing, so a plain `postgres:16` would start and
+    # then fail on migration 0003 — "fake the network, never the database".
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env — see .env.example}
+      POSTGRES_DB: margin
+    # 55433, not 5432 and not 55432: `ops/pg.sh` already publishes the test
+    # database on 55432, and running the suite while the stack is up must not
+    # be a port fight. Every published port here is overridable for the same
+    # reason — one machine, several projects.
+    ports: ['${DB_PORT:-55433}:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d margin']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Migrations as their own one-shot service rather than an entrypoint hook,
+  # for two reasons. §11.13's DDL needs a session connection, so `api` must be
+  # free to point at a transaction pooler while this does not. And a failed
+  # migration then stops the deploy, instead of leaving a worker serving
+  # against a schema it does not match.
+  migrate:
+    build: &image { context: ., dockerfile: api/Dockerfile }
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?}@db:5432/margin
+      # `config.py` requires it at import; alembic never reads it.
+      TICK_TOKEN: ${TICK_TOKEN:?set TICK_TOKEN in .env — see .env.example}
+    command: ['python', '-m', 'alembic', 'upgrade', 'head']
+    restart: 'no'
+
+  api:
+    build: *image
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?}@db:5432/margin
+      TICK_TOKEN: ${TICK_TOKEN:?}
+      # **The P0, in one line.** Without it the browser refuses every
+      # credentialed request and the UI looks broken for a reason no server
+      # log explains. `/health` reports `perimeter.cross_origin_ready`.
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-5173}
+      # `development` so the perimeter also admits Vite's preview origins, and
+      # so `COOKIE_SECURE` may be off — a `Secure` cookie is not sent over
+      # plain HTTP, so over http://localhost a sign-in would set a cookie the
+      # browser immediately drops, and the session would look broken.
+      MARGIN_ENV: development
+      COOKIE_SECURE: 'false'
+      PUBLIC_BASE_URL: http://localhost:${API_PORT:-8000}
+      # Dev only. See the header.
+      AUTH_LINK_IN_RESPONSE: 'true'
+      MAILBOX_KEY: ${MAILBOX_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # The ingest cadences fetch four live sites. Off here for the reason the
+      # suite turns them off: bringing up a dev environment should not begin
+      # by crawling somebody else's newsroom. Turn it on deliberately.
+      INGEST_ENABLED: 'false'
+    ports: ['${API_PORT:-8000}:8000']
+
+  # Vite's dev server, not the built bundle: this service exists so the two
+  # halves can be driven together, and `vite preview` would let a stale build
+  # hide a CORS failure.
+  web:
+    image: node:22-bookworm-slim
+    working_dir: /web
+    depends_on: [api]
+    environment:
+      VITE_API_BASE: http://localhost:${API_PORT:-8000}
+    volumes:
+      - ./web:/web
+      # A named volume over `node_modules` so the container's install — Linux
+      # binaries for rollup and esbuild — never overwrites, or gets overwritten
+      # by, whatever the host platform installed.
+      - webnode:/web/node_modules
+    command: ['sh', '-c', 'npm ci && npm run dev -- --host 0.0.0.0']
+    ports: ['${WEB_PORT:-5173}:5173']
+
+volumes:
+  pgdata:
+  webnode:

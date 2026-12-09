@@ -520,7 +520,7 @@ def cohort_yc_founders(limit: int, *, companies: int | None = None) -> dict[str,
             )
         ).all()
 
-    for company_id, company_name, domain, page in rows:
+    for company_id, company_name, _domain, page in rows:
         if landed >= limit:
             stopped = f"reached the requested {limit} founders"
             break
@@ -1090,7 +1090,7 @@ def measure() -> dict[str, Any]:
                 """
             )
         ).all()
-        founder_statuses = {s: 0 for s in waterfall.STATUSES}
+        founder_statuses = dict.fromkeys(waterfall.STATUSES, 0)
         for status, count in per_founder:
             founder_statuses[str(status)] = int(count)
 

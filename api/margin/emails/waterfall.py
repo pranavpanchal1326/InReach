@@ -70,7 +70,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 from datetime import UTC, datetime
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -652,9 +652,11 @@ def distribution(session: Session) -> dict[str, int]:
     rows = session.execute(
         text("SELECT status, count(*) FROM email_candidate GROUP BY status")
     ).all()
-    out = {status: 0 for status in STATUSES}
+    out = dict.fromkeys(STATUSES, 0)
     for status, count in rows:
-        out[str(status)] = int(count)
+        # `count` is `object` to the stubs — a `Row` column has no declared
+        # type — and `count(*)` is an integer in every database this runs on.
+        out[str(status)] = int(cast("int", count))
     return out
 
 
@@ -679,8 +681,8 @@ def by_provider(session: Session, resolver: dnsq.MailDns | None = None) -> dict[
     for domain, status, count in rows:
         mail = resolver.lookup(str(domain))
         provider = providers.classify(list(mail.mx_hosts), domain=str(domain))
-        bucket = out.setdefault(provider.id, {s: 0 for s in STATUSES})
-        bucket[str(status)] = bucket.get(str(status), 0) + int(count)
+        bucket = out.setdefault(provider.id, dict.fromkeys(STATUSES, 0))
+        bucket[str(status)] = bucket.get(str(status), 0) + int(cast("int", count))
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "by_provider": out,

@@ -43,29 +43,30 @@ import logging
 import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from fastapi import Depends, FastAPI, Header, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-
 from sqlalchemy import text
 
-from margin import corpus, er, facts, quota, rank, schedule, work
-from margin.retrieval import search
-from margin.config import settings
-from margin.db import session as db_session
-from margin.handlers import implemented, load_extra
+from margin import corpus, er, facts, perimeter, quota, rank, schedule, work
 from margin.account import consent, crypto
 from margin.account.routes import router as account_router
+from margin.config import settings
+from margin.db import session as db_session
 from margin.deliver import outbox as outbox_mod
 from margin.deliver.routes import router as deliver_router
-from margin.replies.routes import router as replies_router
-from margin.listing import router as list_router
 from margin.generate import gates as gates_mod
 from margin.generate.routes import router as draft_router
+from margin.handlers import implemented, load_extra
+from margin.listing import router as list_router
+from margin.ops import alerts as alerts_mod
+from margin.ops.routes import router as ops_router
+from margin.problem import problem
 from margin.profile.routes import router as profile_router
-from margin.problem import PROBLEM, problem
+from margin.replies.routes import router as replies_router
+from margin.retrieval import search
 from margin.tick import run_tick
 
 log = logging.getLogger("margin.app")
@@ -74,7 +75,13 @@ log = logging.getLogger("margin.app")
 #: §9.4: "No successful tick in 2 h | high | Control plane is down". `/health`
 #: reports unhealthy at that boundary so an uptime check can page on it without
 #: knowing the rule.
-TICK_STALE_SECONDS = 2 * 60 * 60
+#:
+#: **M10 moved the value and kept the name.** §9.4's condition is now evaluated
+#: and recorded by `margin.ops.alerts`, and two copies of this threshold would
+#: mean a probe answering "ok" beside an alert saying the control plane is
+#: down — the same class of disagreement `schedule.source_cadences` exists to
+#: prevent. One constant, two readers, and this is the second reader.
+TICK_STALE_SECONDS = alerts_mod.TICK_STALE_SECONDS
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -111,9 +118,29 @@ async def attach_trace(request: Request, call_next):  # noqa: ANN001, ANN201
     # bounded and stripped of anything that could forge a log line.
     trace = "".join(c for c in trace if c.isalnum() or c in "-_")[:64] or f"tr_{secrets.token_hex(8)}"
     request.state.trace_id = trace
+    # The CSRF check runs here rather than per route, because a check that has
+    # to be remembered on each new mutation is a check that will be forgotten
+    # on one. `perimeter.verify_csrf` decides what is exempt; a bearer caller
+    # and a safe method both pass through untouched.
+    refusal = perimeter.verify_csrf(request)
+    if refusal is not None:
+        refusal.headers["X-Trace-Id"] = trace
+        return refusal
     response: Response = await call_next(request)
     response.headers["X-Trace-Id"] = trace
     return response
+
+
+# **CORS is installed after the trace middleware is declared and therefore runs
+# outside it**, which is the order this needs: Starlette applies HTTP
+# middleware in reverse declaration order, so the CORS layer added here wraps
+# `attach_trace` and answers a preflight `OPTIONS` before the CSRF check sees
+# it. A preflight carries no cookie and must not be refused.
+#
+# It reads **no configuration at import** — `margin.app` has to be importable
+# before any environment is arranged, and `perimeter.LazyCORS` records what
+# happened when that was not true. `/health` reports the live allowlist.
+perimeter.install_cors(app)
 
 
 # Part XI — identity, the mailbox, and the recipient's two routes. A router
@@ -146,6 +173,15 @@ app.include_router(deliver_router)
 # `/replies/deliver` is the operator's counterpart to `/outbox/{id}/bounce`
 # and the two read as a pair; no path of either can shadow the other.
 app.include_router(replies_router)
+
+# M10 — §9.3's dashboard, §9.4's alerts, §9.6's erasure and §11.10's documents.
+# **Declared last on purpose, and `DELETE /person/{id}` is why.** The generate
+# router owns `GET /person/{person_id}`; this one owns the DELETE on the same
+# path. FastAPI matches on path *and* method, so the two cannot shadow each
+# other — but a reader finding two routers on one path should find the reason
+# written down rather than having to reconstruct it, and the reason is that
+# §9.6's erasure is the recipient's route while the GET is the user's.
+app.include_router(ops_router)
 
 
 def require_tick_token(
@@ -192,7 +228,11 @@ async def _requested_budget(request: Request, query_budget: int | None) -> int |
     if raw in (None, ""):
         return None
     try:
-        return TickRequest(budget_ms=int(raw)).budget_ms
+        # `raw` came out of a JSON object, so it is `object`: a caller may
+        # have sent a string, a float or a list. `int()` raising TypeError on
+        # the ones that make no sense is the behaviour the `except` below
+        # wants, so the cast only tells mypy what the `try` already handles.
+        return TickRequest(budget_ms=int(cast("Any", raw))).budget_ms
     except (TypeError, ValueError):
         log.warning("unusable budget_ms", extra={"trace": request.state.trace_id})
         return None
@@ -302,6 +342,11 @@ async def health(request: Request) -> JSONResponse:
             "auth_link_in_response": settings().auth_link_in_response,
             "suppression": suppression,
         },
+        # The web perimeter. `cross_origin_ready` is the one a deployment
+        # cares about: a production API whose SPA lives on another origin with
+        # no `CORS_ORIGINS` set will refuse every credentialed request, and
+        # that condition was invisible from inside this process until now.
+        "perimeter": perimeter.audit(),
         "send_enabled": settings().send_enabled,
         "delivery": {
             **delivery,

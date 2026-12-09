@@ -46,6 +46,8 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin import db
+
 #: Predicates where exactly one live fact may exist, so two live values are a
 #: contradiction and survivorship has something to decide.
 #:
@@ -301,7 +303,7 @@ def assert_many(session: Session, claims: Sequence[Claim]) -> int:
     result = session.execute(_INSERT, rows)
     # psycopg reports -1 for an executemany it could not count; fall back to a
     # second query rather than reporting a negative number as a count.
-    n = result.rowcount
+    n = db.affected(result)
     if n is not None and n >= 0:
         return n
     ids = [r["fact_id"] for r in rows]
@@ -330,16 +332,14 @@ def retract(session: Session, fact_ids: Iterable[str], *, reason: str = "") -> i
     ids = list(fact_ids)
     if not ids:
         return 0
-    return (
-        session.execute(
-            text(
-                "UPDATE fact SET retracted_at = now() "
-                "WHERE fact_id = ANY(:ids) AND retracted_at IS NULL"
-            ),
-            {"ids": ids},
-        ).rowcount
-        or 0
+    result = session.execute(
+        text(
+            "UPDATE fact SET retracted_at = now() "
+            "WHERE fact_id = ANY(:ids) AND retracted_at IS NULL"
+        ),
+        {"ids": ids},
     )
+    return db.affected(result) or 0
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -445,7 +445,7 @@ _LIVE_WITH_TIER = f"""
        GROUP BY subject_id, predicate
       HAVING count(DISTINCT object_json) > 1
     )
-"""
+"""  # noqa: S608 - interpolates module constants only; values are bound
 
 #: Newest first. `valid_from` is when the claim was true in the world and
 #: `asserted_at` when we learned it, in that order: a source that publishes a
@@ -466,7 +466,7 @@ _MOST_RECENT = text(
      WHERE fact_id IN (SELECT fact_id FROM ranked WHERE rn > 1)
        AND retracted_at IS NULL
     RETURNING fact_id
-    """
+    """  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 #: Tier order comes from the rule row. A tier absent from `tier_order` sorts
@@ -491,7 +491,7 @@ _HIGHEST_TIER = text(
      WHERE fact_id IN (SELECT fact_id FROM ranked WHERE rn > 1)
        AND retracted_at IS NULL
     RETURNING fact_id
-    """
+    """  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 #: "Most specific" is the value that says the most: the object with the most
@@ -514,7 +514,7 @@ _MOST_SPECIFIC = text(
      WHERE fact_id IN (SELECT fact_id FROM ranked WHERE rn > 1)
        AND retracted_at IS NULL
     RETURNING fact_id
-    """
+    """  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 #: `manual` retracts nothing. Both values stay live and the group is reported,
@@ -528,7 +528,7 @@ _MANUAL_CONFLICTS = text(
       FROM contested c
       JOIN live l USING (subject_id, predicate)
      GROUP BY c.subject_id, c.predicate
-    """
+    """  # noqa: S608 - interpolates module constants only; values are bound
 )
 
 _STRATEGY_SQL: Final[dict[str, Any]] = {
@@ -614,7 +614,7 @@ def resolve_conflicts(
     }
 
 
-def live_fact_counts(session: Session, *, minimum: int = 3) -> dict[str, int]:
+def live_fact_counts(session: Session, *, minimum: int = 3) -> dict[str, float]:
     """M1's exit test, as a query.
 
     > 150k companies with >= 3 facts each

@@ -100,7 +100,19 @@ def _post(url: str, token: str, budget_ms: int, trace: str, timeout: float) -> d
         }
 
 
-def _get(url: str, timeout: float = 10.0) -> dict:
+def _get(url: str, timeout: float = 10.0, token: str | None = None) -> dict:
+    # `token` is for M10's operator routes. `/health` is unauthenticated on
+    # purpose (a probe should hold no credential) and `/ops/*` is not, so the
+    # one reader has to be able to present a bearer token for the second.
+    if token:
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+                return {**json.loads(resp.read() or b"{}"), "http_status": resp.status}
+        except urllib.error.HTTPError as exc:
+            return {"http_status": exc.code}
+        except Exception as exc:  # noqa: BLE001
+            return {"http_status": 0, "error": str(exc)}
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310
             return {**json.loads(resp.read() or b"{}"), "http_status": resp.status}
@@ -146,8 +158,27 @@ class Server:
         raise SystemExit(f"server did not come up on port {self.port}; see {self.log_path}")
 
     def kill(self) -> None:
+        """Kill the worker, and on Windows kill the *tree*.
+
+        `python -m uvicorn` under a PyManager venv is two processes: the venv's
+        `python.exe` re-execs the real interpreter, which is the one that binds
+        the port. `Popen.kill` ends only the launcher. The grandchild keeps
+        serving, so `wait_ready` finds a healthy `/health`, the harness records
+        a restart that did not happen, and the eviction lands on a worker that
+        is still answering — which is exactly what one 1,008-tick run showed:
+        0 of 8 evictions landed, and two orphans were still listening on the
+        port afterwards. `taskkill /T` ends the tree the way an eviction does.
+        """
         if self.proc and self.proc.poll() is None:
-            self.proc.kill()
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(self.proc.pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            else:
+                self.proc.kill()
             self.proc.wait(timeout=30)
 
     def restart(self) -> None:
@@ -179,7 +210,23 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--ticks", type=int, default=216, help="216 = 72 h at */20 (default)")
+    ap.add_argument(
+        "--profile",
+        choices=("m0", "m10"),
+        default="m0",
+        help=(
+            "m0 (default): §10.2's M0 row, 216 ticks = 72 h. "
+            "m10: §10.2's M10 row, 1,008 ticks = 14 days, and it additionally "
+            "samples §9.3's dashboard and evaluates §9.4's alerts from outside "
+            "the tick on every sample."
+        ),
+    )
+    ap.add_argument(
+        "--ticks",
+        type=int,
+        default=None,
+        help="216 = 72 h at */20 (M0's default); 1008 = 14 days (M10's)",
+    )
     ap.add_argument("--interval", type=float, default=1200.0, help="seconds between ticks")
     ap.add_argument("--budget-ms", type=int, default=200_000)
     ap.add_argument("--port", type=int, default=8099)
@@ -200,6 +247,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--url", help="attach to a running worker instead of starting one")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
+    # §10.2's two unattended rows are the same sequence at two lengths: M0's
+    # "72 h" is 216 ticks of §7.2's */20 cadence and M10's "14 days" is 1,008.
+    # Resolved here so that `--ticks` still overrides either, and so that the
+    # number in the report is the number that ran.
+    if args.ticks is None:
+        args.ticks = 1008 if args.profile == "m10" else 216
+    prefix = f"{args.profile}_soak"
+    m10 = args.profile == "m10"
 
     database_url = os.environ.get("DATABASE_URL")
     token = os.environ.get("TICK_TOKEN")
@@ -212,13 +267,23 @@ def main(argv: list[str] | None = None) -> int:
     wall_seconds = args.ticks * args.interval
     started_at = datetime.now(UTC)
     stamp = started_at.strftime("%Y%m%dT%H%M%SZ")
-    out = args.out or RESULTS / f"m0_soak_{stamp}.json"
+    out = args.out or RESULTS / f"{prefix}_{stamp}.json"
 
     env = {
         **os.environ,
         "DATABASE_URL": database_url,
         "TICK_TOKEN": token,
         "MARGIN_EXTRA_HANDLERS": "soak_probe",
+        # Three of §7.4's sources cannot run without an operator file —
+        # ADR-0003: `www.data.gov.in/robots.txt` is `Disallow: /`, so MCA and
+        # DPIIT are snapshot-only and §0.4 commits no snapshot. Their daily
+        # cadences are due on the first tick of a fresh database, and they then
+        # fail every attempt until `attempts` runs out, for a reason that has
+        # nothing to do with the control plane: a 1,008-tick run failed
+        # `no_failed_items` on exactly two items, `mca` and `dpiit`, with
+        # "no snapshot in MARGIN_SNAPSHOT_DIR" as the recorded error. The drill
+        # already sets this and says so; the soak now does the same.
+        "INGEST_ENABLED": "false",
         "PYTHONPATH": str(ROOT / "ops") + os.pathsep + os.environ.get("PYTHONPATH", ""),
         "PYTHONUNBUFFERED": "1",
     }
@@ -227,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.url:
         base = args.url.rstrip("/")
     else:
-        server = Server(args.port, env, RESULTS / f"m0_soak_{stamp}.worker.log")
+        server = Server(args.port, env, RESULTS / f"{prefix}_{stamp}.worker.log")
         server.start()
         base = f"http://127.0.0.1:{args.port}"
 
@@ -249,6 +314,13 @@ def main(argv: list[str] | None = None) -> int:
 
     records: list[dict] = []
     health_samples: list[dict] = []
+    #: M10. One entry per sample: what §9.3's dashboard answered and what
+    #: §9.4's four conditions read, from **outside** the tick. The second half
+    #: is the only reader that can see "no successful tick in 2 h"
+    #: (`margin.ops.alerts`), so this list is also the evidence that the
+    #: condition the in-tick evaluator is blind to was being watched by
+    #: somebody for the whole run.
+    ops_samples: list[dict] = []
     enqueued = 0
     forced_expiries = 0
     evictions_attempted = 0
@@ -287,7 +359,30 @@ def main(argv: list[str] | None = None) -> int:
                             enqueued += 1
 
                 future = pool.submit(_post, f"{base}/tick", token, args.budget_ms, f"soak-{n}-chaos", 120)
-                time.sleep(min(0.5, max(0.2, args.interval / 4)))
+                # Wait for a *committed lease*, not for the clock. What this
+                # replaced was `time.sleep(min(0.5, max(0.2, interval / 4)))`,
+                # which assumed the burst made the tick outlast the sleep. On
+                # a fast run it did not: a full 1,008-tick run killed eight
+                # workers that had already answered, landed 0 evictions out of
+                # 8, and the three recovery checks failed because there was
+                # nothing left to recover. That is the same defect the comment
+                # above describes, in its other direction — a race whose
+                # outcome decided whether recovery was tested at all.
+                #
+                # `work.claim` commits the lease before the handler runs, so a
+                # `leased` row is proof the worker is holding work it has not
+                # finished. Killing on that is deterministic. If no lease ever
+                # appears within the deadline the kill still happens, lands on
+                # an idle worker, and `landed` records it as not landed.
+                deadline = time.monotonic() + 5.0
+                while time.monotonic() < deadline:
+                    if _sql(
+                        database_url,
+                        "SELECT count(*) FROM work_item "
+                        "WHERE kind = 'soak_probe' AND state = 'leased'",
+                    )[0][0]:
+                        break
+                    time.sleep(0.05)
                 server.restart()
                 killed = future.result()
                 # A tick that still answered 200 was not interrupted. That is
@@ -353,6 +448,36 @@ def main(argv: list[str] | None = None) -> int:
                         },
                     }
                 )
+                if m10:
+                    # The outside reader §9.4's third condition needs, running
+                    # on the same cadence as the health probe. `evaluate`
+                    # rather than `read`, because an episode nobody records is
+                    # not an alert — and `observed_by = 'reader'` is how the
+                    # row says it was seen from out here.
+                    dash = _get(f"{base}/ops/dashboard", token=token)
+                    alerts = _post(
+                        f"{base}/ops/alerts/evaluate",
+                        token,
+                        args.budget_ms,
+                        f"soak-{n}-alerts",
+                        60,
+                    )
+                    ops_samples.append(
+                        {
+                            "tick": n,
+                            "dashboard_status": dash.get("http_status"),
+                            "dashboard_numbers": sorted(
+                                k for k in dash if k not in ("http_status", "trace_id")
+                            ),
+                            "uncertain_outbox": (dash.get("uncertain_outbox") or {}).get("count"),
+                            "alerts_status": alerts.get("http_status"),
+                            "opened": alerts.get("opened"),
+                            "closed": alerts.get("closed"),
+                            "firing": [
+                                a.get("alert_key") for a in (alerts.get("firing") or [])
+                            ],
+                        }
+                    )
                 done = sum(r.get("done", 0) or 0 for r in records)
                 print(
                     f"  tick {n:>4}/{args.ticks}  done={done:<6} "
@@ -440,9 +565,112 @@ def main(argv: list[str] | None = None) -> int:
         checks["an_eviction_left_leases_behind"] = leases_left_by_eviction > 0
         checks["lease_recovery_ran_after_an_eviction"] = recovered > 0
 
+    # ── M10's half: "14 days unattended with no manual intervention" ────
+    m10_block: dict | None = None
+    if m10:
+        cadence_rows = dict(
+            _sql(
+                database_url,
+                "SELECT kind, count(*) FROM work_item "
+                " WHERE kind IN ('alert','retain','resurface') AND state = 'done' "
+                " GROUP BY kind",
+            )
+        )
+        episodes = _sql(
+            database_url,
+            "SELECT alert_key, state, observed_by, count(*) FROM alert_event "
+            " GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+        )
+        human_task_keys = {"uncertain_outbox", "reputation_block"}
+        opened_during_run = {
+            key for sample in ops_samples for key in (sample.get("opened") or [])
+        }
+        # **What "manual intervention" counts as, stated rather than implied.**
+        # The chaos kills and the forced lease expiry are *fault injection* —
+        # the harness making the world worse — and §10.2's clause is about
+        # whether a human had to make it better. So the intervention count is
+        # the number of things this harness did to keep the system running,
+        # which is zero by construction: it posts, it reads, and it restarts a
+        # worker it deliberately killed. The fault injections are listed
+        # beside it so that nobody has to take that distinction on trust.
+        interventions: list[str] = []
+        if any(r.get("kind") == "repair" for r in records):  # pragma: no cover
+            interventions.append("the harness repaired something mid-run")
+        m10_checks = {
+            "the_alert_cadence_ran": int(cadence_rows.get("alert", 0)) > 0,
+            "the_retention_job_ran": int(cadence_rows.get("retain", 0)) > 0,
+            "the_dashboard_answered_every_sample": bool(ops_samples)
+            and all(s["dashboard_status"] == 200 for s in ops_samples),
+            "the_dashboard_had_six_numbers_every_sample": bool(ops_samples)
+            and all(len(s["dashboard_numbers"]) == 6 for s in ops_samples),
+            "the_four_conditions_were_evaluated_from_outside_the_tick": bool(ops_samples)
+            and all(s["alerts_status"] == 200 for s in ops_samples),
+            "no_alert_needing_a_human_ever_fired": not (
+                opened_during_run & human_task_keys
+            ),
+            "no_manual_intervention": not interventions,
+        }
+        checks.update(m10_checks)
+        m10_block = {
+            "criterion": "14 days unattended with no manual intervention",
+            "cadence_items_done": {k: int(v) for k, v in cadence_rows.items()},
+            "alert_episodes": [
+                {"alert_key": r[0], "state": r[1], "observed_by": r[2], "n": int(r[3])}
+                for r in episodes
+            ],
+            "alerts_opened_during_the_run": sorted(opened_during_run),
+            "manual_interventions": interventions,
+            "fault_injections": {
+                "worker_evictions": evictions_attempted,
+                "lease_expiries_forced": forced_expiries,
+                "note": (
+                    "Fault injection, not repair: the harness made the world "
+                    "worse and the system recovered without being helped. The "
+                    "restarts are of a worker the harness killed on purpose."
+                ),
+            },
+            # **The one thing a compressed run cannot do, said plainly — and
+            # it is every cadence, not only the nightly ones.** An earlier
+            # version of this comment claimed the 20-minute cadences were
+            # "exercised over the whole 1,008-tick sequence", and the first
+            # real run disproved it: `cadence_items_done` came back
+            # `{"alert": 2}`. `schedule.Cadence.bucket` reads the **real
+            # clock**, so what decides how often a cadence fires is the run's
+            # wall-clock duration and not its tick count. 1,008 ticks at
+            # `--interval 1` is 26 minutes of wall clock, which is two
+            # twenty-minute buckets and one nightly boundary.
+            #
+            # That is not a gap in the coverage so much as a statement about
+            # where the coverage comes from. What carried §9.4's conditions
+            # across the whole sequence is the **outside reader** — one
+            # `/ops/alerts/evaluate` per sample, `observed_by = 'reader'` —
+            # which is the same reader §9.4's third condition needs and the
+            # reason `margin/ops/alerts.py` splits reading from recording. The
+            # in-tick cadence is what makes the evaluation happen when nobody
+            # is watching; this harness *is* somebody watching.
+            #
+            # `cadence_items_done` is reported rather than checked for a
+            # count, because a count assertion here would be an assertion
+            # about the harness's wall-clock duration.
+            "cadences_are_wall_clock_and_this_run_is_compressed": args.interval < 1200,
+            "wall_clock_minutes": round(args.ticks * args.interval / 60, 1),
+            "twenty_minute_buckets_crossed": max(
+                1, int(args.ticks * args.interval // 1200)
+            ),
+            "nightly_boundaries_crossed": max(
+                1, int(args.ticks * args.interval // 86_400)
+            ),
+            "nightly_runs_at_full_cadence": args.ticks // 72,
+            "ops_samples": ops_samples,
+        }
+
     verdict = "PASS" if all(checks.values()) else "FAIL"
     report = {
-        "exit_test": "M0 — /tick advances work unattended",
+        "exit_test": (
+            "M10 — 14 days unattended, the dashboard and the four alerts"
+            if m10
+            else "M0 — /tick advances work unattended"
+        ),
         "verdict": verdict,
         "started_at": started_at.isoformat(),
         "finished_at": datetime.now(UTC).isoformat(),
@@ -459,6 +687,12 @@ def main(argv: list[str] | None = None) -> int:
             "wall_clock_hours": round(wall_seconds / 3600, 3),
             "compressed": args.interval < 1200,
             "lease_seconds": lease_seconds,
+            "ingest_enabled": False,
+            "ingest_note": (
+                "INGEST_ENABLED=false for the worker: MCA and DPIIT are "
+                "snapshot-only (ADR-0003) and would fail two work items a day "
+                "for a reason outside the control plane."
+            ),
             "lease_expiry_simulated": forced_expiries > 0,
             "note": (
                 f"A compressed run tests the control plane's logic over its "
@@ -496,7 +730,13 @@ def main(argv: list[str] | None = None) -> int:
         "checks": checks,
         "health_samples": health_samples,
         "failures": bad[:20],
+        # Written into the report as well as being the file's own name, so that
+        # `tools/m10.py exit-test` can quote where the clause came from without
+        # reconstructing a path.
+        "report_path": str(out),
     }
+    if m10_block is not None:
+        report["m10"] = m10_block
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

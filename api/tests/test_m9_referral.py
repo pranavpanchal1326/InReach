@@ -30,7 +30,6 @@ from tests.replies import a_reply, a_sent_letter, inbound
 from tests.sending import a_profile
 from tests.world import build_world
 
-
 # ── 1. extraction: what it finds ────────────────────────────────────────
 
 

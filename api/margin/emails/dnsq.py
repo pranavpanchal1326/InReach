@@ -247,7 +247,7 @@ class SystemResolver:
             return NO_RECORDS, []
         except dns.exception.Timeout:
             return TIMEOUT, []
-        except Exception:
+        except Exception:  # noqa: BLE001 - see below
             # Deliberately broad: a malformed zone, a resolver configuration
             # problem and an unexpected rdtype are all "we could not ask", and
             # none of them is evidence that the domain takes no mail.
@@ -292,7 +292,8 @@ class MailDns:
         if outcome == OK and not hosts:
             outcome = NO_RECORDS
 
-        spf_present, includes = False, ()
+        spf_present: bool = False
+        includes: tuple[str, ...] = ()
         dmarc: tuple[str, ...] = ()
         # Only worth asking when mail can arrive. Two queries per dead domain
         # is the kind of waste that turns a polite run into an impolite one.

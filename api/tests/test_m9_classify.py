@@ -296,7 +296,7 @@ def test_a_class_outside_the_vocabulary_is_refused_at_construction():
 def test_not_engagement_is_one_constant_and_holds_the_two_that_matter():
     """Three copies of this list is three chances for an out-of-office to be
     counted somewhere."""
-    assert classify_mod.NOT_ENGAGEMENT == frozenset({"auto_reply", "bounce"})
+    assert frozenset({"auto_reply", "bounce"}) == classify_mod.NOT_ENGAGEMENT
     assert not classify_mod.Label(
         klass="auto_reply", confidence=0.9, classifier="headers", why=""
     ).engagement

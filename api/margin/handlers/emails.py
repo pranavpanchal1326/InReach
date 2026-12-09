@@ -214,7 +214,7 @@ def _land_artefacts(
         if not obs.confirms or not obs.evidence_url:
             continue
         kind = discover.SOURCE_KIND.get(obs.found_via, "crawl")
-        source_id = session.execute(
+        source_id: str = session.execute(
             text(
                 "INSERT INTO source (kind, url, fetched_at, robots_ok, evidence_hash)"
                 " VALUES (:k, :u, now(), true, :h)"

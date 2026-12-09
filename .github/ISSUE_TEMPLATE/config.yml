@@ -1,0 +1,7 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/pranavpanchal1326/InReach/blob/main/SECURITY.md
+    about: >-
+      Do not open an issue. This system holds other people's personal data,
+      and a public report is a working exploit until it is fixed.

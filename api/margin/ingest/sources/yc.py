@@ -278,8 +278,12 @@ def run(ctx: RunContext) -> dict[str, Any]:
     )
 
     india = [r for r in rows if is_india(r)]
-    records = [to_record(r) for r in india]
-    records = [r for r in records if r is not None]
+    # A second name rather than reassigning: `to_record` returns `None` for a
+    # row it cannot read, and rebinding the same variable leaves its declared
+    # type `list[CompanyRecord | None]` — so the `None`s would reach
+    # `land_many`, which does not accept them, and only a crash would say so.
+    drafted = [to_record(r) for r in india]
+    records = [r for r in drafted if r is not None]
     landed = corpus.land_many(session, records, prov) if records else {}
     if records:
         facts.resolve_conflicts(session)

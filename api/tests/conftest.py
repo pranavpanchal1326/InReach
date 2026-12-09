@@ -115,6 +115,25 @@ def _configured(database_url: str) -> Iterator[None]:
     # turns each of them on, one at a time, to prove each refuses alone.
     os.environ.setdefault("SEND_ENABLED", "false")
     os.environ.setdefault("SEND_TRANSPORT", "record")
+    # M11, the web perimeter. **CSRF is off here for the same reason
+    # `SEND_ENABLED` is: the control it guards belongs to the test that owns
+    # it.** This suite drives the API as a non-browser client — `TestClient`,
+    # `curl` and `tools/*.py` all present a cookie or a bearer token with no
+    # browser attaching anything automatically — and a forged cross-site
+    # request is not a condition any of them can be in. Enforcing it globally
+    # would make every existing mutation test assert the CSRF check instead of
+    # the behaviour it was written for. `tests/test_m11_perimeter.py` turns it
+    # on, one case at a time, and proves it refuses and admits correctly.
+    os.environ.setdefault("CSRF_ENABLED", "false")
+    # Rate limits stay **on**, because unlike CSRF they are a property the rest
+    # of the suite should not be able to violate quietly: a test that hammers
+    # `/auth/magic-link` two hundred times is describing an abuse path, and it
+    # should go red. The autouse `perimeter_state` fixture clears the windows
+    # between tests, so the budget is per test rather than per session.
+    os.environ.setdefault("RATE_LIMIT_ENABLED", "true")
+    # Development, so `perimeter.cors_origins()` includes Vite's origins and
+    # `test_m11_perimeter` can assert a real preflight without inventing one.
+    os.environ.setdefault("MARGIN_ENV", "development")
     for cached in (config.settings, db.engine, db.session_factory):
         cached.cache_clear()
     yield
@@ -132,17 +151,48 @@ def engine(_configured: None) -> Iterator[Engine]:
 
 
 @pytest.fixture(autouse=True)
-def clean(engine: Engine) -> Iterator[None]:
+def clean(request: pytest.FixtureRequest) -> Iterator[None]:
     """Empty every table but the seeded ones, before each test.
 
     TRUNCATE rather than DELETE: `audit_log` refuses DELETE by trigger
     (§9.10), and a test fixture should not be the one exception to that rule.
+
+    `engine` is resolved through `request` rather than declared as a parameter
+    so that `@pytest.mark.no_db` can opt out. Being autouse, this fixture
+    otherwise makes *every* test in the suite require Postgres — including the
+    ones in `test_m11_packaging.py`, which only parse source files and whose
+    whole value is that CI can run them without a database. They were silently
+    skipped, which is the worst outcome available: a guard that reports
+    "skipped" looks like a guard.
     """
+    if request.node.get_closest_marker("no_db") is not None:
+        yield
+        return
+    engine: Engine = request.getfixturevalue("engine")
     insp = __import__("sqlalchemy").inspect(engine)
     tables = [t for t in insp.get_table_names(schema="public") if t not in SEEDED]
     with engine.begin() as conn:
         conn.execute(text("TRUNCATE " + ", ".join(f'"{t}"' for t in tables) + " CASCADE"))
     yield
+
+
+@pytest.fixture(autouse=True)
+def perimeter_state() -> Iterator[None]:
+    """Forget every rate-limit window between tests.
+
+    The limiter is in-process and keyed on the client address, which is the
+    constant `testclient` for every test in this suite. Without this, the
+    fifth magic-link test of the session would be refused by the fourth's
+    budget — an order-dependent failure of exactly the kind
+    `docs/23-release-readiness-gaps.md` P1.1 describes, introduced by the fix
+    for P1.3. Cleared on the way out as well, so a test that installs its own
+    store does not leave it behind.
+    """
+    from margin import perimeter
+
+    perimeter.reset()
+    yield
+    perimeter.reset()
 
 
 @pytest.fixture

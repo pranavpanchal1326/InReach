@@ -294,6 +294,116 @@ export interface Me {
   trace_id: string;
 }
 
+/**
+ * `POST /auth/magic-link`'s 202. Identical whether or not the address has an
+ * account — §11.2 refuses to be an enumeration oracle, so S0 cannot tell the
+ * person "no such account" and must not pretend to.
+ */
+export interface MagicLink {
+  issued: boolean;
+  expires_at: string;
+  /**
+   * Present only when `AUTH_LINK_IN_RESPONSE` is set, which is a development
+   * setting: on a reachable deployment it would let anybody sign in as
+   * anybody. S0 renders it as the warning it is, never as a normal button.
+   */
+  link?: string;
+  warning?: string;
+  trace_id: string;
+}
+
+/**
+ * One claim the extractor made about the résumé (§5.1).
+ *
+ * `quote` and `span` are the provenance, and they are the reason S1 can show
+ * *where* a claim came from rather than asking the person to trust a value:
+ * the span indexes the résumé text they pasted, and the quote is that slice.
+ * §5.1's whole argument is that a profile a person corrected is worth more
+ * than one they were shown.
+ */
+export interface ProfileField {
+  kind: string;
+  value: string;
+  /** `[start, end]` into the submitted résumé text. */
+  span: [number, number];
+  quote: string;
+  confidence: number;
+  section: string | null;
+  /** One of `GET /profile`'s `statuses`. */
+  status: string;
+}
+
+/** `GET /profile`. `profile` is absent until the first intake. */
+export interface ProfileResponse {
+  profile_id?: string;
+  version?: number;
+  resume_ref?: string | null;
+  updated_at?: string | null;
+  fields?: ProfileField[];
+  /** The claims the extractor was unsure about — §5.1 lists them separately. */
+  unsure?: ProfileField[];
+  removed?: ProfileField[];
+  sections?: { name: string; span: [number, number] }[];
+  layout_warning?: string | null;
+  extractor?: string | null;
+  preferences?: Record<string, unknown>;
+  constraints?: Record<string, unknown>;
+  voice?: Record<string, unknown>;
+  staleness?: Record<string, unknown>;
+  /** The kinds a correction may name. Taken from the API, never hard-coded. */
+  field_kinds: string[];
+  statuses?: string[];
+  profile?: null;
+  detail?: string;
+  trace_id: string;
+}
+
+/** `POST /profile`'s answer. `discarded` is the promise §5.1 makes. */
+export interface IntakeResult {
+  profile_id: string;
+  version: number;
+  resume_ref: string;
+  /** The raw text is measured and thrown away; only the claims are kept. */
+  discarded: boolean;
+  read: Record<string, unknown>;
+  voice: Record<string, unknown>;
+  staleness: Record<string, unknown>;
+  enqueued: string;
+  trace_id: string;
+}
+
+/** One correction, as `PATCH /profile` takes it. */
+export interface Correction {
+  kind: string;
+  value: string;
+  status: 'confirmed' | 'corrected' | 'removed';
+}
+
+/**
+ * `PATCH /me/settings`'s body (§11.6). Every field optional, and the route
+ * reads absent as unchanged — so this is a patch and not a replacement.
+ *
+ * The bounds are the route's own (`SettingsPatch` in
+ * `margin/account/routes.py`): `send_days` are ISO weekdays 1–7,
+ * `daily_target` is 0–100, `send_window` is `HH:MM-HH:MM`, and the timezone
+ * it is read in is the user's — §11.6's "a send window of 9-18 is
+ * meaningless without knowing whose 9".
+ */
+export interface SettingsPatch {
+  send_days?: number[];
+  send_window?: string;
+  daily_target?: number;
+  signature?: string;
+  never_mention?: string[];
+  timezone?: string;
+}
+
+/** `POST /mailbox/connect/{provider}`: where to send the person to consent. */
+export interface MailboxConsent {
+  url: string;
+  trace_id?: string;
+}
+
 /** RFC 9457. Every refusal in this API has this shape — see `margin/problem.py`. */
 export interface Problem {
   type: string;

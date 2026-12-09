@@ -810,6 +810,12 @@ class Draft(Base):
         ),
         CheckConstraint("regenerations >= 0 AND regenerations <= 2", name="regenerations_range"),
         Index("ix_draft_user_id_state", "user_id", "state"),
+        # M11, §11.7's lifetime cap. The cap counts outbox rows per *person*
+        # across every user, so this is the one index on `draft` that is
+        # deliberately **not** led by `user_id` — a per-user prefix would make
+        # it useless to a platform-wide count. Migration 0012 says why it is
+        # not a denormalised counter instead.
+        Index("ix_draft_person_id", "person_id"),
         Index(
             "ix_draft_user_id_profile_id",
             "user_id",
@@ -949,6 +955,10 @@ class Outbox(Base):
         # asking that question free.
         Index("ix_outbox_created_at", "created_at", postgresql_where=text("state = 'uncertain'")),
         Index("ix_outbox_state", "state", "created_at"),
+        # M11: the other half of the lifetime cap's join. Nothing came at
+        # `outbox` by `draft_id` until the cap asked which rows belong to a
+        # given person's drafts.
+        Index("ix_outbox_draft_id", "draft_id"),
         # M8's two questions: what may be claimed now, and how much has gone to
         # this domain lately.
         Index(
@@ -1226,8 +1236,14 @@ class AuditLog(Base):
         CheckConstraint(
             "action IN ('send','approve','mailbox_connect','mailbox_revoke','erasure',"
             "'forensics_view','sending_setting_change','retention_delete',"
+            # `referral_recorded` was added to the database by migration 0010
+            # and **not** to this mirror, which is the defect M10 found: this
+            # file forbade a verb `replies.referral` writes, and nothing
+            # noticed because the Appendix B diff reflects the live database
+            # rather than comparing it to this file.
+            # `tests/test_m10_audit_vocabulary.py` now compares the two.
             "'login','export','account_delete','er_decision','unsubscribe',"
-            "'profile_correction','send_blocked')",
+            "'profile_correction','send_blocked','referral_recorded')",
             name="action",
         ),
         Index("ix_audit_log_user_id_at", "user_id", "at"),
@@ -1247,4 +1263,85 @@ class SectorNode(Base):
 
     __table_args__ = (
         CheckConstraint("depth >= 1 AND depth <= 3 AND depth = nlevel(path)", name="depth_matches"),
+    )
+
+
+# ════════════════════════════════════════════════════════════════════════
+# M10 — operate. Migration 0011.
+# ════════════════════════════════════════════════════════════════════════
+
+
+class PersonTombstone(Base):
+    """§9.6's erasure record. **Shared corpus**, because it guards `person`.
+
+    One hash and no personal data: `sha256(company_id || 0x1f || lower(name))`,
+    which is the identity `corpus._land_person` resolves on. Migration 0011 has
+    the argument for why the name, the company and the address are all absent —
+    a tombstone that recorded what was erased would be a second copy of it.
+    """
+
+    __tablename__ = "person_tombstone"
+
+    tombstone_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    identity_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    requested_via: Mapped[str] = mapped_column(Text, nullable=False)
+    erased_at: Mapped[str] = _now()
+    #: Per-table counts of what the cascade removed. The only evidence left
+    #: that the erasure did anything, since the rows it counts are gone.
+    removed: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+
+    __table_args__ = (
+        # Unique, so a second request for the same person is idempotent rather
+        # than a 500 on a route a stranger can call.
+        UniqueConstraint("identity_sha256", name="uq_person_tombstone_identity"),
+        CheckConstraint(
+            "requested_via IN ('capability','operator','drill')", name="requested_via"
+        ),
+    )
+
+
+class AlertEvent(Base):
+    """§9.4's four conditions, as episodes. **Platform-owned.**
+
+    An episode rather than a reading: a condition that is true for a week is
+    one thing that happened, not 504 of them. The partial unique index is what
+    enforces that, so two racing evaluators produce one episode and an error
+    rather than two episodes and no error.
+    """
+
+    __tablename__ = "alert_event"
+
+    alert_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    alert_key: Mapped[str] = mapped_column(Text, nullable=False)
+    severity: Mapped[str] = mapped_column(Text, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'firing'"))
+    #: Which reader saw it. `tick_stale` cannot be observed from inside a tick,
+    #: so this column is the shape of that asymmetry (`margin.ops.alerts`).
+    observed_by: Mapped[str] = mapped_column(Text, nullable=False)
+    detail: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    opened_at: Mapped[str] = _now()
+    closed_at: Mapped[str | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(
+            "alert_key IN ('reputation_block','uncertain_outbox','tick_stale','source_failing')",
+            name="key",
+        ),
+        CheckConstraint("severity IN ('critical','high','medium')", name="severity"),
+        CheckConstraint("state IN ('firing','resolved')", name="state"),
+        CheckConstraint("observed_by IN ('tick','reader','drill')", name="observed_by"),
+        # A resolved episode has an end and a firing one does not. Without
+        # this, every duration query is silently wrong on one row.
+        CheckConstraint(
+            "(state = 'resolved') = (closed_at IS NOT NULL)", name="closed_matches_state"
+        ),
+        Index(
+            "ux_alert_event_one_open_per_key",
+            "alert_key",
+            unique=True,
+            postgresql_where=text("state = 'firing'"),
+        ),
+        Index("ix_alert_event_opened_at", "opened_at"),
     )

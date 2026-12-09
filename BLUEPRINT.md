@@ -3988,6 +3988,9 @@ email_pattern      domain · pattern · weight · observed_bounces
 suppression        suppression_id · address_sha256 · domain · reason
                    · created_at                              -- GLOBAL (§11.1)
 
+person_tombstone   tombstone_id · identity_sha256 · requested_via · erased_at
+                   · removed jsonb
+
 sector_node        path ltree · label · depth
 ```
 
@@ -4051,6 +4054,8 @@ quota_ledger      resource · user_scope · user_id · window_start · used
                   · limit_val
 audit_log         audit_id · user_id · actor · action · subject · trace_id
                   · at
+alert_event       alert_id · alert_key · severity · state · observed_by
+                  · detail jsonb · opened_at · closed_at
 ```
 
 Four details that are load-bearing rather than incidental:
@@ -4120,7 +4125,11 @@ POST   /thread/{id}/correct     §11.8 — in-thread correction    NOT BUILT (G1
 
 THE RECIPIENT  (no account, no session, no confirmation screen)
 POST   /u/{token}               one-click unsubscribe, RFC 8058
-DELETE /person/{id}             DPDP erasure; cascades; writes a tombstone
+DELETE /person/{id}?token=      DPDP erasure; cascades; writes a tombstone
+                                -- M10, built: the letter's own token, or the
+                                   operator's. Bare, it is 401 — see below.
+GET    /legal                   §11.10's four documents           -- M10, built
+GET    /legal/{slug}            one of them, as Markdown          -- M10, built
 
 OPS
 GET    /health                  liveness, queue depth, quota remaining
@@ -4128,6 +4137,9 @@ GET    /ingest/status           per-source watermark, backoff remaining, last er
 GET    /er/review               §7.5's review queue, highest score first
 POST   /er/review/{pair_id}     body: { decision, decided_by } — human_merge | human_split
 GET    /retrieve?q=             §7.6's four stages, with the report  -- M3, built
+GET    /ops/dashboard           §9.3's six numbers                -- M10, built
+GET    /ops/alerts              §9.4's four conditions, read-only -- M10, built
+POST   /ops/alerts/evaluate     move the episodes; the cron calls this -- M10
 ```
 
 **Nine routes were added to this excerpt as they were built**, rather than
@@ -4188,6 +4200,75 @@ than regularising the pair. A URL is what a client is written against.
   route that accepted a thread id would be exercising the half of the loop that
   was never in doubt. Until a mailbox is connected it is the only thing that
   can deliver a reply, and §10.2's M9 exit test runs through it.
+
+M10 added five, and corrected one — the correction is the more important of
+the two, because the contract as written could not be implemented safely.
+
+- **`DELETE /person/{id}` is not unauthenticated, and this excerpt was wrong
+  to list it beside `POST /u/{token}`.** The two are not alike: the
+  unsubscribe route carries a 32-byte capability *in its path*, and this one
+  carries a `person_id` — a value that appears in `GET /list`, in a draft's
+  provenance and in every forensics view. A literally unauthenticated
+  `DELETE /person/{id}` is not a privacy feature; it is a corpus-deletion
+  endpoint for anybody who can read a uuid out of a screenshot. So the route
+  takes **two** authorities and no third: the `unsubscribe_token` from a
+  letter this system sent, which resolves to the person that letter was
+  addressed to and is derived under `MAILBOX_KEY` so it cannot be computed for
+  somebody else; or the operator's credential, honouring a request that
+  arrived by mail at the published address. Both are routes §11.10's fourth
+  document promises and neither is an account. A bare call is `401`, and the
+  response says which two things would work. What §11.10 actually requires is
+  *no account and no login*, which this keeps.
+
+M11 added a third authority to that route and to the three `/ops` reads, and
+corrected what this excerpt says about the `admin` role.
+
+- **`DELETE /person/{id}` now takes three authorities**, the third being an
+  **admin session**. M10's two were the letter's own `unsubscribe_token` and
+  the operator's credential — and "the operator's credential" meant the tick
+  token, the one that can also run every scheduled handler. A human looking at
+  a dashboard had to hold the scheduler's secret, and §9.5's
+  `audit_log.actor` had exactly one possible value, so an erasure performed by
+  a named colleague and one performed by the cron were the same event in the
+  log. The `admin` role §11.2 put on `app_user` is what the third authority
+  uses: `actor` reads `admin:<user_id>`, and withdrawing it is one row rather
+  than a secret rotation the scheduler shares. Who *may* erase is unchanged;
+  what the log can say about it is not.
+- **`GET /ops/dashboard`, `GET /ops/alerts` and `POST /ops/alerts/evaluate`
+  take the same two operator authorities** — the tick token or an admin
+  session. A signed-in non-admin is not an operator and receives a stranger's
+  `401`: the dashboard is aggregate, but it is an aggregate over every user's
+  activity, and `role` is the only thing separating the two cases.
+- **Every mutation now carries `X-CSRF-Token`** when it is authenticated by
+  the session cookie rather than a bearer token (§11.2, `margin/perimeter.py`).
+  Double-submit, behind `SameSite=lax` rather than instead of it. The
+  exemptions are the four surfaces that have no session to protect:
+  `POST /u/{token}`, `/tick`, the `/ops` routes and `/er/review`.
+- **`GET /legal` and `GET /legal/{slug}`** (M10) are public, which is the
+  whole point: a login in front of the page that tells a stranger how to be
+  erased would void the promise the page makes. Markdown, not HTML — the
+  documents are the four files in `docs/legal/`, and anything that renders
+  them is a renderer. `GET /legal` answers `503` when a deployment is missing
+  one, because "three of four documents" is G24 again arrived at from the
+  other direction, and a probe should find it before a founder does.
+- **`GET /ops/dashboard`** (M10) is §9.3's six numbers, behind `/tick`'s
+  bearer token. `/health` is unauthenticated because a platform probe should
+  not hold a credential, and everything in it is an aggregate; this is a
+  superset of that and is still behind the token for the reason
+  `/ingest/status` is — an operator surface anybody can read is free
+  reconnaissance of how a deployment is doing. The `admin` role on `app_user`
+  (§11.2) is deliberately *not* used: it is for S6, a screen a human signs in
+  to, and a cron job has no session.
+- **`GET /ops/alerts` reads and `POST /ops/alerts/evaluate` records, and the
+  split is load-bearing.** The GET evaluates all four conditions and writes
+  nothing; the POST opens and closes episodes. One route that did both would
+  mean an operator refreshing a dashboard changes the alert history, and
+  §10.2's 14-day unattended run — which samples continuously — would
+  manufacture the history it exists to observe. The POST is also the only
+  reader that can see §9.4's third condition at all: the in-tick evaluator
+  runs *inside* a tick that has just succeeded, so it is blind to "no
+  successful tick in 2 h" by construction, and `.github/workflows/tick.yml`
+  calls this route from outside after each tick.
 
 **`POST /thread/{id}/correct` is specified and not built.** §11.8's in-thread
 correction sends an outbound *letter* after the system made a wrong claim, with
@@ -4296,7 +4377,7 @@ Carried forward from `docs/00-open-gaps.md`, with status.
 | G4 | Careers-page extraction undesigned | **Resolved by deferral** — ADR-0004. It does not block M1 and should not be built for it: the politeness budget allows ~2,900 fetches a day against the whole corpus, measured hit rate on a careers page is low, and a scraped opening decays in weeks. Extraction is therefore demand-driven — it runs for the companies M2's ranking actually surfaces, behind that ranking, not ahead of it. The `extract` handler exists, completes with `extracted: 0`, and names this gap in its result rather than failing silently. |
 | G5 | `draft_evidence` table missing | **Resolved** — now `draft_binding`, Appendix B |
 | G6 | Résumé schema, API contract, auth, timezone | **Resolved** — contract in Appendix C; auth in §11.2; timezone in §11.6 (IANA on `app_user`, UTC scheduling, recipient zone from `company.hq_timezone`) |
-| G7 | Person-level ER, non-English text, no backup | **Backup resolved and exercised**: `ops/backup.sh` + `ops/restore_drill.sh` + `ops/prune_backups.sh`, run end to end — 34 tables, 358 rows, hash and Alembic revision asserted, and the drill verified to go red on both a corrupted dump and a wrong row count. Person-level ER and non-English text remain **open**. |
+| G7 | Person-level ER, non-English text, no backup | **Backup resolved and exercised**: `ops/backup.sh` + `ops/restore_drill.sh` + `ops/prune_backups.sh`, run end to end — 34 tables, 358 rows, hash and Alembic revision asserted, and the drill verified to go red on both a corrupted dump and a wrong row count. Person-level ER and non-English text remain **open**, and M10 gave the first of them a consequence it did not have before. §9.6's tombstone is keyed on `sha256(company_id ‖ 0x1f ‖ lower(name))`, which is exactly the identity `corpus._land_person` resolves on — a guard that normalised differently from the writer it guards would not be a guard. So a source that re-lands an erased founder **under a different spelling** creates a different identity and is not refused. Closing that means fuzzy person matching inside a privacy guarantee, where a false positive erases a different person's record; the narrow guard that can be stated exactly is the one that shipped, and this is where the gap is recorded rather than in a docstring nobody reads. The exposure is bounded by what M10 also built: both writers of `person` consult the tombstone (`corpus.land_many` and `replies.referral.chain`), and the suppression row an erasure writes is keyed on the **address** hash, not the name — so a re-landed misspelling is still unsendable. |
 | G8 | Gate stack FP rate unknown — E2 does not exist | **Partly resolved, with consequences.** E2a (§8.10) measured G2/G3/G4 against 500 human passages and 500 generations at two model sizes, with no human labelling. G3 and G4 were **removed from the stack**: their signal inverts with generator quality (AUC 0.393 and 0.319 against the 1.5B). G2 survives and improves with model quality. G1 and G5–G8 remain untested, and **G8 is expected to fail the same way** as a style statistic. |
 | G17 | ~~G8 untested and structurally suspect~~ | **Resolved** by E2b (§8.11), and the suspicion was wrong: G8 reaches AUC 0.955 and catches 77.8% of the stronger generator at a 5% FP budget — the strongest gate measured. It decays with model quality but does not invert. Requires a scorer unrelated to the generator. |
 | G19 | G8's catch rate against the production generator is unknown | **Open.** Catch rate fell 0.986 → 0.778 from 0.5B to 1.5B. `llama-3.3-70b` is ~47× the largest model tested and the trend is monotone downward, so 0.778 is an optimistic ceiling. Needs re-measuring whenever the generator changes — which makes it a CI job, not a one-off. |
@@ -4314,7 +4395,7 @@ Carried forward from `docs/00-open-gaps.md`, with status.
 | G22 | No product metrics | **Resolved** by §11.9. `product_event` is first-party; nothing leaves the database. Approve-without-edit rate is the headline and has never been measured. |
 | G23 | Reply classification accuracy unknown | **Open, and now collectable — M9 built the mechanism and claims no number.** The shipped set is nine, not seven: §11.4's seven plus `bounce` and `unclear`, which are abstentions rather than classes (migration 0010 argues it, and maps 0001's `positive`/`decline`/`later` onto `interested`/`rejection`/`not_now`). Every classified row now stores `classifier`, `confidence` and `classified_at`, and `POST /thread/{id}/classify` stores a person's correction as `classifier = 'human'` — so the ~200 labelled replies become a query once real mail arrives. Two things reduce the exposure meanwhile and neither is an accuracy figure: `auto_reply` is reached from **RFC 3834 headers before any model runs**, because `Auto-Submitted` is a declaration and not a thing to infer; and `classify.NOT_ENGAGEMENT` is one constant, so the §7.13 priors and §11.9's numerator cannot disagree about what counts. 52 tests assert rule behaviour on chosen sentences, which is a claim about the rules and not about real replies. |
 | G25 | Three of §3.3's four published contrast ratios were invented | **Resolved and now mechanical.** `--text-3` was asserted at 4.8:1 and measured 3.66:1 on `--elevated` — below the AA floor the same paragraph claimed it was above. Fixed to `#7E838D` (4.6:1 worst case), the old value promoted to `--border-control`, and `web/scripts/contrast.mjs` recomputes all 88 token pairs in both themes on every build, so the numbers in the document cannot drift from the file again. |
-| G24 | The legal documents do not exist | **Open.** §11.10 names four. None is written. This blocks any real user, and nothing else blocks on it. |
+| G24 | The legal documents do not exist | **Resolved by M10, and unreviewed.** All four of §11.10's documents are written and published: `docs/legal/{terms,privacy,acceptable-use,data-processing}.md`, served at `GET /legal/{slug}` as the Markdown they are committed as, with `GET /legal` returning a content hash per document and **`503` when a deployment is missing one** — because "three of four" is this gap arrived at from the other direction. `margin.ops.legal.DOCUMENTS` carries §11.10's own "what it must say" column as a `required` phrase that the file has to contain, and `tests/test_m10_legal.py` checks all four; that is a weak test of a legal document and a strong test of the thing that actually goes wrong, which is a file created to satisfy a checklist that says nothing about the clause it was created for. **Two things are not resolved.** No lawyer has read them — the drill reports `reviewed_by_a_lawyer: false` rather than omitting the question. And every place that needs a legal identity carries an `[OPERATOR: …]` placeholder (registered name, address, grievance officer under DPDP §13, statutory window) rather than an invented one: a privacy notice naming a fiduciary that does not exist is worse than one that says the name is missing. The fourth document is the one that mattered most here, and it is the only one with a route behind it: it tells a founder who never signed up how to be erased, and names both ways — the token in the letter, and a request to a human. |
 | G26 | §10.2 assumed DPIIT and MCA are bulk-downloadable; neither is | **Resolved as design, by measurement** — ADR-0003. `www.data.gov.in/robots.txt` is `Disallow: /` for every agent, so the portal is never crawled; `api.data.gov.in` has no robots.txt and serves MCA master data 10 rows a page with the published sample key, which is 2.3 M rows at ~2 s a page — not a bulk path, and the stream filter is therefore the design rather than a cut. DPIIT publishes no machine-readable recognised-startup list at all and is an operator-file source. Turnover is **absent rather than approximated**: paid-up capital is not revenue, and §10.2's eligibility proxy is stated in three conditions that the register can actually answer. |
 | G27 | Blocking keys are append-only, so a normalisation change leaves them stale | **Resolved** — `corpus.reblock` and `tools/m1.py reblock`, scoped to the five derived prefixes so a source-native key (`yc:`) survives, resumable by `entity_id`. Found by fixing one: the register writes `COMPANYLIMITED` glued, `norm_name` left it, and the suffix's own trigrams became the blocking key for 198 of 879 companies. The repair is an operator command rather than an automatic rebuild because it rewrites every company's keys, and that is a decision somebody should make on purpose. |
 | G31 | Trigram blocking at corpus scale is still unmeasured | **Open, and not measurable here.** On the 150,000-company synthetic corpus `tg:` degenerates badly — 310 blocks over `BLOCK_CAP`, holding 260,269 of 296,290 memberships — but most of that is the generator, not the resolver: the synthetic names draw their second word from 30 real tails, so `tec` is the band-0 minimum for 12,927 of them. On the 1,091 **real** companies the same key has a largest block of 149 and nothing over the cap. The 150,000 figure is an upper bound on the problem, not a measurement of it, and measuring it properly needs 150,000 real names — which ADR-0003 prices at about 53 days of polling. `tok:` (largest 37) and `ph:` (largest 29) are well behaved at this size and supply 1.99 M of the 3.7 M candidate pairs, so nothing is blocked on this. |

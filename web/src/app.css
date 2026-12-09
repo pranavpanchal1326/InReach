@@ -54,7 +54,11 @@ body {
   grid-template-columns: var(--sidebar-w) 1fr;
   grid-template-rows: 1fr 30px;
   overflow: hidden;
-  min-width: 1120px;
+  /* `min-width` was 1120px, which did not make the layout work at 1120 — it
+     made the browser scroll horizontally below it, so on a phone the whole
+     interface was off the right-hand edge with no way to reach it. The
+     breakpoints at the end of this file do the work instead. */
+  min-width: 0;
 }
 
 .mono {
@@ -1132,5 +1136,553 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   S0 — the way in.
+
+   A centred card rather than the two-pane `.work` grid every other screen
+   uses: there is no list to put beside it, and a sign-in form stretched to
+   1120px is a form nobody can find the field in. `--measure` is the same
+   reading width the letter uses, so the two screens agree about how wide a
+   line of text should be.
+   ───────────────────────────────────────────────────────────────────── */
+.connect {
+  overflow-y: auto;
+  padding: var(--s-11) var(--s-8);
+  display: flex;
+  justify-content: center;
+}
+
+.connect__card {
+  width: 100%;
+  max-width: var(--measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.connect__card h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--track-tight);
+}
+
+.connect__card h2 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+}
+
+.connect__card .quiet {
+  color: var(--text-3);
+}
+
+.connect__card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  align-items: flex-start;
+}
+
+.connect__card label {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.connect__card input[type="email"] {
+  width: 100%;
+  height: var(--control-h-lg);
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  box-shadow: var(--ring);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.connect__card input[type="email"]::placeholder {
+  color: var(--text-3);
+}
+
+.connect__card hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* The development-link warning, nested inside the confirmation banner. */
+.connect__dev {
+  margin-top: var(--s-4);
+}
+
+/* A third banner tone. The two that existed were warn and ok; a setting that
+   lets anybody sign in as anybody is neither. */
+.banner--danger {
+  background: var(--danger-quiet);
+  color: var(--danger);
+}
+
+.mailboxes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.mailbox {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-5);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--ring);
+}
+
+.mailbox .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.mailbox .quiet {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   S8 — settings. The same centred card as S0, and deliberately the same
+   measure: both are forms read top to bottom, and two different reading
+   widths for the same shape of screen is the kind of drift rule 5 exists
+   to catch.
+   ───────────────────────────────────────────────────────────────────── */
+.settings {
+  overflow-y: auto;
+  padding: var(--s-11) var(--s-8);
+  display: flex;
+  justify-content: center;
+}
+
+.settings__card {
+  width: 100%;
+  max-width: var(--measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-8);
+}
+
+.settings__card h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--track-tight);
+}
+
+.settings__card section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  align-items: flex-start;
+}
+
+.settings__card h2 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+}
+
+.settings__card .quiet {
+  color: var(--text-3);
+}
+
+.settings__card label {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.settings__card input[type="text"],
+.settings__card input[type="number"],
+.settings__card textarea {
+  width: 100%;
+  padding: var(--s-4) var(--s-5);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  box-shadow: var(--ring);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.settings__card input[type="text"],
+.settings__card input[type="number"] {
+  height: var(--control-h-lg);
+  padding-block: 0;
+}
+
+.settings__card textarea {
+  resize: vertical;
+  line-height: var(--leading-ui);
+}
+
+/* `aria-invalid` is the state, so it is also the selector: one source of
+   truth for "this field is wrong", read by the styling and the screen
+   reader alike. */
+.settings__card [aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.settings__bad {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* Two fields side by side, because the window and the timezone it is read
+   in are one decision and §11.6 says so. */
+.settings__pair {
+  display: flex;
+  gap: var(--s-5);
+  width: 100%;
+}
+
+.settings__pair > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.settings__foot {
+  display: flex;
+  gap: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   S1 — résumé intake. Shares S0 and S8's centred card, because it is the
+   third screen of the same shape: a form you fill in once.
+
+   The claim list is its own thing, though. Each claim is a small stack —
+   what was read, the words it came from, and three verdicts — and the quote
+   is set in the serif the letter uses, because it *is* quoted text and the
+   letter's own provenance rows do the same.
+   ───────────────────────────────────────────────────────────────────── */
+.intake {
+  overflow-y: auto;
+  padding: var(--s-11) var(--s-8);
+  display: flex;
+  justify-content: center;
+}
+
+.intake__card {
+  width: 100%;
+  max-width: var(--measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-7);
+}
+
+.intake__card h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--track-tight);
+}
+
+.intake__card h2 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.intake__card h3 {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--text-2);
+}
+
+.intake__card section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.intake__card .quiet {
+  color: var(--text-3);
+}
+
+.intake__card label {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.intake__card textarea,
+.intake__card input[type="text"] {
+  width: 100%;
+  padding: var(--s-4) var(--s-5);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  box-shadow: var(--ring);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--text-md);
+  resize: vertical;
+}
+
+.intake__card hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.intake__file {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  color: var(--text-3);
+}
+
+.intake__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.claims {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.claim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--ring);
+}
+
+/* A claim with a verdict recorded gets a rail, so the ones still needing a
+   decision are the ones that look undecided. */
+.claim[data-settled="1"] {
+  box-shadow: inset 2px 0 0 var(--accent), var(--ring);
+}
+
+.claim__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.claim__head .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.claim__quote {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  line-height: var(--leading-prose);
+  color: var(--text-2);
+  padding-left: var(--s-5);
+  border-left: 1px solid var(--accent-line);
+}
+
+.claim__acts,
+.claim__edit {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.claim__edit input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ═════════════════════════════════════════════════════════════════════
+   Narrow screens.
+
+   The whole responsive layer, in two breakpoints, placed last so that the
+   desktop rules above read as the design and these read as what happens to
+   it — rather than every rule carrying a condition.
+
+   **Why it exists at all.** §6 designs for a desk, and that is right: this
+   is a reviewing tool and reviewing a letter on a phone is not the job. But
+   "designed for a desk" and "unreachable on a phone" are different things.
+   A founder who gets the sign-in link in their phone's mail client taps it
+   there, and before this the app met them with a 1120px canvas scrolled
+   somewhere off-screen. S0 and S8 in particular are forms you fill in once,
+   and both are now usable at 375px.
+
+   What narrow deliberately does **not** try to reproduce:
+
+   - **The two-pane screens stack.** S2's rail above its rows, S4's
+     inspector below the letter. Side-by-side at 375px means two columns of
+     nothing.
+   - **The keymap and the palette stay.** They cost nothing on a touch
+     device and a Bluetooth keyboard on a tablet is a real case.
+   - **S4 is still honestly worse on a phone.** The letter wants
+     `--measure`, and a screen narrower than that is a narrower letter. The
+     layout does not pretend otherwise.
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* ── tablet and small laptop: the inspector stops being a column ────── */
+@media (max-width: 1100px) {
+  .work,
+  .work--list {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    overflow-y: auto;
+  }
+
+  .inspector {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* The list keeps its own scroller; the page must not grow a second one. */
+  .rows {
+    contain: content;
+  }
+}
+
+/* ── phone: the sidebar becomes a strip along the top ───────────────── */
+@media (max-width: 760px) {
+  .shell {
+    /* One column, and the nav is a row at the top rather than a column at
+       the side: 228px of sidebar on a 375px screen is 60% of the width
+       spent on navigation. */
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr 30px;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s-5);
+    padding: var(--s-4) var(--s-5);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  /* Today's room is the one thing in the sidebar's foot that matters on a
+     phone, and `margin-top: auto` would push it off a row layout. */
+  .side-foot {
+    margin-top: 0;
+    margin-left: auto;
+    flex: none;
+    min-width: 96px;
+  }
+
+  .nav {
+    flex-direction: row;
+    gap: var(--s-2);
+  }
+
+  /* The counts are the first thing to go. */
+  .nav a .n {
+    display: none;
+  }
+
+  /* Then the labels — five of them with text do not fit across 375px, and a
+     nav you have to scroll sideways to discover is a nav with items nobody
+     finds. Hidden the accessible way, not with `display: none`: an icon-only
+     link still has to tell a screen reader what it is, and the icons
+     themselves are `aria-hidden`. */
+  .nav__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Square and comfortably past WCAG 2.2 SC 2.5.8's 24px once the text is
+     gone — `visual/responsive.spec.ts` measures exactly this. */
+  .nav a {
+    white-space: nowrap;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+
+  /* The workspace name goes with them; the glyph stays as the mark. */
+  .ws b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .topbar {
+    padding: 0 var(--s-5);
+  }
+
+  .reader {
+    padding: var(--s-7) var(--s-5) var(--s-6);
+  }
+
+  .connect,
+  .settings,
+  .intake {
+    padding: var(--s-7) var(--s-5);
+  }
+
+  /* Three verdicts and an input do not share a 375px row. */
+  .claim__edit {
+    flex-wrap: wrap;
+  }
+
+  /* The window and its timezone stop sharing a row — at this width they
+     were two inputs too narrow to read a time in. */
+  .settings__pair {
+    flex-direction: column;
+  }
+
+  .row {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  /* A letter's line numbers are forensics, and forensics is desk work. */
+  .line {
+    grid-template-columns: 1fr;
+    gap: var(--s-2);
+  }
+
+  .line .num {
+    text-align: left;
+    padding-top: 0;
+  }
+
+  .sheet-foot {
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .mailbox {
+    flex-wrap: wrap;
+  }
+
+  /* The status bar's groups are a row of six on a desk and a scroll on a
+     phone, which is better than six truncated ones. */
+  .statusbar {
+    gap: var(--s-5);
+    overflow-x: auto;
   }
 }

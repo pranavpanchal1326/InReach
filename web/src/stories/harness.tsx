@@ -17,7 +17,7 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { ToastProvider } from '../components/Toast';
 import { KeymapProvider } from '../lib/keyboard/useKeymap';
 import { createAppRouter } from '../router';
-import { DRAFT, LIST, ME, OUTBOX, QUEUE } from './fixtures';
+import { DRAFT, LIST, ME, OUTBOX, PROFILE, QUEUE } from './fixtures';
 import type { ListResponse } from '../lib/api/schema';
 
 export interface StorySeed {
@@ -36,6 +36,7 @@ function seeded(seed: StorySeed): QueryClient {
   client.setQueryData(['outbox', undefined], OUTBOX);
   // The screens'.
   client.setQueryData(['queue', 'review'], QUEUE);
+  client.setQueryData(['profile'], PROFILE);
   client.setQueryData(['draft', DRAFT.draft_id], DRAFT);
   client.setQueryData(['list', {}], {
     pages: [seed.list ?? LIST],

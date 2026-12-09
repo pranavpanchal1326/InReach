@@ -79,16 +79,20 @@ def mmr_select(
     while remaining and len(chosen) < k:
         best_index = remaining[0]
         best_score = -math.inf
+        # Hoisted out of the candidate loop: the chosen set does not change
+        # while it runs, so indexing and None-testing it per candidate was
+        # repeated work — and the test lived inside a comprehension's
+        # condition, where it narrowed nothing a reader (or a type checker)
+        # could see.
+        chosen_vectors = [
+            vectors[j] for j in chosen if j < len(vectors) and vectors[j] is not None
+        ]
         for i in remaining:
             penalty = 0.0
             vec = vectors[i] if i < len(vectors) else None
-            if chosen and vec:
+            if vec is not None and chosen_vectors:
                 penalty = max(
-                    (
-                        cosine(vec, vectors[j])
-                        for j in chosen
-                        if j < len(vectors) and vectors[j]
-                    ),
+                    (cosine(vec, other) for other in chosen_vectors if other is not None),
                     default=0.0,
                 )
             score = lambda_ * relevance[i] - (1.0 - lambda_) * penalty

@@ -302,9 +302,7 @@ def cmd_gates(args: argparse.Namespace) -> dict[str, Any]:
         stored = draft_store.read_draft(s, args.draft)
         if stored is None:
             raise SystemExit(f"no draft {args.draft}")
-        entities = [
-            r
-            for r in s.execute(
+        entities = list(s.execute(
                 text(
                     """
                     SELECT e.entity_id::text AS entity_id
@@ -319,8 +317,7 @@ def cmd_gates(args: argparse.Namespace) -> dict[str, Any]:
                     """
                 ),
                 {"p": stored["recipient"]["person_id"]},
-            ).scalars()
-        ]
+            ).scalars())
         # Unfiltered on purpose, and so `rank.live_facts` is the wrong query:
         # a retracted or expired fact must be **present** for G5 to fail on
         # it, and a gate given only live facts passes by not being shown its

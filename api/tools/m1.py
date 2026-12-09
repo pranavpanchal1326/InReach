@@ -101,24 +101,14 @@ BATCH = 1_000
 # which at 150,000 companies gives first-token blocks of about 25 and, against
 # the tails, 184,320 distinct names. Deterministic in the index, so a seed and
 # a count still reproduce the corpus exactly.
-_SYL_A = (
-    "Aa Ad Ag An Ar Bh Ch Dh Ek Gi Ha In Jy Ka Lo Mi Na Oj Pr Ru Sa Te Ud Vi"
-).split()
-_SYL_B = "ra vi dhi tra va am rish om dra ti vya hit tri bha jas nay".split()
-_SYL_C = "n l r sh th m v k s t y d p j g c".split()
+_SYL_A = ["Aa", "Ad", "Ag", "An", "Ar", "Bh", "Ch", "Dh", "Ek", "Gi", "Ha", "In", "Jy", "Ka", "Lo", "Mi", "Na", "Oj", "Pr", "Ru", "Sa", "Te", "Ud", "Vi"]
+_SYL_B = ["ra", "vi", "dhi", "tra", "va", "am", "rish", "om", "dra", "ti", "vya", "hit", "tri", "bha", "jas", "nay"]
+_SYL_C = ["n", "l", "r", "sh", "th", "m", "v", "k", "s", "t", "y", "d", "p", "j", "g", "c"]
 _HEADS = tuple(
     f"{a}{b}{c}".capitalize() for a in _SYL_A for b in _SYL_B for c in _SYL_C
 )
-_TAILS = (
-    "Technologies Labs Systems Analytics Networks Robotics Logistics Mobility "
-    "Health Learning Agritech Fintech Energy Materials Semiconductors Space "
-    "Diagnostics Payments Commerce Foods Textiles Pharma Aerospace Infra Cloud "
-    "Security Studios Ventures Industries Solutions"
-).split()
-_CITIES = (
-    "Bengaluru Mumbai Delhi Pune Hyderabad Chennai Gurugram Noida Ahmedabad "
-    "Kolkata Jaipur Kochi Indore Chandigarh Coimbatore Surat Nagpur Bhubaneswar"
-).split()
+_TAILS = ["Technologies", "Labs", "Systems", "Analytics", "Networks", "Robotics", "Logistics", "Mobility", "Health", "Learning", "Agritech", "Fintech", "Energy", "Materials", "Semiconductors", "Space", "Diagnostics", "Payments", "Commerce", "Foods", "Textiles", "Pharma", "Aerospace", "Infra", "Cloud", "Security", "Studios", "Ventures", "Industries", "Solutions"]
+_CITIES = ["Bengaluru", "Mumbai", "Delhi", "Pune", "Hyderabad", "Chennai", "Gurugram", "Noida", "Ahmedabad", "Kolkata", "Jaipur", "Kochi", "Indore", "Chandigarh", "Coimbatore", "Surat", "Nagpur", "Bhubaneswar"]
 _STATE_CODES = ("KA", "MH", "DL", "TG", "TN", "HR", "UP", "GJ", "WB", "RJ", "KL", "MP")
 _SECTOR_QUERY = text(
     "SELECT path::text FROM sector_node WHERE nlevel(path) = 3 ORDER BY path"

@@ -68,6 +68,20 @@ PRIORITY: Final[dict[str, int]] = {
     # 4 with `score` and `enrich` for want of a free slot; unlike them it is
     # one indexed UPDATE, so its position costs nothing either way.
     "resurface": 4,
+    # M10. §9.4's four conditions, and the position is the whole of what
+    # priority 2 buys here: **an alert's only value is latency.** A reputation
+    # block read twenty minutes late has cost twenty minutes of sending from a
+    # blocked identity, and an `uncertain` row nobody can see is §7.10's one
+    # state that nothing clears on its own. Four indexed aggregate queries
+    # cannot delay anything meaningfully, so the cost of putting it this high
+    # is close to zero and the cost of putting it with the sweeps is a
+    # 2.3M-row import standing between an operator and the knowledge that the
+    # product has stopped.
+    #
+    # It sits below `send` at 1 for the reason §7.11 gives about live work: a
+    # letter a person already approved is the one thing somebody is waiting
+    # on, and the alert about it will still be true one item later.
+    "alert": 2,
     "extract": 5,
     "resolve": 6,
     "embed": 7,
@@ -107,6 +121,13 @@ PRIORITY: Final[dict[str, int]] = {
 #: *about* a user, and giving it a `user_id` would turn one query into one
 #: query per account to answer a question the index already answers in one
 #: pass. The same shape as `embed`, and for the same reason.
+#: **M10 adds `alert` and deliberately not here.** Same test, fourth time:
+#: `alert_event` is in Appendix B's platform-owned group. Every one of §9.4's
+#: four conditions is a property of the deployment rather than of an account —
+#: the control plane is down, a source is failing, an ambiguous send needs a
+#: person — and the only one that *touches* per-user rows (`uncertain` outbox
+#: rows) is still answered by one count over the table. A per-user alert
+#: evaluator would page once per account for one dead Space.
 USER_SCOPED: Final[frozenset[str]] = frozenset(
     {"score", "generate", "gate", "send", "poll", "reply"}
 )

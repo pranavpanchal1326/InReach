@@ -35,12 +35,12 @@ the whole asymmetry between this module and `deliver.transport`.
 from __future__ import annotations
 
 import base64
+import contextlib
 import dataclasses
 import email
 import email.policy
 import json
 import logging
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -212,34 +212,49 @@ KEEP_HEADERS: Final[tuple[str, ...]] = (
 )
 
 
-def _first_text(message: email.message.Message) -> str:
+def _first_text(message: email.message.EmailMessage) -> str:
     """The `text/plain` part, or the HTML with its tags stripped.
 
     Prefers plain text because that is what the recipient typed; falls back to
     HTML because some clients send nothing else, and a classifier with an empty
     body abstains and a referral with an empty body is lost.
+
+    `_decoded` below exists because `get_payload()` serves two different
+    calls — structural (it returns the list of parts) and decoded (it returns
+    bytes) — so its type is the union of both. Asking the question once, in
+    one place, is better than three `type: ignore` comments that each have to
+    be re-justified.
     """
     if message.is_multipart():
         for part in message.walk():
             if part.get_content_type() == "text/plain":
                 try:
-                    return part.get_content()
+                    return str(part.get_content())
                 except Exception:  # noqa: BLE001 - a malformed part is not fatal
-                    payload = part.get_payload(decode=True) or b""
-                    return payload.decode("utf-8", "replace")
+                    return _decoded(part)
         for part in message.walk():
             if part.get_content_type() == "text/html":
-                payload = part.get_payload(decode=True) or b""
-                return _strip_html(payload.decode("utf-8", "replace"))
+                return _strip_html(_decoded(part))
         return ""
     try:
-        text = message.get_content()
-    except Exception:  # noqa: BLE001
-        payload = message.get_payload(decode=True) or b""
-        text = payload.decode("utf-8", "replace")
+        text = str(message.get_content())
+    except Exception:  # noqa: BLE001 - a malformed body is not fatal
+        text = _decoded(message)
     if message.get_content_type() == "text/html":
         return _strip_html(text)
-    return text if isinstance(text, str) else str(text)
+    return text
+
+
+def _decoded(part: email.message.Message) -> str:
+    """One part's bytes as text, however badly it is encoded.
+
+    `errors="replace"` rather than `strict`: a reply whose body has one bad
+    byte is still a reply, and §11.4's classifier reading a mojibake word is a
+    better outcome than a reply that is never read at all.
+    """
+    payload = part.get_payload(decode=True)
+    raw = payload if isinstance(payload, bytes) else b""
+    return raw.decode("utf-8", "replace")
 
 
 def _strip_html(raw: str) -> str:
@@ -259,6 +274,11 @@ def parse_rfc822(raw: bytes, *, provider_msg_id: str, provider_thread_id: str | 
     reads a file), so a replayed message and a live one go through exactly the
     same code. A second parser would be a second definition of what a reply is.
     """
+    # `policy=default` is load-bearing, not decoration: it is what makes this
+    # an `EmailMessage` rather than a bare `Message`, and `EmailMessage` is
+    # where `get_content()` lives. `_first_text` was annotated for `Message`
+    # for nine milestones, which made its main path a type error and its
+    # `except` fallback look like the real one.
     message = email.message_from_bytes(raw, policy=email.policy.default)
 
     def header(name: str) -> str | None:
@@ -332,17 +352,18 @@ class GmailInbox:
                 return json.loads(response.read().decode() or "{}")
         except urllib.error.HTTPError as exc:
             body = ""
-            try:
+            # A provider that returns an error body usually explains itself in
+            # it, and one that does not is not a second failure. `suppress`
+            # rather than `except: pass` so the intent is in the keyword.
+            with contextlib.suppress(Exception):
                 body = exc.read().decode()[:600]
-            except Exception:  # noqa: BLE001 - the body is a courtesy
-                pass
             if exc.code == 404:
                 # Gmail's documented answer to a `startHistoryId` outside the
                 # window. Distinct from every other failure because the
                 # recovery is a new cursor, not a retry.
                 raise Expired(f"the history cursor is outside the window: {body}") from exc
             raise Unavailable(f"{exc.code} from the provider: {body}") from exc
-        except (socket.timeout, TimeoutError) as exc:
+        except TimeoutError as exc:
             raise Unavailable(f"timed out reading the mailbox: {exc}") from exc
         except urllib.error.URLError as exc:
             raise Unavailable(f"could not reach the provider: {getattr(exc, 'reason', exc)}") from exc

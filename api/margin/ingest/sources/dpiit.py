@@ -119,7 +119,9 @@ def stream_rows(path: pathlib.Path) -> Iterator[dict[str, Any]]:
     if path.name.lower().endswith(".gz"):
         import gzip
 
-        handle: Any = gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="")
+        # Bound, then entered by the `with` below — the branch picks the
+        # opener, not the lifetime. SIM115 cannot see across it.
+        handle: Any = gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="")  # noqa: SIM115
     else:
         handle = path.open("r", encoding="utf-8-sig", errors="replace", newline="")
     with handle as fh:
@@ -375,8 +377,10 @@ def _land(
     snapshot_date: date,
     landed: dict[str, int],
 ) -> int:
-    records = [to_record(r, snapshot_date=snapshot_date) for r in rows]
-    records = [r for r in records if r is not None]
+    # See `sources/yc.py`: a second name, so the `None`s cannot reach
+    # `land_many` with the type system still believing they might.
+    drafted = [to_record(r, snapshot_date=snapshot_date) for r in rows]
+    records = [r for r in drafted if r is not None]
     if not records:
         return 0
     result = corpus.land_many(session, records, prov)

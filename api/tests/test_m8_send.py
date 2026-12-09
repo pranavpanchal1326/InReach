@@ -34,7 +34,7 @@ from margin.deliver import outbox as outbox_mod
 from margin.deliver import transport as transport_mod
 from margin.emails import dnsq
 from margin.handlers import delivery
-from tests.sending import a_draft, a_profile, a_lease, connect_mailbox, open_window
+from tests.sending import a_draft, a_lease, a_profile, connect_mailbox, open_window
 from tests.world import build_world, give_address
 
 NOW = datetime(2026, 3, 10, 12, 0, tzinfo=UTC)  # Tuesday, midday, UTC

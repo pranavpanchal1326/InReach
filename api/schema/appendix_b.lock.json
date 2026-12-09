@@ -76,6 +76,101 @@
     ],
     "unique": []
   },
+  "alert_event": {
+    "checks": [
+      [
+        "ck_alert_event_closed_matches_state",
+        "(state = 'resolved'::text) = (closed_at IS NOT NULL)"
+      ],
+      [
+        "ck_alert_event_key",
+        "alert_key = ANY (ARRAY['reputation_block'::text, 'uncertain_outbox'::text, 'tick_stale'::text, 'source_failing'::text])"
+      ],
+      [
+        "ck_alert_event_observed_by",
+        "observed_by = ANY (ARRAY['tick'::text, 'reader'::text, 'drill'::text])"
+      ],
+      [
+        "ck_alert_event_severity",
+        "severity = ANY (ARRAY['critical'::text, 'high'::text, 'medium'::text])"
+      ],
+      [
+        "ck_alert_event_state",
+        "state = ANY (ARRAY['firing'::text, 'resolved'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "nextval('\"public\".alert_event_alert_id_seq'::regclass)",
+        "name": "alert_id",
+        "nullable": false,
+        "type": "bigint"
+      },
+      {
+        "default": null,
+        "name": "alert_key",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "severity",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'firing'::text",
+        "name": "state",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": null,
+        "name": "observed_by",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "detail",
+        "nullable": false,
+        "type": "jsonb"
+      },
+      {
+        "default": "now()",
+        "name": "opened_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": null,
+        "name": "closed_at",
+        "nullable": true,
+        "type": "timestamptz"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "ix_alert_event_opened_at",
+        [
+          "opened_at"
+        ],
+        false
+      ],
+      [
+        "ux_alert_event_one_open_per_key",
+        [
+          "alert_key"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "alert_id"
+    ],
+    "unique": []
+  },
   "app_user": {
     "checks": [
       [
@@ -604,6 +699,13 @@
       ]
     ],
     "indexes": [
+      [
+        "ix_draft_person_id",
+        [
+          "person_id"
+        ],
+        false
+      ],
       [
         "ix_draft_user_id_profile_id",
         [
@@ -2002,6 +2104,13 @@
         false
       ],
       [
+        "ix_outbox_draft_id",
+        [
+          "draft_id"
+        ],
+        false
+      ],
+      [
         "ix_outbox_ready",
         [
           "not_before",
@@ -2200,6 +2309,67 @@
         "uq_person_entity_id",
         [
           "entity_id"
+        ]
+      ]
+    ]
+  },
+  "person_tombstone": {
+    "checks": [
+      [
+        "ck_person_tombstone_requested_via",
+        "requested_via = ANY (ARRAY['capability'::text, 'operator'::text, 'drill'::text])"
+      ]
+    ],
+    "columns": [
+      {
+        "default": "gen_random_uuid()",
+        "name": "tombstone_id",
+        "nullable": false,
+        "type": "uuid"
+      },
+      {
+        "default": null,
+        "name": "identity_sha256",
+        "nullable": false,
+        "type": "varchar(64)"
+      },
+      {
+        "default": null,
+        "name": "requested_via",
+        "nullable": false,
+        "type": "text"
+      },
+      {
+        "default": "now()",
+        "name": "erased_at",
+        "nullable": false,
+        "type": "timestamptz"
+      },
+      {
+        "default": "'{}'::jsonb",
+        "name": "removed",
+        "nullable": false,
+        "type": "jsonb"
+      }
+    ],
+    "foreign_keys": [],
+    "indexes": [
+      [
+        "uq_person_tombstone_identity",
+        [
+          "identity_sha256"
+        ],
+        true
+      ]
+    ],
+    "primary_key": [
+      "tombstone_id"
+    ],
+    "unique": [
+      [
+        "uq_person_tombstone_identity",
+        [
+          "identity_sha256"
         ]
       ]
     ]

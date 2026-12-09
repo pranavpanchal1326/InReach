@@ -408,10 +408,7 @@ _OPENER_DEFAULT: Final = "Saw this"
 
 #: Words that carry no information in a subject line.
 _SUBJECT_STOPWORDS: Final[frozenset[str]] = frozenset(
-    """a an the and or but of for to in on at by with from is are was were be been
-    has have had its their our your this that these those it they we you as about
-    into over under more most new now just only also than then which who whom whose
-    saw seen says said""".split()
+    ["a", "an", "the", "and", "or", "but", "of", "for", "to", "in", "on", "at", "by", "with", "from", "is", "are", "was", "were", "be", "been", "has", "have", "had", "its", "their", "our", "your", "this", "that", "these", "those", "it", "they", "we", "you", "as", "about", "into", "over", "under", "more", "most", "new", "now", "just", "only", "also", "than", "then", "which", "who", "whom", "whose", "saw", "seen", "says", "said"]
 )
 
 

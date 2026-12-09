@@ -165,9 +165,11 @@ def _resolve_public(host: str, port: int) -> str:
         raise Unsafe("dns", f"{host}: {exc}") from None
     if not infos:
         raise Unsafe("dns", host)
-    addresses = []
+    addresses: list[str] = []
     for info in infos:
-        raw = info[4][0]
+        # `sockaddr[0]` is the address for every family getaddrinfo returns;
+        # the stub types the tuple loosely because its length varies.
+        raw = str(info[4][0])
         try:
             ip = ipaddress.ip_address(raw)
         except ValueError:  # pragma: no cover - getaddrinfo returns literals

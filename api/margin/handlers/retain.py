@@ -26,6 +26,7 @@ from typing import Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin import db
 from margin.handlers import register
 from margin.work import Lease
 
@@ -120,6 +121,34 @@ RULES: Final[tuple[Rule, ...]] = (
            AND received_at < now() - make_interval(days => :days)
         """,
     ),
+    # ── M10. Two rows, and §9.7's table had no place for either. ─────────
+    #
+    # **`alert_event`, resolved only, 30 days.** §9.7's "events and traces"
+    # window, applied to the newest event table. The `state = 'resolved'`
+    # predicate is the whole of the decision: a *firing* episode is never
+    # deleted by age, because an alert that ages out of its own existence
+    # while the condition is still true is exactly the silent stop §9.11 is
+    # about. §9.4's first condition is designed to stay open for 72 hours, and
+    # a sweep that could close it by deletion would make the runbook unreadable.
+    Rule(
+        "alert_event_resolved",
+        30,
+        """
+        DELETE FROM alert_event
+         WHERE state = 'resolved' AND closed_at < now() - make_interval(days => :days)
+        """,
+    ),
+    # **`person_tombstone`, permanent.** A tombstone with an expiry is an
+    # erasure with an expiry: the row exists so that the next ingestion run
+    # cannot recreate a record somebody asked to have deleted, and the
+    # ingestion runs for as long as the product does. It is also the cheapest
+    # row in the schema — one hash, one date, one small object — so there is
+    # no storage argument on the other side (§9.2).
+    Rule(
+        "person_tombstone",
+        None,
+        reason="permanent — a tombstone with an expiry is an erasure with an expiry (§9.6)",
+    ),
     # Not in §9.7's table, and it belongs to this job rather than to a second
     # one: the control plane's own queue is the fastest-growing table in a
     # 500 MB budget (§9.2), and a finished row has no reader after a week.
@@ -155,7 +184,7 @@ def handle(session: Session, lease: Lease) -> dict[str, object]:
             continue
         if not rule.sql:  # pragma: no cover - a rule with days must have SQL
             raise RuntimeError(f"retention rule {rule.name!r} has a window but no statement")
-        n = session.execute(text(rule.sql), {"days": rule.days}).rowcount or 0
+        n = db.affected(session.execute(text(rule.sql), {"days": rule.days})) or 0
         deleted[rule.name] = n
         # One audit row per rule that actually deleted something. A row per
         # deleted record would make the audit log the largest table in the

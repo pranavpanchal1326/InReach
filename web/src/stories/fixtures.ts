@@ -19,8 +19,10 @@ import type {
   Draft,
   ListResponse,
   ListRow,
+  MagicLink,
   Me,
   OutboxResponse,
+  ProfileResponse,
   QueueResponse,
   Tier,
 } from '../lib/api/schema';
@@ -442,6 +444,111 @@ export const OUTBOX: OutboxResponse = {
   counts: { sent: 12, bounced: 1, uncertain: 1, queued: 2 },
   needs_adjudication: 1,
   trace_id: 'trace-outbox',
+};
+
+/**
+ * `GET /profile`, with one claim the extractor was unsure about.
+ *
+ * The unsure one is the point of the fixture: §5.1 lists those separately and
+ * S1's whole argument is that correcting them is the work. A fixture of
+ * uniformly confident claims would photograph the screen with its reason for
+ * existing switched off.
+ */
+export const PROFILE: ProfileResponse = {
+  profile_id: 'pr-1',
+  version: 2,
+  resume_ref: 'sha256:9f2c…',
+  updated_at: '2026-03-01T11:30:00+05:30',
+  fields: [
+    {
+      kind: 'name',
+      value: 'Aarti Deshpande',
+      span: [0, 15],
+      quote: 'Aarti Deshpande',
+      confidence: 0.99,
+      section: null,
+      status: 'extracted',
+    },
+    {
+      kind: 'employer',
+      value: 'Razorpay',
+      span: [142, 150],
+      quote: 'Senior Engineer, Razorpay (2021–2024)',
+      confidence: 0.94,
+      section: 'experience',
+      status: 'extracted',
+    },
+    {
+      kind: 'institution',
+      value: 'COEP Pune',
+      span: [318, 327],
+      quote: 'B.Tech, COEP Pune',
+      confidence: 0.91,
+      section: 'education',
+      status: 'extracted',
+    },
+    {
+      kind: 'artefact',
+      value: 'github.com/aartid/ledger',
+      span: [402, 426],
+      quote: 'github.com/aartid/ledger — double-entry ledger in Rust',
+      confidence: 0.88,
+      section: 'projects',
+      status: 'extracted',
+    },
+    {
+      kind: 'role',
+      value: 'Platform lead',
+      span: [201, 214],
+      quote: 'led the platform group',
+      confidence: 0.42,
+      section: 'experience',
+      status: 'unsure',
+    },
+  ],
+  unsure: [],
+  removed: [],
+  sections: [
+    { name: 'experience', span: [120, 300] },
+    { name: 'education', span: [300, 380] },
+    { name: 'projects', span: [380, 460] },
+  ],
+  layout_warning: null,
+  extractor: 'margin.profile.extract@1',
+  preferences: {},
+  constraints: {},
+  voice: {},
+  staleness: {},
+  field_kinds: [
+    'name',
+    'email',
+    'phone',
+    'link',
+    'skill',
+    'employer',
+    'role',
+    'employment_period',
+    'institution',
+    'degree',
+    'artefact',
+  ],
+  statuses: ['extracted', 'unsure', 'confirmed', 'corrected', 'removed'],
+  trace_id: 't-profile-1',
+};
+
+/**
+ * `POST /auth/magic-link`'s 202, as S0 receives it on a real deployment.
+ *
+ * **No `link` and no `warning`.** Those two keys appear only when
+ * `AUTH_LINK_IN_RESPONSE` is set, which is a development setting, and a
+ * fixture that carried them would make the screen's development-only banner
+ * the one every visual baseline and axe run sees — proving the warning path
+ * and never the normal one.
+ */
+export const MAGIC_LINK: MagicLink = {
+  issued: true,
+  expires_at: '2026-03-02T09:20:00+05:30',
+  trace_id: 't-magic-1',
 };
 
 export const ME: Me = {

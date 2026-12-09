@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from margin import listing, rank
 from margin.account import auth, consent
 from margin.app import app
-from tests.sending import a_draft, a_profile
+from tests.sending import a_draft
 from tests.world import RESUME, THICK_SAMPLES, build_world, give_address
 
 KEY = {"Idempotency-Key": "m7-test-key-0001"}

@@ -12,6 +12,8 @@ is precisely the failure the second control exists to survive.
 
 from __future__ import annotations
 
+import contextlib
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -57,10 +59,10 @@ def test_send_enabled_false_refuses_even_an_allowlisted_address(
     learns something different from one reading `allowlist` rows.
     """
     sending(ADDRESS)
-    from margin import config
-
     # Turn the first control back off, leaving the address allowlisted.
     import os
+
+    from margin import config
 
     os.environ["SEND_ENABLED"] = "false"
     config.settings.cache_clear()
@@ -206,10 +208,8 @@ def test_the_audit_row_survives_a_caller_that_swallows_the_exception(
     bare `except` must not be able to erase the evidence."""
     user = make_user("swallow@example.invalid")
     sending()
-    try:
+    with contextlib.suppress(guard.Blocked):
         guard.assert_sendable(session, "founder@real.example", user_id=user)
-    except guard.Blocked:
-        pass
     session.commit()
     assert session.execute(
         text("SELECT count(*) FROM audit_log WHERE action = 'send_blocked'")

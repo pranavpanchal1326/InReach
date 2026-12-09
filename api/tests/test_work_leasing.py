@@ -7,6 +7,7 @@ These are the tests that make ADR-0002 consequence 1 true rather than asserted:
 from __future__ import annotations
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from margin import work
@@ -175,7 +176,11 @@ def test_state_and_lease_cannot_disagree(session):
     try:
         session.execute(text("UPDATE work_item SET state = 'leased', lease_until = NULL"))
         session.commit()
-    except Exception as exc:
+    # `IntegrityError`, not `Exception`: the assertion is that the CHECK
+    # constraint rejected the row, and a blind catch would let an unrelated
+    # failure — a typo in the UPDATE, a dropped column — pass this test by
+    # raising something whose message happens not to be checked.
+    except IntegrityError as exc:
         assert "lease_matches_state" in str(exc)
         session.rollback()
     else:  # pragma: no cover

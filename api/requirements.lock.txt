@@ -1,0 +1,77 @@
+# The resolved runtime set, pinned. §11.13's forward-only discipline applied to
+# dependencies (`docs/23-release-readiness-gaps.md` P2.6).
+#
+# `pyproject.toml` declares **ranges**, which is right for a library and wrong
+# for a deployment: CI resolved fresh on every run, so a transitive release
+# could turn the build red — or, worse, green on different code than was
+# reviewed. This file is what the image installs.
+#
+# ## How it was produced, and what it is not
+#
+# Exported from the environment this suite is green in, filtered to the runtime
+# closure: the dev extras (`pytest`, `iniconfig`, `pluggy`, `Pygments`) are
+# **not** here, because an image that ships a test runner ships a larger attack
+# surface for no benefit. `requirements.dev.txt` carries those for CI.
+#
+# `httpx` **is** here, and an earlier draft of this file said it was test-only.
+# That was wrong in a way only building the image could show: `margin.ingest`
+# imports it at module scope, so the first container died at
+# `ModuleNotFoundError: No module named 'httpx'` before serving a request.
+# `pyproject.toml` had made the same mistake, and the two now agree.
+#
+# **It is not a hash-locked file.** There are no `--hash=` lines, so this pins
+# *versions* and not *artefacts*: it defends against a surprise release, not
+# against a compromised index. Adding hashes needs `pip-compile`, which is a
+# dependency this project does not otherwise have; the honest statement is that
+# this closes the reproducibility gap and leaves the supply-chain one open, and
+# `docs/23-release-readiness-gaps.md` records it that way rather than claiming
+# both.
+#
+# ## Updating it
+#
+#   pip install -e "./api[dev]" --upgrade
+#   python -m pytest -q                 # must be green first
+#   pip list --format=freeze            # then re-derive this file
+#
+# A bump arrives as its own commit, with the suite's result in the message.
+
+# ── declared in pyproject.toml ──────────────────────────────────────────
+alembic==1.20.1
+dnspython==2.9.2
+fastapi==0.165.2
+httpx==0.29.0
+pgvector==0.5.1
+psycopg==3.3.9
+psycopg-binary==3.3.9
+pydantic==2.14.4
+pydantic-settings==2.16.4
+PyNaCl==1.6.2
+python-multipart==0.0.34
+SQLAlchemy==2.1.10
+uvicorn==0.55.0
+
+# ── transitive ──────────────────────────────────────────────────────────
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+cffi==2.1.1
+click==8.5.1
+colorama==0.4.6
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.9.0
+idna==3.21
+Mako==1.4.3
+MarkupSafe==3.0.4
+packaging==26.4
+pycparser==3.12
+pydantic_core==2.50.5
+python-dotenv==1.2.4
+PyYAML==6.0.4
+starlette==1.10.0
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+tzdata==2026.6
+watchfiles==1.3.0
+websockets==17.4

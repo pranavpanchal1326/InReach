@@ -61,6 +61,7 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin import db
 from margin.profile.extract import FIELD_KINDS, Extraction, extract_resume
 from margin.profile.voice import Voice, measure_voice
 
@@ -362,17 +363,18 @@ def _cascade(session: Session, user_id: str, *, profile_id: str, version: int) -
     can read, and §7.11's queue is explicitly *late, never wrong* — lateness is
     the wrong property for this one.
     """
-    dropped = session.execute(
-        _DROP_STALE_SCORES, {"user_id": user_id, "version": version}
-    ).rowcount
-    held = session.execute(
+    dropped = db.affected(
+        session.execute(_DROP_STALE_SCORES, {"user_id": user_id, "version": version})
+    )
+    hold = session.execute(
         _HOLD_STALE_DRAFTS,
         {
             "user_id": user_id,
             "profile_id": profile_id,
             "states": list(STALEABLE_DRAFT_STATES),
         },
-    ).rowcount
+    )
+    held = db.affected(hold)
     protected = int(
         session.execute(
             _COUNT_PROTECTED, {"user_id": user_id, "profile_id": profile_id}

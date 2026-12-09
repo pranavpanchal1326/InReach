@@ -97,7 +97,7 @@ def cmd_extract(args: argparse.Namespace) -> dict[str, Any]:
         "characters": extraction.characters,
         "layout_warning": extraction.layout_warning,
         "sections": [{"name": n, "span": [a, b]} for n, a, b in extraction.sections],
-        "counts": {k: v for k, v in extraction.as_dict()["counts"].items()},
+        "counts": dict(extraction.as_dict()["counts"].items()),
         "unsure": len(extraction.unsure),
         "every_span_holds": all(f["span_holds"] for f in fields),
         "fields": fields,

@@ -1,0 +1,120 @@
+# Changelog
+
+Milestone by milestone, because that is how the work is specified
+(`BLUEPRINT.md` §0.2) and each entry's real documentation is its exit report
+in `docs/milestones/`. Those reports lead with what the measurement does
+**not** cover; this file does not repeat that, so read the report before
+relying on an entry here.
+
+Dates are the dates the work landed. This project has not cut a release, so
+there are no version numbers to give — the deployed version is `main`
+(`docs/24-deployment.md` says what "deployable" currently means and what it
+does not).
+
+## Unreleased — M11, hardening and deployability
+
+In progress. No exit report yet, so nothing here is closed.
+
+- **The SPA↔API seam is runnable.** `docker-compose.yml` and `.env.example`
+  bring up the database, the migrations, the API and the web client with one
+  command, with every credential interpolated and no value in the repository.
+  CORS is configured for the credentialed case and `/health` reports
+  `cross_origin_ready`.
+- **A dependency bug that made the image unbootable, fixed at the root.**
+  `httpx` was declared as a development extra while `margin/ingest/fetch.py`
+  imports it at module scope, so every container died on import.
+  `api/tests/test_m11_packaging.py` now derives the package's real import
+  closure by AST and fails if a runtime import is not a declared runtime
+  dependency.
+- **Lint and types, for the first time.** ruff over the whole repository with
+  the rule set and its exclusions written down, and mypy clean on 99 modules.
+  The first ruff run found a real §7.7 scoring bug: a `commits_to` warrant
+  could fire without the sender and the recipient sharing any ground, and a
+  draft built on it could clear the Don't-Send gate.
+- **Two bug-hiding exception handlers removed** from the email-discovery
+  path, where `safe_fetch` already converts every transport error.
+- **CSRF, end to end.** §11.2's double-submit check on cookie-authenticated
+  mutations, and the frontend echo that pairs with it — a half nobody had
+  written, which would have been a `403` on every approve in a real browser
+  while both test suites stayed green.
+- **The operator surface takes a named person.** `/ops/*` and
+  `DELETE /person/{id}` accept an admin session as well as the scheduler's
+  bearer token, and `audit_log.actor` records which — so an erasure by a
+  colleague and one by the cron are no longer the same event in the one log
+  that exists to tell them apart.
+- **The screens a new account cannot do without.** There was no sign-in
+  screen, so the only way into a deployment was a terminal command; no
+  résumé intake, so `profile` stayed empty and §7.7 ranked against nothing;
+  and no settings, so the sending window and daily target were unreachable.
+  S0, S1 and S8 now exist — 6 of the 9 specified screens — each gated by
+  axe, visual baselines in both themes, and the contract.
+- **The interface is reachable on a phone.** `.shell` carried
+  `min-width: 1120px`, which scrolled the whole interface off the right-hand
+  edge below that width rather than making it work there. Two breakpoints,
+  and `web/visual/responsive.spec.ts` asserts at 375px that nothing
+  overflows, that the nav is in the viewport and that its links meet WCAG 2.2
+  SC 2.5.8.
+- **Appendix C's erasure contract corrected**, and the module and the
+  document now agree about how many authorities the route takes.
+- Governance: `SECURITY.md`, `CONTRIBUTING.md`, `CODEOWNERS`, this file, and
+  issue templates.
+
+## 2026-12-08 — M10, Operate
+
+Fourteen days unattended (run compressed, and the report says so), §9.3's
+six-number dashboard, §9.4's four alerts, the retention job, DPDP erasure
+with tombstones, and the four published legal documents.
+[Report](docs/milestones/m10-exit-report.md).
+
+## 2026-12-08 — M9, Replies
+
+A reply ingested, classified and chained into a new warranted draft; an
+out-of-office correctly not counted as a reply.
+[Report](docs/milestones/m9-exit-report.md).
+
+## 2026-12-08 — M7 and M8, the review interface and the send path
+
+S2 virtualised over a corpus-scale list, S4's draft forensics, the keymap
+registry and the command palette; then twenty messages sent with no
+duplicates and no uncertain outcomes, SPF/DKIM/DMARC, one-click unsubscribe
+from a real client, and the bounce taxonomy.
+[M7](docs/milestones/m7-exit-report.md) ·
+[M8](docs/milestones/m8-exit-report.md).
+
+Followed by rule 5 recorded on Linux, which caught a telemetry pill the
+Windows baselines had not.
+
+## 2026-12-08 — M5 and M6, the profile and the draft it warrants
+
+Field-level F1 ≥ 0.90 on the résumé intake, a correction that bumps
+`profile.version` and stales exactly the right scores, raw samples
+discarded; then forty golden drafts with correct bindings and G1–G8
+calibrated.
+[M5](docs/milestones/m5-exit-report.md) ·
+[M6](docs/milestones/m6-exit-report.md).
+
+## 2026-12-07 — M4, the account layer
+
+Sign-in with no password anywhere, mailbox connect and revoke verified at the
+provider, per-user quota, and row-level security asserted against a second
+user. [Report](docs/milestones/m4-exit-report.md).
+
+## 2026-12-07 — M3, Retrieval
+
+Hybrid fusion, cross-encoder rerank and MMR, at Recall@20 ≥ 0.80 on E1, plus
+two generated columns. [Report](docs/milestones/m3-exit-report.md).
+
+## 2026-12-07 — M2, the founder-email waterfall
+
+A hundred real founders through the full waterfall, the six-status
+distribution by mail provider, and one `confirmed` address traced back to the
+artefact that proves it. [Report](docs/milestones/m2-exit-report.md).
+
+## 2026-12-07 — M0 and M1, foundations and data
+
+`/tick` advancing work unattended for 72 hours, a nightly backup restored
+once, the CI design gate, Alembic forward-only with the Appendix B diff; then
+150k companies with at least three facts each from DPIIT, YC, MCA and RSS
+with watermarks, and entity resolution with a review queue.
+[M0](docs/milestones/m0-exit-report.md) ·
+[M1](docs/milestones/m1-exit-report.md).

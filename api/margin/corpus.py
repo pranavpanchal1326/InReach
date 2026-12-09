@@ -32,8 +32,9 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from margin import normalize
+from margin import db, normalize
 from margin.facts import Claim, assert_many
+from margin.ops import erase
 
 #: Rows per statement. Large enough that the per-statement overhead disappears,
 #: small enough that one failure rolls back a batch rather than an import, and
@@ -101,7 +102,7 @@ class CompanyRecord:
         keys.extend(self.extra_block_keys)
         # Deduplicated and ordered, so the same record always writes the same
         # key set and `ON CONFLICT DO NOTHING` is a true no-op on a re-run.
-        return sorted(set(k for k in keys if k and len(k) <= 200))
+        return sorted({k for k in keys if k and len(k) <= 200})
 
 
 @dataclasses.dataclass(slots=True)
@@ -421,8 +422,29 @@ def land_many(
     for chunk in _chunks(block_rows, BATCH):
         session.execute(_INSERT_BLOCKS, list(chunk))
 
+    # M10 — §9.6's tombstone, checked here rather than inside `_land_person`.
+    #
+    # > Without it, erasure is undone by the next ingestion run, which would be
+    # > a compliance failure that looks like a bug.
+    #
+    # This is that run. DPIIT and YC re-land the same founders on every
+    # cadence, so an erasure with nothing standing in front of this loop
+    # survives until the next fetch — one hour, for `rss_funding`.
+    #
+    # **The refusal is counted and returned, not swallowed.** A silent skip
+    # would make `people_created` drop with no explanation, which is
+    # indistinguishable from an extractor that stopped finding people; and
+    # §9.11's argument about a job that silently stops applies just as well to
+    # a guard that silently fires. The guard is in the caller rather than in
+    # `_land_person` because this is the one place that holds the pair the
+    # tombstone is keyed on — a company and a name — before anything is
+    # inserted or matched.
     people_created = 0
+    people_refused = 0
     for company_id, person in person_work:
+        if erase.is_tombstoned(session, company_id, (person.name or "").strip()):
+            people_refused += 1
+            continue
         people_created += _land_person(session, company_id, person, prov, claims)
 
     facts_new = 0
@@ -434,6 +456,11 @@ def land_many(
         "companies_created": created,
         "companies_matched": matched,
         "people_created": people_created,
+        # M10. Zero on every normal run, which is why it is reported rather
+        # than logged: the number that matters is that it is *not* zero after
+        # an erasure, and `tools/m10.py drill` asserts exactly that by
+        # re-running an ingest over an erased founder.
+        "people_refused_by_tombstone": people_refused,
         "block_keys": len(block_rows),
         "facts_seen": len(claims),
         "facts_new": facts_new,
@@ -561,28 +588,24 @@ def reblock(
         last = str(row.entity_id)
         record = CompanyRecord(name=row.name, domain=row.domain, cin=row.cin)
         keep = [k for k in record.block_keys() if k.startswith(DERIVED_PREFIXES)]
-        removed += int(
-            session.execute(
-                _DELETE_STALE_BLOCKS,
-                {
-                    "entity_id": last,
-                    # An empty array is a legitimate answer — a company whose
-                    # name normalises to nothing keeps no derived key — and
-                    # `<> ALL('{}')` is true for every row, which is what we
-                    # want: delete them all.
-                    "keep": keep,
-                    "prefixes": list(DERIVED_PREFIXES),
-                },
-            ).rowcount
-            or 0
+        stale = session.execute(
+            _DELETE_STALE_BLOCKS,
+            {
+                "entity_id": last,
+                # An empty array is a legitimate answer — a company whose
+                # name normalises to nothing keeps no derived key — and
+                # `<> ALL('{}')` is true for every row, which is what we
+                # want: delete them all.
+                "keep": keep,
+                "prefixes": list(DERIVED_PREFIXES),
+            },
         )
+        removed += int(db.affected(stale) or 0)
         for key in keep:
-            added += int(
-                session.execute(
-                    _INSERT_BLOCKS, {"block_key": key, "entity_id": last}
-                ).rowcount
-                or 0
+            inserted = session.execute(
+                _INSERT_BLOCKS, {"block_key": key, "entity_id": last}
             )
+            added += int(db.affected(inserted) or 0)
     return {
         "companies": len(rows),
         "keys_added": added,

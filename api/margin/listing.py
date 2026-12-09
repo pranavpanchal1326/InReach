@@ -250,7 +250,7 @@ async def get_list(
 
     by_person = {s_.person_id: s_ for s_ in scored}
     assembled: list[dict[str, Any]] = []
-    counts = {t: 0 for t in TIERS}
+    counts = dict.fromkeys(TIERS, 0)
     for row in rows:
         person_id = str(row["person_id"])
         s_ = by_person.get(person_id)

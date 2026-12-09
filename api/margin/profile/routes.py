@@ -390,7 +390,7 @@ async def rescore(
                 title="No profile",
                 detail="POST /profile with résumé text first.",
             )
-        bucket = s.execute(text("SELECT to_char(now(), 'YYYYMMDDHH24MI')")).scalar_one()
+        bucket: str = s.execute(text("SELECT to_char(now(), 'YYYYMMDDHH24MI')")).scalar_one()
         work_id = work.enqueue(
             s,
             "score",

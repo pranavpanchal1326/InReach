@@ -11,6 +11,12 @@
  *    takes an `Idempotency-Key`. It is minted here so no caller can forget,
  *    and it is stable per logical action via the `key` argument — a retry of
  *    the same approve must carry the same key or it is not a retry.
+ * 3b. **CSRF.** The session is a cookie, so the browser attaches it to a
+ *    cross-site form post too. §11.2's double-submit check is the answer:
+ *    sign-in sets a second, *readable* cookie, and every mutation echoes its
+ *    value in `X-CSRF-Token`. Done here for the same reason as the
+ *    idempotency key — one place, so no screen can forget it and discover the
+ *    `403` in production.
  * 4. **Shape drift.** `expect()` asserts the keys the screens read, and it
  *    takes them from `contract.json` rather than from literals here —
  *    `api/tests/test_m7_contract.py` drives every route in that file against
@@ -23,17 +29,50 @@
 import CONTRACT from './contract.json';
 import type {
   ApproveResponse,
+  Correction,
   Draft,
+  IntakeResult,
+  MagicLink,
+  MailboxConsent,
   Me,
   ListResponse,
   OutboxResponse,
   Problem,
+  ProfileResponse,
   QueueResponse,
+  SettingsPatch,
   Tier,
 } from './schema';
 
 /** Same-origin by default; the dev server proxies nothing, so this is set. */
 const BASE = (import.meta.env?.VITE_API_BASE as string | undefined) ?? 'http://localhost:8000';
+
+/** §11.2's header name. The backend's constant is `perimeter.CSRF_HEADER`. */
+const CSRF_HEADER = 'X-CSRF-Token';
+
+/**
+ * The CSRF cookie's value, or `''`.
+ *
+ * **Found by suffix, not by name.** The backend derives the cookie from
+ * `SESSION_COOKIE` — `margin_session_csrf` by default — precisely so that two
+ * deployments sharing a domain cannot hand each other a token that will not
+ * match (`perimeter.csrf_cookie_name`). A literal here would be a third place
+ * that has to be changed when an environment renames its session cookie, and
+ * the failure would be a 403 at the first approve rather than a build error.
+ *
+ * `document.cookie` holds only the non-`HttpOnly` cookies, which is why this
+ * can see the CSRF one and can never see the session itself.
+ */
+export function csrfToken(): string {
+  if (typeof document === 'undefined') return '';
+  for (const part of document.cookie.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq < 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (name.endsWith('_csrf')) return decodeURIComponent(part.slice(eq + 1).trim());
+  }
+  return '';
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -94,6 +133,13 @@ async function call(
     // Stable per logical action when the caller supplies one, random when it
     // does not. `crypto.randomUUID` is the only randomness in this file.
     headers['Idempotency-Key'] = options.key ?? crypto.randomUUID();
+    // The other half of §11.2's double submit. Omitted when there is no
+    // cookie to read — an unauthenticated mutation is going to be refused for
+    // that reason, and sending an empty header would make it look like a CSRF
+    // failure instead, which is the wrong sentence to put in front of a
+    // person who is simply signed out.
+    const csrf = csrfToken();
+    if (csrf) headers[CSRF_HEADER] = csrf;
   }
   const response = await fetch(`${BASE}${path}`, {
     method,
@@ -137,6 +183,78 @@ export const api = {
 
   async me(): Promise<Me> {
     return expect<Me>('GET /me', 'GET /me', await call('GET', '/me'));
+  },
+
+  /**
+   * S0's first call. Answers `202` with the same body for an address that has
+   * an account and one that does not, so the screen says "check your inbox"
+   * either way — see `MagicLink`.
+   */
+  async magicLink(email: string, key: string): Promise<MagicLink> {
+    return expect<MagicLink>(
+      'POST /auth/magic-link',
+      'POST /auth/magic-link',
+      await call('POST', '/auth/magic-link', { body: { email }, key }),
+    );
+  },
+
+  /**
+   * §11.6's settings. Every field optional — **absent means unchanged**, so
+   * S8 sends only what the person edited rather than echoing the whole
+   * object back. Echoing it would turn a stale read into a silent overwrite
+   * of a value changed on another device.
+   */
+  async saveSettings(patch: SettingsPatch, key: string): Promise<unknown> {
+    return call('PATCH', '/me/settings', { body: patch, key });
+  },
+
+  /** §5.1's profile, or `{ profile: null }` before the first intake. */
+  async profile(): Promise<ProfileResponse> {
+    return (await call('GET', '/profile')) as ProfileResponse;
+  },
+
+  /**
+   * §5.1's intake. Takes résumé **text**, not a file — see
+   * `margin/profile/routes.py` on why — and answers with what it read.
+   *
+   * The key is derived from the text so that a double-submit is one intake:
+   * every upload writes version *n+1* and restales drafts, so two of them is
+   * a visible, wrong event rather than a wasted request.
+   */
+  async intake(
+    resumeText: string,
+    samples: string[],
+    key: string,
+  ): Promise<IntakeResult> {
+    return (await call('POST', '/profile', {
+      body: { resume_text: resumeText, samples },
+      key,
+    })) as IntakeResult;
+  },
+
+  /** §5.1's corrections. A correction bumps `profile.version`. */
+  async correctProfile(corrections: Correction[], key: string): Promise<unknown> {
+    return call('PATCH', '/profile', { body: { corrections }, key });
+  },
+
+  /** Ends this session only. The other devices' sessions are §11.2's concern. */
+  async logout(key: string): Promise<unknown> {
+    return call('POST', '/auth/logout', { key });
+  },
+
+  /**
+   * Begins the provider's consent flow and returns where to send the person.
+   * The client never holds the grant: the provider redirects to
+   * `/mailbox/callback/{provider}` and the API stores it under `MAILBOX_KEY`.
+   */
+  async connectMailbox(provider: string, key: string): Promise<MailboxConsent> {
+    const path = `/mailbox/connect/${encodeURIComponent(provider)}`;
+    return (await call('POST', path, { key })) as MailboxConsent;
+  },
+
+  /** Revokes one mailbox. §11.7's caps are per mailbox, so this is not cosmetic. */
+  async disconnectMailbox(mailboxId: string, key: string): Promise<unknown> {
+    return call('DELETE', `/mailbox/${encodeURIComponent(mailboxId)}`, { key });
   },
 
   async queue(state?: string): Promise<QueueResponse> {

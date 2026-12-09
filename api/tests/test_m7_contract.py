@@ -110,6 +110,12 @@ def world(client, session: Session):
     return client, draft_id
 
 
+#: Deliberately not the world's user. `auth.request_link` caps outstanding
+#: links per address, and spending the signed-in user's budget here would make
+#: this module's own fixture the reason a later test could not sign in.
+CONTRACT_EMAIL = "contract-probe@example.invalid"
+
+
 def _responses(client, draft_id: str) -> dict[str, Any]:
     """Every route in the contract, driven in the order the interface drives it.
 
@@ -118,18 +124,27 @@ def _responses(client, draft_id: str) -> dict[str, Any]:
     reads.
     """
     out: dict[str, Any] = {}
-    for route, path, method in (
-        ("GET /me", "/me", "GET"),
-        ("GET /list", "/list", "GET"),
-        ("GET /queue", "/queue", "GET"),
-        ("GET /draft/{id}", f"/draft/{draft_id}", "GET"),
-        ("GET /outbox", "/outbox", "GET"),
-        ("POST /draft/{id}/approve", f"/draft/{draft_id}/approve", "POST"),
+    # route, path, method, json body, expected status. The body and the status
+    # are here because `POST /auth/magic-link` needs both: it takes an address
+    # and answers `202`, the interface's very first call reads its keys, and a
+    # contract test that could only drive bodyless 200s would have to leave
+    # sign-in out — which is the one route whose drift locks everybody out.
+    for route, path, method, body, expected in (
+        ("POST /auth/magic-link", "/auth/magic-link", "POST", {"email": CONTRACT_EMAIL}, 202),
+        ("GET /me", "/me", "GET", None, 200),
+        ("GET /list", "/list", "GET", None, 200),
+        ("GET /queue", "/queue", "GET", None, 200),
+        ("GET /draft/{id}", f"/draft/{draft_id}", "GET", None, 200),
+        ("GET /outbox", "/outbox", "GET", None, 200),
+        ("POST /draft/{id}/approve", f"/draft/{draft_id}/approve", "POST", None, 200),
     ):
-        response = (
-            client.get(path) if method == "GET" else client.post(path, headers=KEY)
-        )
-        assert response.status_code == 200, f"{route}: {response.text}"
+        if method == "GET":
+            response = client.get(path)
+        elif body is None:
+            response = client.post(path, headers=KEY)
+        else:
+            response = client.post(path, headers=KEY, json=body)
+        assert response.status_code == expected, f"{route}: {response.text}"
         out[route] = response.json()
     return out
 

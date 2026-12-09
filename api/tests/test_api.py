@@ -54,20 +54,31 @@ def test_tick_returns_a_work_summary(client, session):
     )
     assert r.status_code == 200
     body = r.json()
-    # Four: the enqueued item, plus the three control-plane cadences this tick
+    # Five: the enqueued item, plus the four control-plane cadences this tick
     # is the first to schedule — the nightly `retain` (§9.11), the hourly
-    # `embed` sweep (§7.6, M3) and the nightly `resurface` (§11.4, M9), which
-    # returns snoozed threads to `open` when their date arrives. All three run
-    # and all three complete with a count of zero on an empty corpus, which is
-    # `done` and not `failed`.
+    # `embed` sweep (§7.6, M3), the nightly `resurface` (§11.4, M9), which
+    # returns snoozed threads to `open` when their date arrives, and the
+    # twenty-minute `alert` evaluation (§9.4, M10). All four run and all four
+    # complete with a count of zero on an empty corpus, which is `done` and
+    # not `failed`.
+    #
+    # The `alert` item is the one that *does* something on an empty corpus: it
+    # opens a `tick_stale` episode, because a deployment that has never ticked
+    # is the most stale a control plane can be. That is the condition firing
+    # correctly rather than a failure — `tests/test_m10_alerts.py` owns it.
     #
     # M9's five-minute `poll` cadence is deliberately absent: `mailbox_polls`
     # enqueues one item per **connected** mailbox and this test connects none.
     # A tick that polled without a mailbox would be scheduling work against a
     # provider nobody authorised.
-    assert body["done"] == 4
+    assert body["done"] == 5
     assert body["failed"] == 0
-    assert set(body["scheduled"]) == {"retain.nightly", "embed.hourly", "resurface.nightly"}
+    assert set(body["scheduled"]) == {
+        "retain.nightly",
+        "embed.hourly",
+        "resurface.nightly",
+        "alert.tick",
+    }
     assert body["budget_ms"] == 10_000
     assert "queue_depth" in body and "quota_remaining" in body
     assert body["trace_id"]

@@ -212,7 +212,7 @@ def fail(
         ceiling = min(2.0**failures, BACKOFF_CEILING_SECONDS)
         # Full jitter, as doc 04 specifies. A floor of one second keeps a first
         # failure from retrying inside the same tick.
-        delay = max(1.0, ceiling * random.random())
+        delay = max(1.0, ceiling * random.random())  # noqa: S311 - jitter, not a secret
     until = datetime.now(UTC) + timedelta(seconds=delay)
     session.execute(
         text(

@@ -239,7 +239,9 @@ def jaro_winkler(a: str, b: str, *, prefix_weight: float = 0.1) -> float:
     if j < 0.7:  # Winkler's own condition: do not boost a poor match
         return j
     p = 0
-    for x, y in zip(a, b):
+    # `strict=False` deliberately: the two names are rarely the same length,
+    # and the prefix ends at the shorter one.
+    for x, y in zip(a, b, strict=False):
         if x != y:
             break
         p += 1
@@ -342,7 +344,20 @@ def trigram_bands(raw: str | None, *, bands: int = 2) -> tuple[str, ...]:
     out: list[str] = []
     for band in range(bands):
         salt = f"{band}:".encode()
-        out.append(min(grams, key=lambda g: hashlib.sha1(salt + g.encode()).digest()))
+        # `usedforsecurity=False` is not decoration: this is a minhash band
+        # key for blocking candidate pairs, where the only property needed is
+        # a stable spread over trigrams. Saying so lets the call succeed on a
+        # FIPS-restricted build, where an unqualified sha1 raises, and tells
+        # the next reader that a collision here costs a comparison rather than
+        # a security boundary.
+        out.append(
+            min(
+                grams,
+                key=lambda g: hashlib.sha1(  # noqa: S324 - not a security hash; see above
+                    salt + g.encode(), usedforsecurity=False
+                ).digest(),
+            )
+        )
     return tuple(out)
 
 

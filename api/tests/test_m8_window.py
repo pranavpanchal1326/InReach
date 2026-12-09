@@ -218,5 +218,5 @@ def test_a_person_with_no_affiliation_has_no_recipient_clock(session: Session) -
 
 
 def test_the_recipient_bounds_are_the_two_numbers_section_11_6_names() -> None:
-    assert window.RECIPIENT_EARLIEST == time(8, 0)
-    assert window.RECIPIENT_LATEST == time(20, 0)
+    assert time(8, 0) == window.RECIPIENT_EARLIEST
+    assert time(20, 0) == window.RECIPIENT_LATEST

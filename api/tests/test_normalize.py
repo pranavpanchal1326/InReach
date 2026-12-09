@@ -233,7 +233,7 @@ def test_parse_cin_refuses_what_is_not_a_cin(bad: str | None) -> None:
 
 
 def test_dpiit_eligible_classes_are_the_two_adr_0003_names() -> None:
-    assert normalize.DPIIT_ELIGIBLE_CLASSES == frozenset({"PTC", "OPC"})
+    assert frozenset({"PTC", "OPC"}) == normalize.DPIIT_ELIGIBLE_CLASSES
 
 
 # ════════════════════════════════════════════════════════════════════════

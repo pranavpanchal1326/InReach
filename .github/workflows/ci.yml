@@ -101,6 +101,49 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  gates:
+    # `docs/23-release-readiness-gaps.md` P2.4: 36,000 lines of Python with no
+    # lint gate and no type gate. The first `ruff` run found an unused local in
+    # `margin/rank.py` that was a scoring bug — the `commits_to` warrant fired
+    # for every company instead of for a shared repository — and the first
+    # `mypy` run found `land_many` being handed a `list[CompanyRecord | None]`
+    # in two ingest sources. Neither is a style finding.
+    #
+    # **No service container.** That is the point of this job: it is the one
+    # that can fail in forty seconds. The tests it runs are the `no_db`
+    # marked ones — the dependency and deployment manifests — which read the
+    # repository rather than drive the application, and whose whole value is
+    # that a fresh clone with no Postgres can still check them.
+    name: lint, types, manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/requirements.dev.txt
+      # The lockfiles, not the ranges in `pyproject.toml`. CI resolving fresh
+      # on every run is how a transitive release turns a build red on code
+      # nobody changed — or green on code nobody reviewed.
+      - run: pip install -q -r api/requirements.dev.txt
+      - run: pip install -q --no-deps -e ./api
+
+      - name: Lint
+        working-directory: api
+        run: python -m ruff check .
+
+      - name: Types
+        working-directory: api
+        run: python -m mypy
+
+      - name: The manifests describe the code
+        working-directory: api
+        # No DATABASE_URL in this job's environment, deliberately: if one of
+        # these ever needs a database, it has stopped being a manifest check.
+        run: python -m pytest -q -m no_db
+
   schema:
     name: Appendix B diff (§11.13)
     runs-on: ubuntu-latest
@@ -127,7 +170,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -q -e "./api[dev]"
+          cache-dependency-path: api/requirements.dev.txt
+      # The lockfiles (see the `gates` job).
+      - run: pip install -q -r api/requirements.dev.txt
+      - run: pip install -q --no-deps -e ./api
 
       - name: Migrations have not been edited since they were frozen
         working-directory: api
@@ -175,7 +221,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -q -e "./api[dev]"
+          cache-dependency-path: api/requirements.dev.txt
+      # The lockfiles (see the `gates` job).
+      - run: pip install -q -r api/requirements.dev.txt
+      - run: pip install -q --no-deps -e ./api
       - working-directory: api
         run: python -m alembic upgrade head
 

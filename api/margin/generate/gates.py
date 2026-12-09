@@ -84,7 +84,6 @@ from __future__ import annotations
 import dataclasses
 import functools
 import logging
-import math
 import re
 import statistics
 import time
@@ -92,8 +91,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Any, Final, Protocol, runtime_checkable
 
-from margin.generate.compose import MAX_SENTENCES, MAX_WORDS, Composition, Sentence
-from margin.generate.evidence import Candidate
+from margin.generate.compose import MAX_SENTENCES, MAX_WORDS, Composition
 
 log = logging.getLogger("margin.generate.gates")
 
@@ -314,9 +312,12 @@ def makes_claim(sentence: str) -> bool:
     # First person with no second person and no proper noun beyond the opening
     # is a statement about the sender, which the résumé supports and the
     # ledger does not — so it needs no fact binding.
-    if _FIRST_PERSON.match(s) and not _SECOND_PERSON.search(s):
-        if not _PROPER_OR_NUMBER.search(s[2:]):
-            return False
+    if (  # noqa: SIM103 - the last of a chain of guard clauses; see above
+        _FIRST_PERSON.match(s)
+        and not _SECOND_PERSON.search(s)
+        and not _PROPER_OR_NUMBER.search(s[2:])
+    ):
+        return False
     return True
 
 
@@ -557,11 +558,7 @@ class Entailment(Protocol):
 
 
 _STOPWORDS: Final[frozenset[str]] = frozenset(
-    """a an the and or but of for to in on at by with from is are was were be been
-    being am do does did has have had will would shall should may might must can
-    could this that these those it its they them their there here as if then than
-    so such also just about into over under more most new now you your yours we our
-    i me my saw seen says said get got""".split()
+    ["a", "an", "the", "and", "or", "but", "of", "for", "to", "in", "on", "at", "by", "with", "from", "is", "are", "was", "were", "be", "been", "being", "am", "do", "does", "did", "has", "have", "had", "will", "would", "shall", "should", "may", "might", "must", "can", "could", "this", "that", "these", "those", "it", "its", "they", "them", "their", "there", "here", "as", "if", "then", "than", "so", "such", "also", "just", "about", "into", "over", "under", "more", "most", "new", "now", "you", "your", "yours", "we", "our", "i", "me", "my", "saw", "seen", "says", "said", "get", "got"]
 )
 
 _WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’+#.-]*")

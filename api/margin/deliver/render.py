@@ -165,7 +165,7 @@ def render(
     clean_to = (recipient or "").strip().lower()
     if "@" not in clean_to:
         raise ValueError(f"{recipient!r} is not an address")
-    if not (subject or "").strip():
+    if subject is None or not subject.strip():
         raise ValueError("a letter with no subject is not sendable (docs/06 ③)")
     if not [s for s in sentences if s and s.strip()]:
         raise ValueError("a letter with no sentences is not sendable")

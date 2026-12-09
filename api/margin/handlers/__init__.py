@@ -52,6 +52,13 @@ never in `UNIMPLEMENTED` to be removed from. §11.4 was written after §7.1 and
 its loop has stages the original graph never drew. `poll` and `reply` are in
 `work.USER_SCOPED` and `resurface` is not, and that constant says why.
 
+M10 adds `alert`, in `margin.handlers.ops`, and it is the fourth kind §7.1's
+DAG does not have. It is not in `work.USER_SCOPED`, by §11.1's test applied
+once more: `alert_event` is platform-owned (Appendix B's third group), one copy
+read by whoever is on call, and an alert about a dead control plane is nobody's
+user's alert. It is also the one handler that reports a condition it cannot
+observe rather than evaluating four and claiming four; its docstring says why.
+
 M1 implements four of them — `ingest`, `extract`, `resolve`, `backfill` — in
 `margin.handlers.data`, and they are gone from `UNIMPLEMENTED` accordingly. One
 of those four, `extract`, completes with a count of zero because gap **G4**
@@ -141,6 +148,7 @@ from margin.handlers import data as _data  # noqa: E402,F401
 from margin.handlers import delivery as _delivery  # noqa: E402,F401
 from margin.handlers import emails as _emails  # noqa: E402,F401
 from margin.handlers import generation as _generation  # noqa: E402,F401
+from margin.handlers import ops as _ops  # noqa: E402,F401
 from margin.handlers import replies as _replies  # noqa: E402,F401
 from margin.handlers import retain as _retain  # noqa: E402,F401
 from margin.handlers import retrieval as _retrieval  # noqa: E402,F401

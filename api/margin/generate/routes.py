@@ -57,7 +57,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from margin import quota, work
+from margin import perimeter, quota, work
 from margin.account import rls, web
 from margin.db import session as db_session
 from margin.deliver import guard
@@ -290,6 +290,13 @@ async def regenerate(
         return web.unauthorised(request)
     refusal = web.needs_idempotency(request, idempotency_key)
     if refusal is not None:
+        return refusal
+    # §11.7. `quota_ledger` caps Groq tokens for the **platform**, so one user
+    # in a loop can spend everybody's day in an afternoon and the ledger would
+    # record it as working correctly. This is the per-user brake the ledger
+    # cannot be, and it is counted after authentication so it is keyed on a
+    # user rather than on an address a proxy may share.
+    if (refusal := perimeter.check(request, "llm_user", principal.user_id)) is not None:
         return refusal
 
     with db_session() as s, rls.as_user(s, principal.user_id, role=principal.role) as scoped:
@@ -769,6 +776,11 @@ async def fill_queue(
         return web.unauthorised(request)
     refusal = web.needs_idempotency(request, idempotency_key)
     if refusal is not None:
+        return refusal
+    # The same per-user brake as `regenerate`: this route queues a batch of
+    # compositions, so it is the cheaper of the two ways to spend the
+    # platform's token budget from one account.
+    if (refusal := perimeter.check(request, "llm_user", principal.user_id)) is not None:
         return refusal
 
     with db_session() as s:

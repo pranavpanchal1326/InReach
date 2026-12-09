@@ -278,7 +278,10 @@ def measure_voice(samples: list[str] | tuple[str, ...]) -> Voice:
         # a precision claim about a single occurrence.
         "informal": bool(_PROFANITY.search(blob)) if texts else None,
     }
-    assert set(features) == set(VOICE_FEATURES), "the feature set is VOICE_FEATURES"
+    # An invariant about this function, not a check on input: the two
+    # literals above must stay in step with `VOICE_FEATURES`, and a
+    # mismatch is a programming error rather than a bad profile.
+    assert set(features) == set(VOICE_FEATURES), "the feature set is VOICE_FEATURES"  # noqa: S101
 
     return Voice(
         features=features,

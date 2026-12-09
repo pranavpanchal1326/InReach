@@ -94,7 +94,7 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from margin import normalize
+from margin import db, normalize
 from margin.ingest import watermark as wm
 
 log = logging.getLogger("margin.er")
@@ -306,7 +306,10 @@ def _sector_depth(a: str | None, b: str | None) -> int:
         return 0
     left, right = a.split("."), b.split(".")
     depth = 0
-    for x, y in zip(left, right):
+    # `strict=False` is the algorithm, not an oversight: the two paths have
+    # different depths whenever one sector is a descendant of the other, and
+    # the common prefix ends where the shorter path does.
+    for x, y in zip(left, right, strict=False):
         if x != y:
             break
         depth += 1
@@ -498,7 +501,7 @@ def split(session: Session, absorbed: str, *, decided_by: str) -> bool:
     result = session.execute(
         _REVERSE_MERGE, {"absorbed": str(absorbed), "by": decided_by}
     )
-    return bool(result.rowcount)
+    return bool(db.affected(result))
 
 
 # ════════════════════════════════════════════════════════════════════════

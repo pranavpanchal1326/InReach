@@ -10,7 +10,8 @@
  *   3  contrast   unit test asserting every text/surface token pair >= 4.5:1
  *                 and every border/surface pair >= 3:1
  *   4  budgets    size-limit on the route bundles; fails the build when exceeded
- *   5  visual     Playwright screenshots per screen, light and dark, diffed
+ *   5  visual     Playwright: screenshots per screen, light and dark, diffed,
+ *                 and every screen reachable at 375px (responsive.spec.ts)
  *
  * **All five run as of M7.** Rules 1 and 3 ran from M0, because they need
  * only the token file. Rules 2, 4 and 5 were blocked on the application and
@@ -241,7 +242,7 @@ function hasBaselinesForThisPlatform(dir) {
             : run(process.execPath, [playwright, 'test', '--reporter=line'], WEB);
   rules.push({
     rule: 5,
-    name: 'visual — Playwright screenshots per screen, light and dark, diffed',
+    name: 'visual — screenshots per screen, light and dark, diffed; plus 375px reachability',
     status: r.ok ? 'pass' : 'fail',
     detail: r.ok ? r.output.trim().split('\n').filter(Boolean).pop() ?? 'diffed' : r.output.trim(),
     scope_note:
@@ -249,7 +250,14 @@ function hasBaselinesForThisPlatform(dir) {
       'a developer on Windows and CI on Linux each defend their own and ' +
       'neither invalidates the other. The Linux set and the CI job share one ' +
       'pinned image, mcr.microsoft.com/playwright:v1.65.2-noble, so that half ' +
-      'is reproducible; a third platform is not — see docs/00-open-gaps.md G10.',
+      'is reproducible; a third platform is not — see docs/00-open-gaps.md G10. ' +
+      'This rule runs every spec in `web/visual/`, which since M11 is two ' +
+      'kinds of check: the screenshot diffs at 1440x900, and ' +
+      '`responsive.spec.ts`, which asserts at 375px that no screen scrolls ' +
+      'horizontally, that the nav is inside the viewport and that its links ' +
+      "meet WCAG 2.2 SC 2.5.8's 24px. The phone layer is checked mechanically " +
+      'and deliberately has no baselines: a second viewport in two themes ' +
+      'would double every re-record to defend kerning nobody is defending.',
   });
 }
 
