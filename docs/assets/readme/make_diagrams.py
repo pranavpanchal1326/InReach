@@ -558,8 +558,92 @@ def film(c):
     return frame(W, H, c, "".join(b), "Watch the InReach launch film on YouTube, 81 seconds")
 
 
+# --------------------------------------------------------------------------- 8 · the tick
+
+def tick(c):
+    # Drawn rather than left to Mermaid: GitHub's renderer refuses this one
+    # ("Unable to render rich display") although stock Mermaid 9–11 draws it.
+    W, H = 1280, 520
+    b = heading(("one rule holds it together",
+                 "One entry point. Nothing calls the next stage directly."), c)
+    top = 150
+
+    # Scheduler.
+    sx, sw, sh = 56, 214, 112
+    sy = top + 70
+    b.append(rect(sx, sy, sw, sh, fill=c["surface"], stroke=c["border"], r=10))
+    b.append(t(sx + 20, sy + 32, "Scheduler", size=16, weight=600, c=c))
+    b.append(t(sx + 20, sy + 58, "GitHub Actions cron in", size=13, fill="t2", c=c))
+    b.append(t(sx + 20, sy + 76, "production; the compose", size=13, fill="t2", c=c))
+    b.append(t(sx + 20, sy + 94, "ticker locally", size=13, fill="t2", c=c))
+
+    # Control plane.
+    px, pw = 424, 196
+    b.append(rect(px, sy, pw, sh, fill=c["accent_wash"], stroke=c["accent"], r=10))
+    b.append(t(px + 20, sy + 32, "Control plane", size=16, weight=600, c=c))
+    b.append(t(px + 20, sy + 60, "claims due work, runs it,", size=13, fill="t2", c=c))
+    b.append(t(px + 20, sy + 80, "and stops at its budget", size=13, fill="t2", c=c))
+
+    # Scheduler -> control plane, and the guaranteed return.
+    b.append(path(f"M{sx + sw + 6},{sy + 38} L{px - 8},{sy + 38}", c["accent"], marker="a-accent"))
+    b.append(t((sx + sw + px) / 2, sy + 28, "POST /tick", size=11.5, fill="accent",
+               font="mono", anchor="middle", c=c))
+    b.append(path(f"M{px - 6},{sy + 80} L{sx + sw + 8},{sy + 80}", c["t3"], dash="4 4", marker="a-t3"))
+    b.append(t((sx + sw + px) / 2, sy + 100, "returns inside", size=11.5, fill="t3",
+               font="mono", anchor="middle", c=c))
+    b.append(t((sx + sw + px) / 2, sy + 115, "budget_ms", size=11.5, fill="t3",
+               font="mono", anchor="middle", c=c))
+
+    # work_item, drawn as the table it is.
+    wx, ww = 704, 236
+    wy, wh = sy - 6, sh + 12
+    e = 12
+    b.append(f'<path d="M{wx},{wy + e} L{wx},{wy + wh - e} A{ww / 2},{e} 0 0 0 {wx + ww},{wy + wh - e} '
+             f'L{wx + ww},{wy + e}" fill="{c["surface2"]}" stroke="{c["border2"]}"/>')
+    b.append(f'<ellipse cx="{wx + ww / 2}" cy="{wy + e}" rx="{ww / 2}" ry="{e}" '
+             f'fill="{c["surface"]}" stroke="{c["border2"]}"/>')
+    b.append(t(wx + ww / 2, wy + 52, "work_item", size=16, weight=700, font="mono",
+               anchor="middle", c=c))
+    b.append(t(wx + ww / 2, wy + 76, "FOR UPDATE SKIP LOCKED", size=12, fill="t2", font="mono",
+               anchor="middle", c=c))
+    b.append(t(wx + ww / 2, wy + 96, "lease · attempts · budget", size=12, fill="t3", font="mono",
+               anchor="middle", c=c))
+    b.append(path(f"M{px + pw + 6},{sy + sh / 2} L{wx - 8},{sy + sh / 2}", c["t3"], marker="a-t3"))
+    b.append(t((px + pw + wx) / 2, sy + sh / 2 - 10, "claims", size=11.5, fill="t3",
+               font="mono", anchor="middle", c=c))
+
+    # The handlers, fanned out from the queue.
+    hx, hw, hh, gap = 1012, 212, 40, 12
+    handlers = ("ingest · resolve", "embed · score", "generate · gate",
+                "send · poll · reply", "retain · erase · alert")
+    hy0 = sy + sh / 2 - (len(handlers) * hh + (len(handlers) - 1) * gap) / 2
+    for i, name in enumerate(handlers):
+        hy = hy0 + i * (hh + gap)
+        b.append(rect(hx, hy, hw, hh, fill=c["surface"], stroke=c["border"], r=8))
+        b.append(t(hx + 16, hy + 25.5, name, size=13.5, c=c))
+        b.append(path(f"M{wx + ww + 4},{sy + sh / 2} C{wx + ww + 36},{sy + sh / 2} "
+                      f"{hx - 36},{hy + hh / 2} {hx - 6},{hy + hh / 2}", c["border2"], sw=1.3,
+                      marker="a-t3"))
+
+    # Their output goes back into the queue, never to the next handler.
+    by = hy0 + len(handlers) * (hh + gap) + 8
+    b.append(path(f"M{hx + hw / 2},{hy0 + len(handlers) * (hh + gap) - gap + 4} L{hx + hw / 2},{by} "
+                  f"L{wx + ww / 2 + 10},{by} Q{wx + ww / 2},{by} {wx + ww / 2},{by - 10} "
+                  f"L{wx + ww / 2},{wy + wh + 8}", c["accent"], dash="5 5", marker="a-accent"))
+    b.append(rect((wx + ww / 2 + hx + hw / 2) / 2 - 80, by - 12, 160, 24, fill=c["bg"], r=4))
+    b.append(t((wx + ww / 2 + hx + hw / 2) / 2, by + 4.5, "new rows, not calls", size=12.5,
+               fill="accent", font="mono", anchor="middle", c=c))
+
+    b.append(t(56, H - 30, "So a tick returns inside its budget whether the queue is empty or holds "
+               "a hundred thousand rows, and production needs no always-on worker.",
+               size=13.5, fill="t2", c=c))
+    return frame(W, H, c, "".join(b),
+                 "One rule: a scheduler calls POST /tick, which claims work_item rows for five handlers "
+                 "whose output is new rows, never a direct call")
+
+
 DIAGRAMS = {
-    "film": film,
+    "film": film, "tick": tick,
     "hero": hero, "numbers": numbers, "anatomy": anatomy,
     "pipeline": pipeline, "gates": gates, "milestones": milestones,
 }

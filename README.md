@@ -207,14 +207,10 @@ point. A tick returns inside its time budget whether the queue is empty or holds
 a hundred thousand rows. It also means production needs no always-on worker
 ([ADR-0002](docs/adr/0002-schedule-outside-the-compute.md)).
 
-```mermaid
-flowchart LR
-    CRON["scheduler<br/>GitHub Actions in production<br/>the compose ticker locally"] -->|"POST /tick<br/>bearer token"| TICK["control plane"]
-    TICK --> LEASE[("work_item<br/>FOR UPDATE SKIP LOCKED<br/>lease · attempts · budget")]
-    LEASE --> H1["ingest · resolve"] & H2["embed · score"] & H3["generate · gate"] & H4["send · poll · reply"] & H5["retain · erase · alert"]
-    H1 & H2 & H3 & H4 & H5 -->|"new rows"| LEASE
-    TICK -->|"returns inside budget_ms, always"| CRON
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/tick-dark.svg">
+  <img alt="A scheduler (GitHub Actions cron in production, the compose ticker locally) calls POST /tick on the control plane, which always returns inside budget_ms. The control plane claims work_item rows under FOR UPDATE SKIP LOCKED and fans them out to five handlers: ingest and resolve, embed and score, generate and gate, send, poll and reply, and retain, erase and alert. Their output goes back into work_item as new rows, never as a direct call." src="docs/assets/readme/tick-light.svg" width="100%">
+</picture>
 
 ### The life of one letter
 
