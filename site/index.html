@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InReach · Cold email that can prove every sentence it writes</title>
+<meta name="description" content="InReach finds Indian startup founders who are hiring now and drafts a short letter where every claim points to a public source. If a line can't be sourced, it isn't written.">
+<meta name="theme-color" content="#1A57CC">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231D63D6'/%3E%3Cpath d='M7 21h11c3 0 4-8 7-8' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='25' cy='12.5' r='3' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<link rel="preload" href="/film/poster.webp" as="image" type="image/webp">
+<script>
+  /* Hide only what the entrance will animate, and only when motion is welcome.
+     If the scripts never arrive, everything shows after three seconds. */
+  (function (d) {
+    var r = d.documentElement;
+    r.classList.add('js');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('motion');
+    setTimeout(function () { if (!r.classList.contains('motion-ready')) r.classList.add('motion-failed'); }, 3000);
+  })(document);
+</script>
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ============================================================ NAV -->
+<div class="nav-wrap">
+  <nav class="nav" aria-label="Primary">
+    <a class="brand" href="#top" aria-label="InReach, home">
+      <svg class="mark" viewBox="0 0 30 18" aria-hidden="true"><path d="M2 14h13.5c3.4 0 4.6-8.6 8.4-8.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="25.2" cy="5.2" r="3" fill="currentColor"/></svg>
+      <span class="wordmark">InReach</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#checks">The checks</a></li>
+      <li><a href="#questions">Questions</a></li>
+    </ul>
+    <div class="nav-end">
+      <a class="nav-signin" href="/signin/">Sign in</a>
+      <a class="btn btn-ink btn-sm" href="/access/">Get early access</a>
+    </div>
+  </nav>
+</div>
+
+<!-- ============================================================ HERO -->
+<header class="hero" id="top">
+  <div class="sky" aria-hidden="true"></div>
+  <canvas class="sky-gl" aria-hidden="true"></canvas>
+  <div class="clouds" aria-hidden="true">
+    <canvas class="cloud-layer" data-clouds="hero-far"></canvas>
+    <canvas class="cloud-layer" data-clouds="hero-near"></canvas>
+  </div>
+
+  <div class="hero-copy container">
+    <h1 class="hero-title">Cold email that can prove every sentence it&nbsp;writes.</h1>
+    <div class="hero-side">
+      <p class="hero-sub">InReach finds the Indian startup founders who are hiring now, and drafts a short letter where every claim points to a public source. If a line can’t be sourced, it isn’t written.</p>
+      <div class="hero-actions">
+        <a class="btn btn-ink btn-halo" href="/access/">Write your first letter
+          <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-glass" href="#film" data-film-play data-sheen>
+          <svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L5.9 3.1a.6.6 0 0 0-.9.5Z" fill="currentColor"/></svg>
+          Watch the film <span class="mono dim">1:21</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- The one memorable moment: the sentence that proves itself -->
+  <div class="stage container">
+    <figure class="window glass" id="proof" aria-labelledby="proof-cap" data-sheen>
+      <div class="window-bar">
+        <div class="wb-left">
+          <svg class="mark sm" viewBox="0 0 30 18" aria-hidden="true"><path d="M2 14h13.5c3.4 0 4.6-8.6 8.4-8.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="25.2" cy="5.2" r="3" fill="currentColor"/></svg>
+          <span>Review</span><span class="mono dim">2 of 7</span>
+        </div>
+        <div class="wb-keys" aria-hidden="true"><kbd>J</kbd> next line <kbd>R</kbd> rewrite <kbd>⏎</kbd> approve</div>
+      </div>
+
+      <div class="window-body">
+        <article class="letter" aria-label="Sample letter to a fintech CTO, name withheld">
+          <header class="letter-head">
+            <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.5"/><path d="M5.6 19.4c1.1-3.2 3.5-4.9 6.4-4.9s5.3 1.7 6.4 4.9"/></svg></span>
+            <div class="to"><b>CTO and co-founder</b><span>Seed-stage fintech · Bengaluru <i class="withheld mono">name withheld</i></span></div>
+            <span class="subject">the Razorpay migration</span>
+          </header>
+
+          <ol class="lines">
+            <li class="line is-bound" data-src="f1">
+              <span class="gutter" aria-hidden="true"><span class="num mono">1</span></span>
+              <button class="claim" type="button" aria-describedby="f1">Hi <span class="nm">name</span>, I saw you <span class="span">moved billing off Stripe to Razorpay in March</span>.</button>
+            </li>
+            <li class="line is-bound" data-src="f2">
+              <span class="gutter" aria-hidden="true"><span class="num mono">2</span></span>
+              <button class="claim" type="button" aria-describedby="f2">The webhook replay was the painful part when <span class="span">I did the same move at my last job</span>.</button>
+            </li>
+            <li class="line is-bound" data-src="f3" data-query>
+              <span class="gutter" aria-hidden="true"><span class="num mono">3</span><span class="query-mark">?</span></span>
+              <button class="claim" type="button" aria-describedby="f3">Congrats on <span class="span swap"><span class="was" aria-hidden="true">the Series&nbsp;A</span><span class="now">the $4M seed</span></span>.</button>
+            </li>
+            <li class="line is-bound" data-src="f4">
+              <span class="gutter" aria-hidden="true"><span class="num mono">4</span></span>
+              <button class="claim" type="button" aria-describedby="f4">I write Go and Postgres, and you’re <span class="span">hiring a backend engineer</span>.</button>
+            </li>
+            <li class="line is-bound is-ask" data-src="ask">
+              <span class="gutter" aria-hidden="true"><span class="num mono">5</span></span>
+              <button class="claim" type="button">Worth fifteen minutes this week?</button>
+              <span class="ask-tag mono" aria-hidden="true">the ask · nothing to source</span>
+            </li>
+          </ol>
+
+          <footer class="letter-foot mono">
+            <span>51 words</span><span>4 of 11 facts used</span><span>3 sources</span><span>1,412 words read</span>
+          </footer>
+
+          <div class="seal is-on" aria-hidden="true">
+            <svg viewBox="0 0 96 96">
+              <defs><path id="seal-arc" d="M48,48 m-35.5,0 a35.5,35.5 0 1,1 71,0 a35.5,35.5 0 1,1 -71,0"/></defs>
+              <circle class="s-disc" cx="48" cy="48" r="46"/>
+              <circle class="s-ring" cx="48" cy="48" r="45.25" pathLength="1"/>
+              <circle class="s-ring s-in" cx="48" cy="48" r="27.5" pathLength="1"/>
+              <g class="s-type"><text><textPath href="#seal-arc" textLength="221" lengthAdjust="spacing">approved by you · eight of eight checks · three sources ·</textPath></text></g>
+              <path class="s-check" d="M38.5 48.6l6.6 6.6 12.6-13.4" pathLength="1"/>
+            </svg>
+          </div>
+        </article>
+
+        <aside class="sources" aria-label="Why each line is there">
+          <p class="sources-head">Why each line is there</p>
+          <div class="src is-used" id="f1" data-src="f1">
+            <p class="src-fact">Billing now runs on Razorpay. Stripe is retired.</p>
+            <p class="src-meta mono"><span class="kind">changelog</span> their site · 9 Mar 2026</p>
+          </div>
+          <div class="src is-used" id="f2" data-src="f2">
+            <p class="src-fact">Moved billing from Stripe to Razorpay at a previous job; owned webhook replay.</p>
+            <p class="src-meta mono"><span class="kind">your résumé</span> 2023–25</p>
+          </div>
+          <div class="src is-used" id="f3" data-src="f3">
+            <span class="src-flag mono" aria-hidden="true">says seed, not Series A</span>
+            <p class="src-fact">The company raises a $4M seed round.</p>
+            <p class="src-meta mono"><span class="kind">funding report</span> 21 Feb 2026</p>
+          </div>
+          <div class="src is-used" id="f4" data-src="f4">
+            <p class="src-fact">Backend Engineer · Go, Postgres · Bengaluru</p>
+            <p class="src-meta mono"><span class="kind">careers page</span> posted 6 days ago</p>
+          </div>
+          <p class="considered mono">7 more considered, not used</p>
+        </aside>
+
+        <svg class="thread" aria-hidden="true"><path pathLength="1" d=""/><circle r="3.2" cx="0" cy="0"/></svg>
+      </div>
+
+      <div class="window-foot">
+        <div class="checks-run" aria-hidden="true">
+          <span class="cr-label">Checks</span>
+          <ol class="cr-dots">
+            <li class="is-done" title="Structure"></li><li class="is-done" title="Phrases"></li><li class="is-done" title="Rhythm"></li><li class="is-done" title="Specificity"></li><li class="is-done" title="Currency"></li><li class="is-done" title="Entailment"></li><li class="is-done" title="Swap test"></li><li class="is-done" title="Machine tone"></li>
+          </ol>
+          <span class="cr-count mono">8 of 8 passed</span>
+        </div>
+        <div class="wf-actions" aria-hidden="true">
+          <span class="btn btn-quiet btn-sm">Hold</span>
+          <span class="btn btn-ink btn-sm approve is-done"><span class="ap-idle">Approve and send <kbd>⏎</kbd></span><span class="ap-done"><svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4" pathLength="1"/></svg>Queued · Tue 10:42</span></span>
+        </div>
+      </div>
+    </figure>
+    <figcaption id="proof-cap" class="stage-cap">A sample letter. Names are withheld and the facts are illustrative. Hover a line to see its source.</figcaption>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================ SOURCES -->
+<section class="sources-band container" aria-labelledby="src-title">
+  <h2 id="src-title" class="band-lead" data-split><span>Four public sources.</span> Nothing from LinkedIn, and nothing bought.</h2>
+  <ul class="source-list">
+    <li data-reveal-item><span class="mono k">registry</span><h3>DPIIT Startup India</h3><p>Who exists, their sector, their city.</p></li>
+    <li data-reveal-item><span class="mono k">directory</span><h3>Y Combinator</h3><p>Batch, founders, what they build.</p></li>
+    <li data-reveal-item><span class="mono k">filings</span><h3>MCA</h3><p>Incorporation, directors, capital.</p></li>
+    <li data-reveal-item><span class="mono k">feeds</span><h3>Company sites</h3><p>Changelogs, posts, open roles.</p></li>
+  </ul>
+</section>
+
+<!-- ============================================================ FILM -->
+<section class="film" id="film" aria-labelledby="film-title">
+  <div class="container film-head">
+    <h2 id="film-title" data-split>Eighty-one seconds. <span>One letter, from résumé to reply.</span></h2>
+    <p data-reveal>The real product, start to finish: the facts it reads, the founder it picks, the line a check refuses, and the reply that comes back.</p>
+  </div>
+
+  <div class="container film-wrap">
+    <div class="film-frame" tabindex="-1">
+      <video class="film-video" playsinline muted loop preload="metadata" poster="/film/poster.webp"
+             data-teaser="/film/teaser.mp4" data-film="/film/inreach-film.mp4" aria-label="InReach launch film, 1 minute 21 seconds, narrated">
+        <track kind="captions" srclang="en" label="English" src="/film/captions.en.vtt">
+      </video>
+      <div class="film-scrim" aria-hidden="true"></div>
+
+      <button class="film-play" type="button" data-sheen>
+        <span class="fp-disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a.9.9 0 0 0 1.37.77l10.4-6.5a.9.9 0 0 0 0-1.54L9.37 4.73A.9.9 0 0 0 8 5.5Z" fill="currentColor"/></svg></span>
+        <span class="fp-text"><span class="fp-label">Play the film</span><span class="fp-meta mono">1:21 · narrated · captions</span></span>
+      </button>
+
+      <div class="film-ui">
+        <button class="film-toggle" type="button" aria-label="Pause">
+          <svg class="i-pause" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.4" height="12" rx="1" fill="currentColor"/><rect x="11.6" y="4" width="3.4" height="12" rx="1" fill="currentColor"/></svg>
+          <svg class="i-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.6v10.8a.8.8 0 0 0 1.2.68l8.6-5.4a.8.8 0 0 0 0-1.36l-8.6-5.4a.8.8 0 0 0-1.2.68Z" fill="currentColor"/></svg>
+        </button>
+        <div class="film-bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="film-fill"></i></div>
+        <span class="film-time mono">0:00 / 1:21</span>
+        <button class="film-cc mono" type="button" aria-label="Captions" aria-pressed="true">CC</button>
+        <button class="film-mute" type="button" aria-label="Mute" aria-pressed="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.6h2.6L10 4.5v11L6.1 12.4H3.5z" fill="currentColor"/><path class="wave" d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <button class="film-fs" type="button" aria-label="Full screen">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <ol class="chapters" aria-label="Chapters">
+      <li data-reveal-item><button type="button" data-t="0"><span class="mono">0:00</span>The problem</button></li>
+      <li data-reveal-item><button type="button" data-t="9"><span class="mono">0:09</span>A sentence that proves itself</button></li>
+      <li data-reveal-item><button type="button" data-t="20.4"><span class="mono">0:20</span>Four public sources</button></li>
+      <li data-reveal-item><button type="button" data-t="27.4"><span class="mono">0:27</span>Who to write to</button></li>
+      <li data-reveal-item><button type="button" data-t="40.6"><span class="mono">0:41</span>Eight checks</button></li>
+      <li data-reveal-item><button type="button" data-t="52.6"><span class="mono">0:53</span>You approve</button></li>
+      <li data-reveal-item><button type="button" data-t="65.2"><span class="mono">1:05</span>A reply</button></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ HOW IT WORKS -->
+<section class="how" id="how" aria-labelledby="how-title">
+  <div class="container how-head">
+    <h2 id="how-title" data-split>From your résumé to a letter you would sign.</h2>
+    <p data-reveal>You give it a résumé, and you make the final call. The reading in between is ours.</p>
+  </div>
+
+  <div class="how-track">
+    <div class="how-sticky container">
+      <div class="how-steps">
+        <div class="rail" aria-hidden="true"><i class="rail-fill"></i></div>
+        <ol class="steps">
+          <li class="step is-on" data-step="0">
+            <span class="step-num mono">01</span>
+            <h3>We read your résumé, and show you where.</h3>
+            <p>Each fact we take is marked on the page it came from. Anything we’re unsure of, we ask about instead of assuming.</p>
+          </li>
+          <li class="step" data-step="1">
+            <span class="step-num mono">02</span>
+            <h3>We find who’s hiring, and say why it’s you.</h3>
+            <p>Founders ranked on three things: your work fits theirs, there’s a reason it’s you, and they’re moving right now. Every rank comes with a reason you could say out loud.</p>
+          </li>
+          <li class="step" data-step="2">
+            <span class="step-num mono">03</span>
+            <h3>You read every line. Then you send it.</h3>
+            <p>Each sentence shows its source and eight checks read it first. Nothing leaves until you approve it, and it leaves from your own inbox.</p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="how-stage glass" aria-label="Product preview">
+        <canvas class="stage-clouds" data-clouds="stage" aria-hidden="true"></canvas>
+
+        <!-- Scene 1 · read -->
+        <div class="scene scene-read is-on" data-scene="0">
+          <div class="paper app-card">
+            <p class="paper-name"><span class="nm nm-lg">your name</span></p>
+            <p class="paper-meta">Backend engineer · Bengaluru</p>
+            <p class="paper-h">Experience</p>
+            <p><mark>Backend Engineer, a payments startup · 2023–25</mark></p>
+            <p><mark>Moved billing from Stripe to Razorpay</mark>; owned webhook replay and reconciliation.</p>
+            <p class="paper-h">Education</p>
+            <p><mark>B.Tech, Computer Science · VIT · 2019–23</mark></p>
+            <p class="paper-h">Skills</p>
+            <p><mark>Go</mark>, <mark>Postgres</mark>, <mark class="q">Razorpay</mark>, Docker</p>
+          </div>
+          <div class="read-panel app-card">
+            <p class="rp-head"><b>What we read</b><span class="mono">6 facts</span></p>
+            <ul>
+              <li><i class="tick" aria-hidden="true"></i><span>Backend Engineer, payments startup</span><em class="mono">2023–25</em></li>
+              <li><i class="tick" aria-hidden="true"></i><span>Stripe to Razorpay migration</span><em class="mono">domain</em></li>
+              <li><i class="tick" aria-hidden="true"></i><span>B.Tech CSE, VIT</span><em class="mono">2019–23</em></li>
+              <li><i class="tick" aria-hidden="true"></i><span>Go</span><em class="mono">language</em></li>
+              <li><i class="tick" aria-hidden="true"></i><span>Postgres</span><em class="mono">database</em></li>
+              <li class="ask"><i class="qm" aria-hidden="true">?</i><span>Razorpay as payments integration. Is that right?</span><span class="yn"><span>Yes</span><span>No</span></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Scene 2 · rank -->
+        <div class="scene scene-rank" data-scene="1">
+          <div class="rank app-card">
+            <p class="tier"><b>Strong match</b><span class="mono">2</span></p>
+            <div class="row is-top">
+              <div class="row-main">
+                <p class="reason">Same Go and Postgres stack · raised a seed three weeks ago · hiring a backend engineer</p>
+                <p class="who"><b>CTO and co-founder</b> Fintech · Bengaluru</p>
+              </div>
+              <span class="strip" data-strip="0,1,0,0,1,0,2,1,3,2,4,5" role="img" aria-label="Activity rising over 90 days"></span>
+              <span class="addr mono">confirmed</span>
+            </div>
+            <div class="row">
+              <div class="row-main">
+                <p class="reason">You both shipped UPI Autopay · overlapping payments work, 2019–21</p>
+                <p class="who"><b>Founder</b> Payments infrastructure · Pune</p>
+              </div>
+              <span class="strip" data-strip="1,0,1,1,0,1,1,0,2,1,1,2" role="img" aria-label="Steady activity over 90 days"></span>
+              <span class="addr mono">confirmed</span>
+            </div>
+            <p class="tier"><b>Worth a look</b><span class="mono">1</span></p>
+            <div class="row">
+              <div class="row-main">
+                <p class="reason">Adjacent domain, payments to lending · posted a role last month</p>
+                <p class="who"><b>Founder</b> Lending · Chennai</p>
+              </div>
+              <span class="strip" data-strip="0,0,1,0,0,2,1,0,1,0,1,0" role="img" aria-label="Quiet activity over 90 days"></span>
+              <span class="addr mono warn">probable</span>
+            </div>
+            <p class="tier thin"><b>Thin evidence</b><span class="mono">23</span><em>Not enough to write honestly. We don’t recommend writing.</em></p>
+          </div>
+        </div>
+
+        <!-- Scene 3 · send -->
+        <div class="scene scene-send" data-scene="2">
+          <div class="mini-letter app-card">
+            <p class="ml-head"><b>To the CTO</b><span class="mono">5 lines · 3 sources</span></p>
+            <p class="ml-body">Hi <span class="nm">name</span>, I saw you <u>moved billing off Stripe to Razorpay in March</u>. The webhook replay was the painful part when <u>I did the same move at my last job</u>.</p>
+            <div class="ml-foot">
+              <span class="mono ok">8 of 8 checks passed</span>
+              <span class="ml-act">
+                <span class="btn btn-ink btn-sm approve">Approve and send <kbd>⏎</kbd></span>
+                <span class="ml-done mono"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4" pathLength="1"/></svg>Approved · queued</span>
+              </span>
+            </div>
+          </div>
+          <ol class="timeline app-card">
+            <li><span class="mono t">Tue 10:31</span><b>Approved by you</b></li>
+            <li><span class="mono t">Tue 10:42</span><b>Sent from your Gmail</b><em>inside the 10 to 12 window you chose</em></li>
+            <li class="reply"><span class="mono t">Thu 09:14</span><b>They replied</b><q>Happy to talk. Does Thursday at 4 work?</q><span class="tag mono">meeting</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ THE FIELD: 2.2 lakh in, one out -->
+<section class="field" id="field" aria-labelledby="fld-title">
+  <div class="field-pin">
+    <canvas class="field-gl" aria-hidden="true"></canvas>
+    <div class="field-vignette" aria-hidden="true"></div>
+
+    <div class="field-copy container">
+      <div class="field-text">
+        <h2 id="fld-title">2.2&nbsp;lakh startups in. <span>One letter out.</span></h2>
+        <p>Most of the work is deciding who not to write to. We drop anyone we can’t write to honestly, so when we do write, there is something true to say.</p>
+      </div>
+
+      <ol class="field-stages">
+        <li data-stage="0" class="is-on"><b class="mono">2,20,347</b><span>DPIIT-recognised startups</span></li>
+        <li data-stage="1"><b class="mono">1,284</b><span>in your sectors</span></li>
+        <li data-stage="2"><b class="mono">312</b><span>active, reachable, moving</span></li>
+        <li data-stage="3"><b class="mono">24</b><span>enough evidence to write well</span><em class="mono">288 dropped · not enough to write honestly</em></li>
+        <li data-stage="4"><b class="one">1</b><span>letter, to one founder</span></li>
+      </ol>
+      <p class="field-note mono">Illustrative counts for one sample profile. Points are placed by city, not by address.</p>
+    </div>
+
+    <div class="field-letter" aria-hidden="true">
+      <p class="fl-to"><b>To the CTO</b><span>Fintech · Bengaluru</span></p>
+      <p class="fl-line">Hi <span class="nm">name</span>, I saw you <u>moved billing off Stripe to Razorpay in March</u>.</p>
+      <p class="fl-meta mono"><i></i>5 lines · 3 sources · 8 of 8 checks</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ CHECKS -->
+<section class="checks container" id="checks" aria-labelledby="chk-title">
+  <div class="checks-head">
+    <h2 id="chk-title" data-split>Eight checks read every letter before you&nbsp;do.</h2>
+    <p data-reveal>A check can refuse a draft. None of them can rewrite one. A draft that fails is written again from the same facts, or held for you to decide.</p>
+  </div>
+
+  <div class="checks-grid">
+    <ol class="ledger">
+      <li data-reveal-item><span class="mono">01</span><b>Structure</b><span>Short, shaped like a letter, with one clear ask.</span></li>
+      <li data-reveal-item><span class="mono">02</span><b>Phrases</b><span>None of the lines every founder has read before.</span></li>
+      <li data-reveal-item><span class="mono">03</span><b>Rhythm</b><span>Sentences that vary the way a person’s do.</span></li>
+      <li data-reveal-item><span class="mono">04</span><b>Specificity</b><span>How much of it is about them, not you.</span></li>
+      <li data-reveal-item><span class="mono">05</span><b>Currency</b><span>Every fact still true at the moment you approve.</span></li>
+      <li data-reveal-item><span class="mono">06</span><b>Entailment</b><span>The source says what the sentence says.</span></li>
+      <li data-reveal-item><span class="mono">07</span><b>Swap test</b><span>It would not fit anyone else.</span></li>
+      <li data-reveal-item><span class="mono">08</span><b>Machine tone</b><span>It doesn’t read as generated.</span></li>
+    </ol>
+
+    <div class="redact glass" id="redact" data-reveal data-sheen>
+      <div class="redact-head">
+        <h3>The swap test, on screen.</h3>
+        <p>Hide every word that is only true of this founder. A template barely changes. A real letter stops making sense, because it was about them.</p>
+        <button class="btn btn-ink btn-sm" type="button" aria-pressed="false" id="redact-btn">Run the redaction test</button>
+      </div>
+      <div class="redact-pair">
+        <div class="rl">
+          <p class="rl-label"><b>A template</b><span class="mono rl-count" data-count-for="tpl">41 words</span></p>
+          <p class="rl-body" data-letter="tpl">Hi <span class="own"><span class="nm">name</span></span>, I hope this finds you well. I came across <span class="own"><span class="nm">company</span></span> and was really impressed by your work. I’d love to connect and learn more about any opportunities on your team. Would you be open to a quick chat sometime?</p>
+        </div>
+        <div class="rl">
+          <p class="rl-label"><b>An InReach draft</b><span class="mono rl-count" data-count-for="ours">51 words</span></p>
+          <p class="rl-body" data-letter="ours">Hi <span class="own"><span class="nm">name</span></span>, I saw you <span class="own">moved billing off Stripe to Razorpay in March</span>. The <span class="own">webhook replay</span> was the painful part when I did the same move at my last job. Congrats on <span class="own">the $4M seed</span>. I write <span class="own">Go and Postgres</span>, and you’re <span class="own">hiring a backend engineer</span>. Worth fifteen minutes this week?</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ PRINCIPLE + ACCESS -->
+<section class="principle container" id="access" aria-labelledby="pr-title">
+  <blockquote class="principle-quote">
+    <p id="pr-title" data-reveal>Forty careful letters will do more for you than a thousand careless ones.</p>
+    <footer data-reveal>So we count replies, not drafts.</footer>
+  </blockquote>
+
+  <!-- early access, written the way InReach writes: numbered lines, each with its source -->
+  <div class="access" data-reveal>
+    <p class="access-k mono">Early access</p>
+    <h3>What you get, line by line.</h3>
+    <ol class="access-lines">
+      <li><span class="al-n mono">1</span><span class="al-t">Your résumé, read once. You correct what we got wrong.</span><span class="al-src mono">résumé</span></li>
+      <li><span class="al-n mono">2</span><span class="al-t">Founders ranked from four public sources, each with a reason.</span><span class="al-src mono">sources</span></li>
+      <li><span class="al-n mono">3</span><span class="al-t">Every draft shows its sources, and eight checks read it.</span><span class="al-src mono">checks</span></li>
+      <li><span class="al-n mono">4</span><span class="al-t">Sent from your Gmail or Outlook, in the hours you choose.</span><span class="al-src mono">your inbox</span></li>
+      <li><span class="al-n mono">5</span><span class="al-t">Replies sorted. A referral becomes its own letter.</span><span class="al-src mono">replies</span></li>
+    </ol>
+    <div class="access-foot">
+      <a class="btn btn-ink btn-halo-soft" href="/access/" data-sheen>Request early access
+        <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <p class="access-note">Pricing is announced at launch.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ FAQ -->
+<section class="faq container" id="questions" aria-labelledby="faq-title">
+  <div class="faq-grid">
+    <div class="faq-side">
+      <h2 id="faq-title" data-split>Questions</h2>
+      <p data-reveal>Plain answers. Where one isn’t enough, the code is open.</p>
+      <a class="faq-src" href="https://github.com/pranavpanchal1326/InReach" target="_blank" rel="noopener" data-reveal>Read the source
+        <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+    <div class="faq-list">
+      <details>
+        <summary>Will a founder be able to tell a tool helped?<i aria-hidden="true"></i></summary>
+        <p>They will see a short letter about their own work, sent from your inbox as plain text. There is no template to recognise: we refuse to write when the facts are thin, and the swap test fails any line that would fit someone else.</p>
+      </details>
+      <details>
+        <summary>Where do the facts come from?<i aria-hidden="true"></i></summary>
+        <p>Four public sources: the DPIIT Startup India registry, the Y Combinator directory, MCA filings, and companies’ own sites and feeds. Every fact keeps its link and the exact words it came from. Nothing comes from LinkedIn.</p>
+      </details>
+      <details>
+        <summary>What happens when a sentence can’t be sourced?<i aria-hidden="true"></i></summary>
+        <p>It isn’t written. If a check finds a claim its source doesn’t support, the draft is written again from the same facts, or held for you. A check can refuse a draft. It never quietly edits one.</p>
+      </details>
+      <details>
+        <summary>Does InReach send anything on its own?<i aria-hidden="true"></i></summary>
+        <p>No. Every letter waits for you to read and approve it, then leaves from your own Gmail or Outlook inside the hours you choose. There is no autopilot.</p>
+      </details>
+      <details>
+        <summary>What do you keep from my résumé?<i aria-hidden="true"></i></summary>
+        <p>The facts we read from it, which you can correct at any time. The text itself is discarded once it has been read.</p>
+      </details>
+      <details>
+        <summary>Who is it for?<i aria-hidden="true"></i></summary>
+        <p>Engineers early in their careers, writing to Indian startup founders for a job. The person reading owes you nothing, so one specific, honest letter matters more than volume.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================ CLOSE -->
+<footer class="close">
+  <div class="close-sky" aria-hidden="true"></div>
+  <canvas class="sky-gl" aria-hidden="true"></canvas>
+  <div class="clouds" aria-hidden="true">
+    <canvas class="cloud-layer" data-clouds="close"></canvas>
+  </div>
+  <div class="close-shade" aria-hidden="true"></div>
+  <div class="close-copy container">
+    <h2 data-split>Write the letter you can defend.</h2>
+    <a class="btn btn-light btn-halo" href="/access/">Write your first letter
+      <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+  <div class="foot container">
+    <a class="brand" href="#top" aria-label="InReach, back to top">
+      <svg class="mark" viewBox="0 0 30 18" aria-hidden="true"><path d="M2 14h13.5c3.4 0 4.6-8.6 8.4-8.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="25.2" cy="5.2" r="3" fill="currentColor"/></svg>
+      <span class="wordmark">InReach</span>
+    </a>
+    <ul class="foot-links">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#checks">The checks</a></li>
+      <li><a href="#questions">Questions</a></li>
+      <li><a href="#film">The film</a></li>
+      <li><a href="https://github.com/pranavpanchal1326/InReach" target="_blank" rel="noopener">Source</a></li>
+      <li><a href="/privacy/">Privacy</a></li>
+      <li><a href="/terms/">Terms</a></li>
+    </ul>
+    <p class="foot-note">© 2026 InReach. Every sentence cites a source.</p>
+  </div>
+</footer>
+
+</body>
+</html>

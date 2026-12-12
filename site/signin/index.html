@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--@head-->
+<title>Sign in · InReach</title>
+<meta name="description" content="Sign in to InReach with a one-time link. There is no password.">
+</head>
+<body class="pg pg-auth">
+<!--@nav-->
+
+<main class="auth" id="main">
+  <div class="sky" aria-hidden="true"></div>
+  <canvas class="sky-gl" aria-hidden="true"></canvas>
+  <div class="auth-wrap container">
+    <section class="auth-card glass rise" aria-labelledby="si-title" data-sheen>
+      <div class="auth-step" data-step="ask">
+        <p class="pg-kicker mono">Sign in</p>
+        <h1 class="auth-title" id="si-title">Welcome back.</h1>
+        <p class="auth-sub">We email you a link. It works once, for fifteen minutes, and there is no password to choose, keep or reset.</p>
+        <form class="fm" data-form="signin" novalidate>
+          <div class="fm-row">
+            <label class="fm-label" for="si-email">Email</label>
+            <input class="fm-input" id="si-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required placeholder="you@example.com" aria-describedby="si-err">
+            <p class="fm-error" id="si-err" hidden>That doesn’t look like an email address.</p>
+          </div>
+          <button class="btn btn-ink btn-block" type="submit">Email me a sign-in link <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </form>
+        <p class="auth-alt">New to InReach? <a href="/access/">Request early access</a></p>
+      </div>
+      <div class="auth-step" data-step="sent" hidden>
+        <svg class="auth-env" viewBox="0 0 64 64" aria-hidden="true"><rect class="ae-body" x="9" y="16" width="46" height="34" rx="7" pathLength="1"/><path class="ae-flap" d="M11.5 20.5 32 36l20.5-15.5" pathLength="1"/><circle class="ae-dot" cx="51" cy="18" r="5"/></svg>
+        <h2 class="auth-title" tabindex="-1">Check your inbox.</h2>
+        <p class="auth-sub">We sent a link to <b data-echo></b>. It works once and expires in fifteen minutes.</p>
+        <p class="auth-sub sm">Nothing there? Look in spam, or send it again from here in a minute.</p>
+        <button class="btn btn-quiet btn-block" type="button" data-back>Use a different email</button>
+      </div>
+    </section>
+    <p class="auth-fine mono rise">Sessions last fourteen days · <a href="/privacy/">How we handle your data</a></p>
+  </div>
+</main>
+
+<!--@footer-->
+</body>
+</html>
