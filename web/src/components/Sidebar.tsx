@@ -77,8 +77,12 @@ export function Sidebar({ counts }: { counts: Counts }): React.ReactNode {
   return (
     <aside className="sidebar" aria-label="Workspace">
       <div className="ws">
+        {/* The site's mark: a line that rises to a point, the letter reaching its reader. */}
         <div className="glyph" aria-hidden="true">
-          I
+          <svg width="14" height="10" viewBox="0 0 30 18" fill="none">
+            <path d="M2 14h13.5c3.4 0 4.6-8.6 8.4-8.6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="25.2" cy="5.2" r="3.4" fill="currentColor" />
+          </svg>
         </div>
         <b>InReach</b>
       </div>

@@ -63,7 +63,7 @@ export function Shell(): React.ReactNode {
   return (
     <div className="shell">
       <Sidebar counts={counts} />
-      <div className="main">
+      <div className="main glass">
         <header className="topbar">
           <div className="crumb">
             <b>{TITLE[path] ?? 'Draft'}</b>
