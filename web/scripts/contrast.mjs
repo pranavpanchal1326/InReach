@@ -168,9 +168,46 @@ function check(themes) {
   return results;
 }
 
+/**
+ * The glass is measured where it lands.
+ *
+ * Panels are filled with `--glass`, which is translucent, and this gate cannot
+ * measure text against a translucent fill: the answer depends on what is
+ * behind it. So `--surface` is declared as the glass already composited over
+ * `--bg` (the sky's worst stop for text), every text pair above is measured
+ * against `--surface`, and this check fails the build if the two drift apart
+ * by more than rounding. Without it `--surface` would be a number someone
+ * typed, which is the failure §3.3 records twice.
+ */
+function checkGlass(themes) {
+  const results = [];
+  for (const [theme, vars] of Object.entries(themes)) {
+    if (vars['--glass'] === undefined) continue;
+    const glass = parseColour(vars['--glass']);
+    const bg = parseColour(vars['--bg']);
+    const surface = parseColour(vars['--surface']);
+    if (!glass || !bg || !surface) throw new Error(`${theme}: --glass, --bg or --surface is not a colour this gate can read`);
+    const landed = over(glass, bg);
+    const drift = Math.max(...['r', 'g', 'b'].map((c) => Math.abs(landed[c] - surface[c])));
+    const hex = '#' + ['r', 'g', 'b'].map((c) => Math.round(landed[c]).toString(16).padStart(2, '0')).join('').toUpperCase();
+    results.push({
+      theme,
+      kind: 'glass',
+      pair: '--glass over --bg = --surface',
+      ratio: null,
+      floor: null,
+      pass: drift <= 1.5,
+      note: `composites to ${hex}; --surface is ${vars['--surface']}`,
+    });
+  }
+  return results;
+}
+
 const css = readFileSync(TOKENS, 'utf8');
 const themes = parseThemes(css);
 const results = check(themes);
+const glassResults = checkGlass(themes);
+results.push(...glassResults);
 
 const failures = results.filter((r) => !r.pass);
 const advisories = results.filter((r) => r.advisory);
@@ -184,6 +221,10 @@ if (process.argv.includes('--json')) {
     if (r.theme !== lastTheme) {
       console.log(`\n  ${r.theme} theme`);
       lastTheme = r.theme;
+    }
+    if (r.kind === 'glass') {
+      console.log(`    ${r.pass ? 'pass' : 'FAIL'}  ${r.pair.padEnd(width)}  ${r.note}`);
+      continue;
     }
     const mark = r.advisory ? 'note' : r.pass ? 'pass' : 'FAIL';
     const floor = r.advisory ? `(${r.floor}:1, advisory)` : `>= ${r.floor}:1`;
@@ -201,7 +242,9 @@ if (process.argv.includes('--json')) {
   } else {
     for (const f of failures) {
       console.log(
-        `  FAIL  ${f.theme}: ${f.pair} is ${f.ratio}:1, §3.9 requires ${f.floor}:1`,
+        f.kind === 'glass'
+          ? `  FAIL  ${f.theme}: ${f.pair} does not hold; it ${f.note}`
+          : `  FAIL  ${f.theme}: ${f.pair} is ${f.ratio}:1, §3.9 requires ${f.floor}:1`,
       );
     }
   }

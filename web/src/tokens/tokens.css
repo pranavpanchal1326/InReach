@@ -3,6 +3,11 @@
    Derived from measured systems (Linear, Attio, Stripe, Vercel Geist),
    not from taste. See BLUEPRINT.md Part II for the measurements.
 
+   The palette and type are the marketing site's (site/styles.css), so the
+   product and the page that sells it are one body: a sky ground, glass
+   panels on it, ink text, one zenith blue. The density, the scales and every
+   rule below are the product's own and did not change with the skin.
+
    Rules this file encodes:
    · one sans, one mono, one serif (serif ONLY for letter prose)
    · two UI weights (400/500), 600 reserved for buttons
@@ -14,8 +19,8 @@
 
 :root {
   /* ── type ───────────────────────────────────────────────────────── */
-  --font-sans:  "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono:  "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans:  "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono:  "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
 
   /* app base is 13px: marketing sites sit at 16, dense tools do not */
@@ -40,12 +45,29 @@
   --track-tight: -0.011em;
   --track-flat:   0em;
 
-  /* ── surfaces ───────────────────────────────────────────────────── */
-  --bg:         #08090A;
-  --surface:    #0F1011;
-  --surface-2:  #141516;
-  --elevated:   #191A1B;
-  --overlay:    rgba(8, 9, 10, 0.72);
+  /* ── ground and surfaces ────────────────────────────────────────
+     --sky is the ground the application stands on, and the one gradient
+     in the product (§3.3). Surfaces on it stay flat.
+
+     --bg is the sky's worst stop for text: in dark, the lightest; in light,
+     the darkest. Text that sits straight on the sky (the sidebar, the status
+     bar) is measured against it, so the gradient can only ever improve on
+     the ratio the gate reports.
+
+     --glass is the panel fill, translucent so the sky reads through it.
+     --surface is that glass composited over --bg, and contrast.mjs fails the
+     build if the two stop agreeing: the panel is measured where it lands,
+     not where a hex value says it is. */
+  --sky:
+    radial-gradient(120% 70% at 78% -10%, rgba(54, 96, 176, 0.28), transparent 60%),
+    linear-gradient(180deg, #0E1930 0%, #0B1426 46%, #080F1D 100%);
+  --bg:         #0E1930;
+  --glass:      rgba(24, 37, 63, 0.72);
+  --glass-blur: blur(24px) saturate(1.4);
+  --surface:    #15223B;
+  --surface-2:  #1B2842;
+  --elevated:   #202E4A;
+  --overlay:    rgba(6, 11, 22, 0.66);
 
   /* ── borders ─────────────────────────────────────────────────────
      Two kinds, and the distinction is an accessibility one rather than a
@@ -61,10 +83,10 @@
      input, a secondary button, a select. 1.4.11 does scope those, so it is
      solid rather than alpha, because a boundary whose contrast depends on
      what happens to be behind it cannot be asserted in CI. */
-  --border-subtle: rgba(255, 255, 255, 0.04);
-  --border:        rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-control: #6E737C;   /* 3.7:1 worst case — the old --text-3 */
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border:        rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-control: #7181A0;
 
   /* ── text: exactly three levels ─────────────────────────────────── */
   /* Ratios below are MEASURED by web/scripts/contrast.mjs against the
@@ -72,22 +94,22 @@
      --surface alone. The gate recomputes them on every build; an earlier
      revision of this file published 17.1 / 7.4 / 4.8 and had measured
      nothing — --text-3 was in fact 3.66:1 on --elevated and failed AA. */
-  --text-1: #F7F8F8;   /* 16.8:1 worst case */
-  --text-2: #8A8F98;   /*  5.5:1 */
-  --text-3: #7E838D;   /*  4.6:1 — the floor for anything readable */
+  --text-1: #EEF3FA;
+  --text-2: #A3B0C6;
+  --text-3: #8F9DB5;   /* the floor for anything readable */
 
   /* ── one accent ─────────────────────────────────────────────────── */
-  --accent:        #5E8BFF;   /* 6.2:1 on --surface */
-  --accent-quiet:  rgba(94, 139, 255, 0.12);
-  --accent-line:   rgba(94, 139, 255, 0.32);
+  --accent:        #79ABFF;   /* the zenith, lifted for a night ground */
+  --accent-quiet:  rgba(121, 171, 255, 0.13);
+  --accent-line:   rgba(121, 171, 255, 0.36);
 
   /* ── status: reserved, always paired with a word or icon ────────── */
-  --ok:      #3FB950;
-  --warn:    #D29922;
-  --danger:  #F2555A;
-  --ok-quiet:     rgba(63, 185, 80, 0.12);
-  --warn-quiet:   rgba(210, 153, 34, 0.12);
-  --danger-quiet: rgba(242, 85, 90, 0.12);
+  --ok:      #4CC75E;
+  --warn:    #E0A93A;
+  --danger:  #FF7378;
+  --ok-quiet:     rgba(76, 199, 94, 0.13);
+  --warn-quiet:   rgba(224, 169, 58, 0.13);
+  --danger-quiet: rgba(255, 115, 120, 0.13);
 
   /* ── space: 4px base, nothing off-scale ─────────────────────────── */
   --s-1:  2px;  --s-2:  4px;  --s-3:  6px;  --s-4:  8px;
@@ -95,18 +117,22 @@
   --s-9: 32px;  --s-10:40px;  --s-11:48px;  --s-12:64px;
 
   /* ── radius ─────────────────────────────────────────────────────── */
-  --r-sm:   4px;
-  --r:      6px;
-  --r-md:   8px;
-  --r-lg:  12px;
+  --r-sm:   5px;
+  --r:      8px;
+  --r-md:  10px;
+  --r-lg:  16px;
   --r-full: 9999px;
 
   /* ── elevation: layered and low-alpha, never a single blurry blob ─ */
   --ring:      inset 0 0 0 1px var(--border);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
-  --shadow-md: 0 1px 1px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.24);
-  --shadow-lg: 0 1px 1px rgba(0, 0, 0, 0.05), 0 8px 16px -4px rgba(0, 0, 0, 0.2),
-               0 24px 32px -8px rgba(0, 0, 0, 0.24);
+  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(2, 6, 16, 0.24);
+  --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 1px rgba(2, 6, 16, 0.1),
+               0 6px 14px -4px rgba(2, 6, 16, 0.24);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 1px rgba(2, 6, 16, 0.08),
+               0 12px 24px -8px rgba(2, 6, 16, 0.22), 0 32px 48px -16px rgba(2, 6, 16, 0.24);
+  /* a glass panel: a lit top edge, a hairline all round, and a long soft fall */
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+                  0 1px 2px rgba(2, 6, 16, 0.18), 0 24px 48px -24px rgba(2, 6, 16, 0.24);
 
   /* ── motion: state is fast, layout is slower, nothing is decorative ─ */
   --t-state:  120ms;
@@ -122,33 +148,45 @@
 }
 
 /* The light theme is selected, not an inversion: each value is chosen
-   against the light surface and re-checked for contrast. */
+   against the light surface and re-checked for contrast. It is the morning
+   sky of the marketing site, and the theme the application opens in. */
 :root[data-theme="light"] {
-  --bg:        #FFFFFF;
-  --surface:   #FCFCFC;
-  --surface-2: #F7F7F8;
-  --elevated:  #FFFFFF;
-  --overlay:   rgba(255, 255, 255, 0.72);
+  --sky:
+    radial-gradient(90% 60% at 84% -8%, rgba(255, 244, 226, 0.7), transparent 62%),
+    linear-gradient(180deg, #DDEBFB 0%, #E7F1FC 48%, #F1F7FE 100%);
+  --bg:         #DDEBFB;
+  --glass:      rgba(255, 255, 255, 0.74);
+  --glass-blur: blur(24px) saturate(1.6);
+  --surface:    #F6FAFE;
+  --surface-2:  #EAF2FC;
+  --elevated:   #FFFFFF;
+  --overlay:    rgba(221, 235, 251, 0.66);
 
-  --border-subtle: rgba(0, 0, 0, 0.04);
-  --border:        rgba(0, 0, 0, 0.09);
-  --border-strong: rgba(0, 0, 0, 0.16);
+  --border-subtle: rgba(11, 26, 46, 0.05);
+  --border:        rgba(11, 26, 46, 0.09);
+  --border-strong: rgba(11, 26, 46, 0.16);
 
-  --text-1: #0B0C0D;
-  --text-2: #5C6168;
-  --text-3: #6B7178;        /* 4.6:1 worst case; was #797F87 at 3.77:1 */
-  --border-control: #797F87; /* 3.8:1 worst case — the old light --text-3 */
+  --text-1: #0B1A2E;
+  --text-2: #3F4F66;
+  --text-3: #556379;
+  --border-control: #7586A0;
 
-  --accent:       #2D62E8;
-  --accent-quiet: rgba(45, 98, 232, 0.09);
-  --accent-line:  rgba(45, 98, 232, 0.28);
+  --accent:       #1D63D6;
+  --accent-quiet: rgba(29, 99, 214, 0.09);
+  --accent-line:  rgba(29, 99, 214, 0.3);
 
-  --ok:     #1A7F37;
-  --warn:   #9A6700;
-  --danger: #CF222E;
+  --ok:     #16702F;
+  --warn:   #855800;
+  --danger: #BC1D29;
+  --ok-quiet:     rgba(22, 112, 47, 0.1);
+  --warn-quiet:   rgba(232, 137, 43, 0.13);   /* the site's sun, quietened: olive at 10% read as mud on the sky */
+  --danger-quiet: rgba(188, 29, 41, 0.09);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 1px 1px rgba(0, 0, 0, 0.04), 0 4px 8px -2px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 1px 1px rgba(0, 0, 0, 0.03), 0 8px 16px -4px rgba(0, 0, 0, 0.06),
-               0 24px 32px -8px rgba(0, 0, 0, 0.08);
+  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(11, 34, 80, 0.08);
+  --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 1px rgba(11, 34, 80, 0.05),
+               0 6px 14px -4px rgba(11, 34, 80, 0.12);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 1px rgba(11, 34, 80, 0.04),
+               0 12px 24px -8px rgba(11, 34, 80, 0.14), 0 32px 48px -16px rgba(11, 34, 80, 0.18);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+                  0 1px 2px rgba(11, 34, 80, 0.06), 0 24px 48px -24px rgba(11, 34, 80, 0.24);
 }

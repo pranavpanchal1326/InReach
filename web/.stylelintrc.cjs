@@ -65,8 +65,11 @@ module.exports = {
       // Positive tracking is decoration; §3.2 allows optical tightening only.
       'letter-spacing': [/^[0-9.]+(px|em|rem)$/],
       'font-weight': ['700', '800', '900', 'bold', 'bolder'],
-      // No gradients on surfaces (§3.3: "four steps, each a real elevation,
-      // no gradients").
+      // No gradients on surfaces (§3.3). The one gradient in the product is
+      // the ground, `--sky`, and it is declared in tokens.css — the file this
+      // config exempts — and used as `var(--sky)`. That is the whole of the
+      // exception: written once, named, and documented in §3.3, rather than a
+      // second gradient that slipped past this rule by living in a token.
       '/^(background|background-image)$/': [/gradient\(/],
       // The space and radius scales (§3.4, §3.5).
       [SPACING_PROPERTIES]: [OFF_SCALE_PX],

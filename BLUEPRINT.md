@@ -395,9 +395,13 @@ disagreeing with it was what made version 2 look expensive and cheap at once.
 
 | Role | Family | Licence | Source |
 |---|---|---|---|
-| Interface | **Inter** | OFL 1.1 | Google Fonts |
-| Data, IDs, numerals | **JetBrains Mono** | OFL 1.1 | Google Fonts |
+| Interface | **Schibsted Grotesk** | OFL 1.1 | Google Fonts |
+| Data, IDs, numerals | **IBM Plex Mono** | OFL 1.1 | Google Fonts |
 | Letter prose only | **Source Serif 4** | OFL 1.1 | Google Fonts |
+
+These are the marketing site's three families (`site/styles.css`). They
+replaced Inter and JetBrains Mono so that the product and the page that sells
+it read as one body; the roles, the scale and the weights below did not change.
 
 All three are open-source and self-hostable. Nothing in the system depends on a
 licensed or hosted-only typeface.
@@ -428,16 +432,50 @@ not in the system.
 
 ### 3.3 Colour
 
-Dark is the default theme. Both themes are specified in `prototype/tokens.css`.
+Light is the default theme: the morning sky of the marketing site. Dark is the
+night field from the same site. Both are specified in `web/src/tokens/tokens.css`
+and measured by the same gate.
 
-**Surfaces** — four steps, each a real elevation, no gradients.
+**Ground** — one sky, and the only gradient in the product.
 
 ```
---bg         #08090A   the application ground
---surface    #0F1011   panels, the reading surface
---surface-2  #141516   raised rows, selected states, inputs
---elevated   #191A1B   menus, popovers, toasts
+--sky        a static gradient, top to bottom, with one soft light at the
+             top right. Never animated (§3.8 bans ambient motion).
+--bg         #DDEBFB   the sky's worst stop for text   (dark: #0E1930)
 ```
+
+The sidebar and the status bar stand directly on the sky. `--bg` is the stop
+of the gradient that is worst for text — the darkest in light, the lightest in
+dark — so every ratio the gate reports for text on the sky is a floor the rest
+of the gradient only improves on.
+
+**Surfaces** — the work panel is glass; everything on it is flat.
+
+```
+--glass      rgba(255,255,255,.74)   the panel fill        (dark: rgba(24,37,63,.72))
+--glass-blur blur(24px) saturate(1.6)
+--surface    #F6FAFE   --glass composited over --bg        (dark: #15223B)
+--surface-2  #EAF2FC   raised rows, selected states, inputs (dark: #1B2842)
+--elevated   #FFFFFF   menus, popovers, toasts, the current nav item (dark: #202E4A)
+```
+
+Glass is used for one thing, the panel the work happens in, so that it reads
+as a place and not as decoration. Popovers, menus and the palette stay opaque
+(`--elevated`), because text over a blur of arbitrary content is a contrast
+ratio nobody can state.
+
+**Why `--surface` is a composite and not a choice.** Text on a translucent
+fill has no fixed contrast: it depends on what is behind. So `--surface` is
+declared as the glass already composited over `--bg`, every text pair is
+measured against it, and `web/scripts/contrast.mjs` fails the build if
+`--glass` over `--bg` stops equalling `--surface`. The first run of that check
+caught a two-unit drift in the dark value, which is the point of having it.
+
+**Why there is a gradient at all.** An earlier revision of this section said
+"no gradients", and for surfaces that still holds: nothing that carries text
+has one. The ground is different. It is the one thing the marketing site and
+the product share most visibly, it is defined once as a token, and stylelint's
+gradient rule still applies to every other `background` in the codebase.
 
 **Borders** — three alpha divisions, and one solid control boundary.
 
@@ -465,14 +503,16 @@ it cannot be asserted in CI.
 **Text** — exactly three levels. A fourth is a design failure, not a need.
 
 ```
---text-1  #F7F8F8   16.8:1   primary
---text-2  #8A8F98    5.5:1   secondary
---text-3  #7E838D    4.6:1   metadata — the floor for readable text
+--text-1  #0B1A2E   14.4:1   primary                (dark: #EEF3FA  12.1:1)
+--text-2  #3F4F66    6.9:1   secondary              (dark: #A3B0C6   6.2:1)
+--text-3  #556379    5.0:1   metadata — the floor   (dark: #8F9DB5   4.9:1)
 ```
 
-Those are **worst-case measurements**, taken against `--elevated` — the
-lightest surface each token is used on — by `web/scripts/contrast.mjs`, which
-recomputes them on every build (§6.6 rule 3).
+Those are **worst-case measurements**, taken against the surface each token is
+worst on — `--bg` in light, `--elevated` in dark — by
+`web/scripts/contrast.mjs`, which recomputes them on every build (§6.6 rule 3).
+The paragraphs below record how the previous palette's numbers were found to
+be wrong; the method they led to is the one that produced these.
 
 An earlier revision of this section published *17.1 / 7.4 / 4.8 on `--surface`*
 and had measured none of them. Two were wrong by a wide margin and the third
@@ -490,12 +530,12 @@ cannot drift from the value again.
 `--text-3` is at 4.6:1 deliberately: it is above the 4.5:1 AA floor, so metadata
 in it is readable, and nothing below it is ever used for text.
 
-**Accent** — one.
+**Accent** — one, the site's zenith blue.
 
 ```
---accent        #5E8BFF   6.2:1 on --surface
---accent-quiet  rgba(94,139,255,0.12)   selected row, bound span
---accent-line   rgba(94,139,255,0.32)   the hairline under a bound span
+--accent        #1D63D6   4.6:1 worst case, on --bg   (dark: #79ABFF  5.9:1)
+--accent-quiet  rgba(29,99,214,0.09)    selected row, bound span
+--accent-line   rgba(29,99,214,0.30)    the hairline under a bound span
 ```
 
 Used for: focus rings, the active-line indicator, selection, links, the one
@@ -505,10 +545,14 @@ marked event on a timeline. Not used for: emphasis, headings, buttons, charts.
 paired with a word or an icon so colour is not the only channel.
 
 ```
---ok      #3FB950
---warn    #D29922
---danger  #F2555A
+--ok      #16702F   (dark: #4CC75E)
+--warn    #855800   (dark: #E0A93A)
+--danger  #BC1D29   (dark: #FF7378)
 ```
+
+Each is the smallest change from the previous value that clears 4.5:1 on all
+four surfaces of its theme; the sky's blue made the old light values fail on
+`--bg`.
 
 ### 3.4 Space
 
@@ -533,23 +577,30 @@ Layout constants:
 ### 3.5 Radius
 
 ```
---r-sm    4px    inputs, keyboard hints, small chips
---r        6px   the default — buttons, rows, cards
---r-md     8px   popovers, toasts
---r-lg    12px   modals, large panels
+--r-sm    5px    inputs, keyboard hints, small chips
+--r        8px   the default — buttons, rows, cards
+--r-md    10px   popovers, toasts
+--r-lg    16px   modals, the glass work panel
 --r-full  9999   pills, avatars, meters
 ```
+
+One step softer each than before, towards the site's rounder glass; the scale
+still has five steps and nothing between them.
 
 ### 3.6 Elevation
 
 ```
---ring       inset 0 0 0 1px var(--border)
---shadow-sm  0 1px 2px rgba(0,0,0,.24)
---shadow-md  0 1px 1px rgba(0,0,0,.08), 0 4px 8px -2px rgba(0,0,0,.24)
---shadow-lg  0 1px 1px rgba(0,0,0,.05),
-             0 8px 16px -4px rgba(0,0,0,.2),
-             0 24px 32px -8px rgba(0,0,0,.24)
+--ring         inset 0 0 0 1px var(--border)
+--shadow-sm    a lit top edge, 0 1px 2px
+--shadow-md    a lit top edge, 0 1px 1px, 0 6px 14px -4px
+--shadow-lg    a lit top edge, 0 1px 1px, 0 12px 24px -8px, 0 32px 48px -16px
+--shadow-glass a lit top edge, a hairline all round, 0 1px 2px, 0 24px 48px -24px
 ```
+
+Shadows are tinted with the sky's navy (`rgba(11,34,80,…)` in light) rather
+than black, and none exceeds the 24% alpha §3.8 allows. The lit top edge is an
+inset white line: it is what makes a flat fill read as glass without a
+gradient. `--shadow-glass` is used once, on the work panel.
 
 `--ring` is how a surface gets an edge. Combined with a shadow in one
 `box-shadow` declaration it costs no layout and no extra element.
@@ -3910,35 +3961,42 @@ omission hides, so names are what is asserted. The contrast ratios quoted in
 §3.3 are checked separately, and by measurement (§6.6 rule 3).
 
 ```
-TYPE      --font-sans Inter · --font-mono JetBrains Mono · --font-serif Source Serif 4
+TYPE      --font-sans Schibsted Grotesk · --font-mono IBM Plex Mono · --font-serif Source Serif 4
           --text-xs 11 · --text-sm 12 · --text-base 13 · --text-md 14
           --text-lg 16 · --text-xl 20 · --text-2xl 26 · --prose 17
           --leading-tight 1.25 · --leading-ui 1.45 · --leading-prose 1.62
           --weight-normal 400 · --weight-medium 500 · --weight-strong 600
           --track-tight -0.011em · --track-flat 0
 
-SURFACE   --bg #08090A · --surface #0F1011 · --surface-2 #141516
-          --elevated #191A1B · --overlay rgba(8,9,10,.72)
+GROUND    --sky (light: #DDEBFB → #F1F7FE, one warm light top right)
+          --bg #DDEBFB (dark: #0E1930) · --glass rgba(255,255,255,.74)
+          --glass-blur blur(24px) saturate(1.6)
 
-BORDER    --border-subtle rgba(255,255,255,.04)
-          --border        rgba(255,255,255,.08)
-          --border-strong rgba(255,255,255,.14)
-          --border-control #6E737C          (light: #797F87)
+SURFACE   --surface #F6FAFE · --surface-2 #EAF2FC · --elevated #FFFFFF
+          --overlay rgba(221,235,251,.66)
+          (dark: #15223B · #1B2842 · #202E4A · rgba(6,11,22,.66))
 
-TEXT      --text-1 #F7F8F8 · --text-2 #8A8F98 · --text-3 #7E838D
+BORDER    --border-subtle rgba(11,26,46,.05)   (dark: rgba(255,255,255,.05))
+          --border        rgba(11,26,46,.09)   (dark: .09)
+          --border-strong rgba(11,26,46,.16)   (dark: .15)
+          --border-control #7586A0             (dark: #7181A0)
 
-ACCENT    --accent #5E8BFF · --accent-quiet rgba(94,139,255,.12)
-          --accent-line rgba(94,139,255,.32)
+TEXT      --text-1 #0B1A2E · --text-2 #3F4F66 · --text-3 #556379
+          (dark: #EEF3FA · #A3B0C6 · #8F9DB5)
 
-STATUS    --ok #3FB950 · --warn #D29922 · --danger #F2555A
-          --ok-quiet · --warn-quiet · --danger-quiet   (each at 12% alpha)
+ACCENT    --accent #1D63D6 · --accent-quiet rgba(29,99,214,.09)
+          --accent-line rgba(29,99,214,.3)     (dark: #79ABFF)
+
+STATUS    --ok #16702F · --warn #855800 · --danger #BC1D29
+          (dark: #4CC75E · #E0A93A · #FF7378)
+          --ok-quiet · --warn-quiet · --danger-quiet   (each at 9–13% alpha)
 
 SPACE     --s-1 2 · --s-2 4 · --s-3 6 · --s-4 8 · --s-5 12 · --s-6 16
           --s-7 20 · --s-8 24 · --s-9 32 · --s-10 40 · --s-11 48 · --s-12 64
 
-RADIUS    --r-sm 4 · --r 6 · --r-md 8 · --r-lg 12 · --r-full 9999
+RADIUS    --r-sm 5 · --r 8 · --r-md 10 · --r-lg 16 · --r-full 9999
 
-ELEVATION --ring · --shadow-sm · --shadow-md · --shadow-lg
+ELEVATION --ring · --shadow-sm · --shadow-md · --shadow-lg · --shadow-glass
 
 MOTION    --t-state 120ms · --t-layout 200ms
           --ease cubic-bezier(.2,0,0,1)

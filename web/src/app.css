@@ -32,8 +32,19 @@ body {
   height: 100%;
 }
 
+/* Native scrollbars and controls follow the theme rather than the OS. */
+:root {
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* The sky is the ground; everything else stands on it. `--bg` underneath is
+   its worst stop, painted first so nothing ever shows a gap of another colour. */
 body {
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--sky);
   color: var(--text-1);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -59,6 +70,16 @@ body {
      interface was off the right-hand edge with no way to reach it. The
      breakpoints at the end of this file do the work instead. */
   min-width: 0;
+}
+
+/* Glass: the one material in the product. A translucent fill the sky shows
+   through, softened, with a lit top edge. Used for the work panel and
+   nothing smaller, so the effect stays a place rather than a decoration. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass);
 }
 
 .mono {
@@ -237,7 +258,7 @@ body {
 
 /* ══ sidebar ══════════════════════════════════════════════════════ */
 .sidebar {
-  background: var(--bg);
+  background: transparent;
   display: flex;
   flex-direction: column;
   padding: var(--s-5) var(--s-5) var(--s-5) var(--s-6);
@@ -251,15 +272,14 @@ body {
   height: var(--control-h);
 }
 .ws .glyph {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--r-sm);
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r);
   background: var(--accent);
   display: grid;
   place-items: center;
-  color: var(--bg);
-  font-weight: var(--weight-strong);
-  font-size: var(--text-sm);
+  color: var(--elevated);
+  box-shadow: var(--shadow-sm);
   flex: none;
 }
 .ws b {
@@ -289,9 +309,11 @@ body {
   background: var(--surface-2);
   color: var(--text-1);
 }
+/* The current page is a small piece of the panel's glass, lifted. */
 .nav a[aria-current='page'] {
-  background: var(--surface-2);
+  background: var(--elevated);
   color: var(--text-1);
+  box-shadow: var(--shadow-sm);
 }
 .nav a .n {
   margin-left: auto;
@@ -318,12 +340,14 @@ body {
 }
 
 /* ══ main ═════════════════════════════════════════════════════════ */
+/* The work panel floats on the sky: a gap above and to the right, the
+   status bar below, and the sidebar standing on the sky to its left. */
 .main {
   display: grid;
   grid-template-rows: auto 1fr;
   overflow: hidden;
-  background: var(--surface);
-  border-left: 1px solid var(--border-subtle);
+  margin: var(--s-4) var(--s-4) 0 0;
+  border-radius: var(--r-lg);
 }
 .topbar {
   display: flex;
@@ -981,10 +1005,9 @@ body {
   align-items: center;
   gap: var(--s-7);
   padding: 0 var(--s-6);
-  border-top: 1px solid var(--border);
   color: var(--text-3);
   font-size: var(--text-sm);
-  background: var(--bg);
+  background: transparent;
   overflow: hidden;
 }
 .statusbar .g {
@@ -1456,6 +1479,26 @@ body {
   gap: var(--s-4);
   color: var(--text-3);
 }
+/* The browser's own button was the one control on any screen drawn outside the
+   system — grey and square in both themes. It is a secondary button now. */
+.intake__file input::file-selector-button {
+  height: var(--control-h);
+  margin-right: var(--s-4);
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-1);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background var(--t-state) var(--ease);
+}
+.intake__file input::file-selector-button:hover {
+  background: var(--elevated);
+}
 
 .intake__foot {
   display: flex;
@@ -1587,8 +1630,16 @@ body {
     align-items: center;
     gap: var(--s-5);
     padding: var(--s-4) var(--s-5);
-    border-bottom: 1px solid var(--border);
     overflow-x: auto;
+    /* Still scrolls; the bar itself was a grey rule drawn across the sky. */
+    scrollbar-width: none;
+  }
+
+  /* Eight pixels of sky either side is a lot of a 375px screen. The panel
+     keeps its top corners and runs to the edges. */
+  .main {
+    margin: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
   }
 
   /* Today's room is the one thing in the sidebar's foot that matters on a
