@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--@head-->
+<title>Request early access · InReach</title>
+<meta name="description" content="Request early access to InReach: letters to Indian startup founders where every sentence points to a public source.">
+</head>
+<body class="pg pg-auth">
+<!--@nav-->
+
+<main class="auth auth-split" id="main">
+  <div class="sky" aria-hidden="true"></div>
+  <canvas class="sky-gl" aria-hidden="true"></canvas>
+  <div class="auth-wrap container">
+    <div class="ax-copy">
+      <p class="pg-kicker mono rise">Early access</p>
+      <h1 class="pg-title rise">A few careful letters, from the first&nbsp;day.</h1>
+      <p class="ax-sub rise">We are opening InReach a few people at a time, so every letter it writes can be read closely, including by us.</p>
+      <ul class="ax-points rise">
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg><span>Your résumé, read once. You correct what we got wrong.</span></li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg><span>Founders ranked from four public sources, each with a reason.</span></li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg><span>Every line sourced, eight checks, and nothing sent without you.</span></li>
+      </ul>
+    </div>
+
+    <section class="auth-card glass rise" aria-labelledby="ax-title" data-sheen>
+      <div class="auth-step" data-step="ask">
+        <h2 class="auth-title sm" id="ax-title">Request a place.</h2>
+        <form class="fm" data-form="access" novalidate>
+          <div class="fm-row">
+            <label class="fm-label" for="ax-email">Email</label>
+            <input class="fm-input" id="ax-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required placeholder="you@example.com" aria-describedby="ax-err">
+            <p class="fm-error" id="ax-err" hidden>That doesn’t look like an email address.</p>
+          </div>
+          <div class="fm-pair">
+            <div class="fm-row">
+              <label class="fm-label" for="ax-role">What you do</label>
+              <select class="fm-input fm-select" id="ax-role" name="role">
+                <option value="">Choose one</option>
+                <option>Backend engineering</option>
+                <option>Frontend engineering</option>
+                <option>Full-stack engineering</option>
+                <option>Data and ML</option>
+                <option>Product</option>
+                <option>Design</option>
+                <option>Something else</option>
+              </select>
+            </div>
+            <div class="fm-row">
+              <label class="fm-label" for="ax-city">City <span class="fm-opt">optional</span></label>
+              <input class="fm-input" id="ax-city" name="city" type="text" autocomplete="address-level2" placeholder="Bengaluru">
+            </div>
+          </div>
+          <div class="fm-row">
+            <label class="fm-label" for="ax-note">What kind of team are you looking for? <span class="fm-opt">optional</span></label>
+            <textarea class="fm-input fm-text" id="ax-note" name="note" rows="3" maxlength="280" placeholder="Early-stage fintech, a small backend team"></textarea>
+          </div>
+          <button class="btn btn-ink btn-block" type="submit">Request early access <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <p class="fm-hint">We use this address only to tell you when there’s a place. Pricing is announced at launch.</p>
+        </form>
+      </div>
+      <div class="auth-step" data-step="sent" hidden>
+        <svg class="auth-env" viewBox="0 0 64 64" aria-hidden="true"><rect class="ae-body" x="9" y="16" width="46" height="34" rx="7" pathLength="1"/><path class="ae-flap" d="M11.5 20.5 32 36l20.5-15.5" pathLength="1"/><circle class="ae-dot" cx="51" cy="18" r="5"/></svg>
+        <h2 class="auth-title" tabindex="-1">You’re on the list.</h2>
+        <p class="auth-sub">We’ll write to <b data-echo></b> when there’s a place for you.</p>
+        <a class="btn btn-quiet btn-block" href="/#film">Watch the film while you wait</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!--@footer-->
+</body>
+</html>
