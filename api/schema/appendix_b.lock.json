@@ -1914,7 +1914,7 @@
       ],
       [
         "ck_outbox_state",
-        "state = ANY (ARRAY['queued'::text, 'leased'::text, 'sent'::text, 'bounced'::text, 'suppressed'::text, 'uncertain'::text, 'failed'::text])"
+        "state = ANY (ARRAY['queued'::text, 'leased'::text, 'sent'::text, 'bounced'::text, 'suppressed'::text, 'uncertain'::text, 'failed'::text, 'withdrawn'::text])"
       ]
     ],
     "columns": [
