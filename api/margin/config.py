@@ -14,7 +14,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
+    # `env_ignore_empty`: a variable set to the empty string means "use the
+    # default", which is what `.env.example` promises ("the first column is
+    # what you get by leaving it empty"). Without it a copied template, or a
+    # compose `${VAR:-}` passthrough, handed `""` to `SEND_TRANSPORT` and
+    # `EMBED_PROVIDER` — both of which refuse an empty name — so leaving a
+    # documented switch blank stopped the API instead of defaulting it.
+    model_config = SettingsConfigDict(env_prefix="", extra="ignore", env_ignore_empty=True)
 
     database_url: str = Field(alias="DATABASE_URL")
     """Postgres DSN. SQLAlchemy/psycopg3 form: postgresql+psycopg://..."""

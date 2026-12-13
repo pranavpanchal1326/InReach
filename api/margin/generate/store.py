@@ -34,6 +34,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin.deliver import guard
 from margin.generate.compose import Composition
 from margin.generate.evidence import Selection
 from margin.generate.gates import GateReport, Verdict
@@ -236,6 +237,29 @@ _DRAFT = text(
     """
 )
 
+#: The address the letter would go to, if it went. The same ordering and the
+#: same suppression test as `deliver.outbox._ADDRESS`, over the wider
+#: ADR-0006 set, so the review screen can say "this is a guess" before the
+#: approve button finds out. `sendable` is computed from the status rather
+#: than filtered on, because a guessed address is exactly the case to show.
+_BEST_ADDRESS = text(
+    """
+    SELECT ec.address, ec.status, ec.confidence, ec.pattern, ec.found_via
+      FROM email_candidate ec
+     WHERE ec.person_id = CAST(:p AS uuid)
+       AND ec.status = ANY(:statuses)
+       AND ec.bounced_at IS NULL
+       AND NOT EXISTS (
+             SELECT 1 FROM suppression s
+              WHERE s.address_sha256 = ec.address_sha256
+                 OR s.domain = lower(split_part(ec.address, '@', 2))
+           )
+     ORDER BY (ec.status = 'confirmed') DESC, (ec.status = 'inferred') DESC,
+              ec.confidence DESC, ec.address
+     LIMIT 1
+    """
+)
+
 _SENTENCES = text(
     "SELECT ordinal, text FROM draft_sentence "
     " WHERE draft_id = CAST(:draft_id AS uuid) ORDER BY ordinal"
@@ -294,6 +318,39 @@ def provenance_map(session: Session, draft_id: str) -> dict[int, list[dict[str, 
     return out
 
 
+def best_address(session: Session, person_id: str) -> dict[str, Any] | None:
+    """The address a letter to this person would use, and whether it can leave.
+
+    ADR-0006: chosen from the draftable set, so a guess is returned — and
+    marked `sendable: false` — rather than hidden. `None` when M2 found
+    nothing usable or the person has opted out.
+    """
+    best = session.execute(
+        _BEST_ADDRESS, {"p": person_id, "statuses": list(guard.DRAFTABLE_STATUSES)}
+    ).mappings().first()
+    if best is None:
+        return None
+    return {
+        "address": best["address"],
+        "status": best["status"],
+        "confidence": float(best["confidence"] or 0.0),
+        "pattern": best["pattern"],
+        "found_via": best["found_via"],
+        "sendable": best["status"] in guard.SENDABLE_STATUSES,
+    }
+
+
+#: The sentences an author has rewritten (`margin.generate.revise`). Read from
+#: the edit's own event, so there is no second record of it to disagree with.
+_EDITED = text(
+    """
+    SELECT DISTINCT (payload ->> 'ordinal')::int AS ordinal
+      FROM outreach_event
+     WHERE draft_id = CAST(:draft_id AS uuid) AND type = 'edited'
+    """
+)
+
+
 def read_draft(session: Session, draft_id: str) -> dict[str, Any] | None:
     """Everything §5.4 renders and everything §5.6 audits, in one dict.
 
@@ -310,6 +367,7 @@ def read_draft(session: Session, draft_id: str) -> dict[str, Any] | None:
         for r in session.execute(_SENTENCES, {"draft_id": draft_id}).all()
     ]
     provenance = provenance_map(session, draft_id)
+    edited = {int(r.ordinal) for r in session.execute(_EDITED, {"draft_id": draft_id})}
     gates = [
         {
             "gate": r["gate"],
@@ -323,6 +381,8 @@ def read_draft(session: Session, draft_id: str) -> dict[str, Any] | None:
     ]
     evidence = head["evidence"] or {}
     swap = next((g for g in gates if g["gate"] == "G7"), None)
+
+    address = best_address(session, str(head["person_id"]))
 
     return {
         "draft_id": str(head["draft_id"]),
@@ -342,10 +402,20 @@ def read_draft(session: Session, draft_id: str) -> dict[str, Any] | None:
             "company_id": str(head["company_id"]) if head["company_id"] else None,
             "company": head["company_name"],
             "domain": head["domain"],
+            # ADR-0006. `None` when M2 found nothing usable; otherwise the
+            # address approval would use, and whether it would be accepted.
+            "address": address,
         },
         "profile_id": str(head["profile_id"]),
         "sentences": [
-            {**s, "bindings": provenance.get(s["ordinal"], [])} for s in sentences
+            {
+                **s,
+                "bindings": provenance.get(s["ordinal"], []),
+                # Rewritten by its author. With no bindings, the author's own
+                # words; with some, the author's words around the facts kept.
+                "edited": s["ordinal"] in edited,
+            }
+            for s in sentences
         ],
         "body": "\n\n".join(s["text"] for s in sentences),
         # docs/06's UI contract, item by item.

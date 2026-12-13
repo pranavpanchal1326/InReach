@@ -52,6 +52,7 @@ from margin import quota, rank, work
 from margin.generate import compose as compose_mod
 from margin.generate import evidence as evidence_mod
 from margin.generate import gates as gates_mod
+from margin.generate import revise
 from margin.generate import store as draft_store
 from margin.handlers import register
 from margin.profile import store as profile_store
@@ -65,43 +66,13 @@ log = logging.getLogger("margin.handlers.generation")
 #: and not of this loop.
 MAX_REGENERATIONS: Final = 2
 
-_RECIPIENT = text(
-    """
-    SELECT p.person_id, p.entity_id AS person_entity, p.name AS person_name,
-           p.public_role,
-           c.company_id, c.entity_id AS company_entity, c.name AS company_name,
-           c.tech_csv
-      FROM person p
-      LEFT JOIN affiliation a ON a.person_id = p.person_id AND a.valid_to IS NULL
-      LEFT JOIN company c ON c.company_id = a.company_id
-     WHERE p.person_id = CAST(:person_id AS uuid)
-     LIMIT 1
-    """
-)
-
-_USER = text(
-    """
-    SELECT u.display_name, u.email, s.signature, s.never_mention
-      FROM app_user u
-      LEFT JOIN user_setting s ON s.user_id = u.user_id
-     WHERE u.user_id = CAST(:user_id AS uuid)
-     LIMIT 1
-    """
-)
-
-#: Facts about a draft's subjects, with everything the gates need — including
-#: the retracted and expired ones, because G5's job is to find them. A query
-#: that filtered them out would make the gate unable to fail.
-_FACTS_FOR_GATING = text(
-    """
-    SELECT f.fact_id, f.predicate, f.object_json, f.valid_from, f.valid_to,
-           f.retracted_at, f.confidence, f.evidence_span,
-           s.url AS source_url, s.kind AS source_kind
-      FROM fact f
-      JOIN source s ON s.source_id = f.source_id
-     WHERE f.subject_id = ANY(CAST(:entities AS uuid[]))
-    """
-)
+#: Shared with `margin.generate.revise`, which re-gates a stored draft with the
+#: same three reads generation gates a new one with. One definition, so the two
+#: paths cannot drift — they had: the re-gate read the profile's never-mention
+#: list and not the settings'.
+_RECIPIENT = revise.RECIPIENT
+_USER = revise.USER_SETTINGS
+_FACTS_FOR_GATING = revise.FACTS_FOR_GATING
 
 _DRAFT_HEAD = text(
     """
@@ -408,52 +379,14 @@ def gate(session: Session, lease: Lease) -> dict[str, Any]:
             "after": str(draft_id),
         }
 
-    stored = draft_store.read_draft(session, str(draft_id))
-    if stored is None:
+    report = revise.regate(
+        session,
+        draft_id=str(draft_id),
+        user_id=str(head["user_id"]),
+        person_id=str(head["person_id"]),
+    )
+    if report is None:
         return {"gated": 0, "reason": f"no draft {draft_id}"}
-
-    profile = profile_store.current(session, str(head["user_id"])) or {}
-    recipient = session.execute(
-        _RECIPIENT, {"person_id": str(head["person_id"])}
-    ).mappings().first()
-    # `recipient or {}` is a `RowMapping` or a bare `{}`, and the empty dict
-    # has no key type — so `.get("person_entity")` has nothing to resolve
-    # against. Materialising it once gives the lookups a type and reads better
-    # than repeating the fallback twice.
-    person: dict[str, Any] = dict(recipient or {})
-    entities = [
-        str(e)
-        for e in (person.get("person_entity"), person.get("company_entity"))
-        if e
-    ]
-    all_facts = [
-        dict(r) for r in session.execute(_FACTS_FOR_GATING, {"entities": entities}).mappings()
-    ]
-
-    composition = compose_mod.Composition(
-        subject=stored["subject"] or "",
-        sentences=tuple(
-            compose_mod.Sentence(
-                text=s["text"],
-                bindings=tuple(
-                    compose_mod.Binding(
-                        fact_id=b["fact_id"], span=(b["span"][0], b["span"][1])
-                    )
-                    for b in s["bindings"]
-                ),
-            )
-            for s in stored["sentences"]
-        ),
-        model=stored["model"],
-    )
-    constraints = profile.get("constraints") or {}
-    report = gates_mod.run(
-        composition,
-        facts=all_facts,
-        never_mention=tuple(constraints.get("never_mention") or ()),
-        voice=profile.get("voice") or {},
-    )
-    draft_store._write_gates(session, str(draft_id), report.verdicts)
     if not report.passed and head["state"] == "review":
         session.execute(
             text("UPDATE draft SET state = 'held' WHERE draft_id = CAST(:d AS uuid)"),

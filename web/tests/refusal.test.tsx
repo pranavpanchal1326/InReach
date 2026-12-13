@@ -62,7 +62,7 @@ describe('a 401', () => {
   it('asks the person to sign in, and links to where', async () => {
     await show(
       <Refusal
-        error={problem(401, 'Unauthorised', 'Sign in with a magic link (§11.2).')}
+        error={problem(401, 'Unauthorised', 'Sign in to continue.')}
         noun="list"
       />,
     );
@@ -76,8 +76,8 @@ describe('a 401', () => {
   });
 
   it('does not put the problem document in front of the person', async () => {
-    await show(<Refusal error={problem(401, 'Unauthorised', 'Sign in with a magic link (§11.2).')} noun="list" />);
-    expect(screen.queryByText(/§11\.2/)).toBeNull();
+    await show(<Refusal error={problem(401, 'Unauthorised', 'Sign in to continue.')} noun="list" />);
+    expect(screen.queryByText('Sign in to continue.')).toBeNull();
     expect(screen.queryByText(/did not load/)).toBeNull();
   });
 });
@@ -86,7 +86,7 @@ describe("the list's 409", () => {
   it('is onboarding, not a conflict: it asks for the résumé', async () => {
     await show(
       <Refusal
-        error={problem(409, 'No profile', 'POST /profile with résumé text first (§5.1).')}
+        error={problem(409, 'No profile', 'No profile yet. POST /profile with your résumé text first: the list ranks every founder against it.')}
         noun="list"
       />,
     );
@@ -97,11 +97,12 @@ describe("the list's 409", () => {
   it('never shows an HTTP verb to someone who cannot type one', async () => {
     await show(
       <Refusal
-        error={problem(409, 'No profile', 'POST /profile with résumé text first (§5.1).')}
+        error={problem(409, 'No profile', 'No profile yet. POST /profile with your résumé text first: the list ranks every founder against it.')}
         noun="list"
       />,
     );
-    expect(screen.queryByText(/POST \/profile/)).toBeNull();
+    expect(screen.queryByText(/\bPOST\b|\/profile/)).toBeNull();
+    expect(screen.queryByText(/ranks every founder against it/)).toBeNull();
   });
 });
 

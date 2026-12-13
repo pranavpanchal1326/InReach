@@ -20,13 +20,16 @@
 
 import type {
   Draft,
+  EditedDraft,
   ListResponse,
   ListRow,
+  PersonResponse,
   MagicLink,
   Me,
   OutboxResponse,
   ProfileResponse,
   QueueResponse,
+  ThreadsResponse,
   Tier,
 } from '../lib/api/schema';
 
@@ -62,6 +65,7 @@ function row(
     signal: [0, 1, 2, 5, 8, 6, 3, 1],
     address_status: 'confirmed',
     has_address: true,
+    sendable: true,
     draft: null,
     computed_at: '2026-03-10T06:00:00+00:00',
     ...partial,
@@ -137,6 +141,7 @@ export const LIST: ListResponse = {
       // The row that cannot be written to at all, shown rather than hidden.
       address_status: null,
       has_address: false,
+      sendable: false,
     }),
   ],
   total: 3,
@@ -166,11 +171,20 @@ export const DRAFT: Draft = {
     company_id: 'c-1',
     company: 'Paylark',
     domain: 'paylark.example',
+    address: {
+      address: 'aditi@paylark.example',
+      status: 'confirmed',
+      confidence: 0.97,
+      pattern: 'first',
+      found_via: 'discovery',
+      sendable: true,
+    },
   },
   profile_id: 'pr-3',
   sentences: [
     {
       ordinal: 0,
+      edited: false,
       text: 'Hi Aditi — saw you moved billing off Stripe to Razorpay in March.',
       bindings: [
         {
@@ -190,11 +204,12 @@ export const DRAFT: Draft = {
     },
     {
       ordinal: 1,
+      edited: false,
       text: 'I did the same migration last year; the webhook replay was the painful part.',
       bindings: [
         {
           fact_id: 'f-2',
-          span: [6, 33],
+          span: [6, 34],
           predicate: 'overlapped_at',
           object_text: 'You overlapped at Paylark for 18 months',
           source_url: null,
@@ -211,11 +226,13 @@ export const DRAFT: Draft = {
       // No binding at all: §5.4 draws this with the danger hairline, because
       // an unsourced claim is the one thing the screen must not let past.
       ordinal: 2,
+      edited: false,
       text: 'Congrats on the Series A.',
       bindings: [],
     },
     {
       ordinal: 3,
+      edited: false,
       text: 'You are hiring a backend engineer — I write Go and Postgres.',
       bindings: [
         {
@@ -250,7 +267,14 @@ export const DRAFT: Draft = {
         },
       ],
     },
-    { ordinal: 4, text: 'Worth fifteen minutes this week?', bindings: [] },
+    {
+      // Rewritten by the author (`e`): their own words, asserting nothing, so
+      // it needs no citation and passes. Drawn with the "your words" mark.
+      ordinal: 4,
+      text: 'Would a short call next week work?',
+      bindings: [],
+      edited: true,
+    },
   ],
   body: '',
   provenance_map: {},
@@ -340,6 +364,13 @@ export const DRAFT: Draft = {
 };
 
 DRAFT.body = DRAFT.sentences.map((s) => s.text).join('\n\n');
+
+/** `PATCH /draft/{id}/sentences/4`'s answer for the ask above: the author's own
+ *  words, nothing kept or dropped because nothing was cited, still passing. */
+export const EDITED: EditedDraft = {
+  ...DRAFT,
+  edit: { ordinal: 4, changed: true, kept: [], dropped: [], passed: true, failed_gate: null },
+};
 DRAFT.provenance_map = Object.fromEntries(
   DRAFT.sentences.filter((s) => s.bindings.length > 0).map((s) => [String(s.ordinal), s.bindings]),
 );
@@ -443,10 +474,93 @@ export const OUTBOX: OutboxResponse = {
       rfc_message_id: '<original-0003@example.invalid>',
       thread_id: null,
     },
+    {
+      // Approved, not yet claimed: the one state a letter can be withdrawn
+      // from, so the story shows the action where it exists.
+      outbox_id: 'o-4',
+      draft_id: 'd-9',
+      state: 'queued',
+      recipient: 'founder@m8drill04.invalid',
+      domain: 'm8drill04.invalid',
+      subject: 'the onboarding funnel',
+      person: 'Ishaan Verma',
+      company: 'Kettlebook',
+      attempts: 0,
+      created_at: '2026-03-10T04:30:00+00:00',
+      sent_at: null,
+      not_before: '2026-03-10T04:30:00+00:00',
+      bounce_class: null,
+      dsn_status: null,
+      last_error: null,
+      provider_msg_id: null,
+      rfc_message_id: '<original-0004@example.invalid>',
+      thread_id: null,
+    },
   ],
   counts: { sent: 12, bounced: 1, uncertain: 1, queued: 2 },
   needs_adjudication: 1,
   trace_id: 'trace-outbox',
+};
+
+/**
+ * `GET /threads` — S5's replies. Ordered as the server orders them: the reply
+ * nobody could classify first, because it is the one that needs a person.
+ * Below the rate threshold on purpose, so the story draws the caveat rather
+ * than a percentage computed over twelve letters.
+ */
+export const THREADS: ThreadsResponse = {
+  threads: [
+    {
+      thread_id: 't-3',
+      state: 'replied',
+      person_id: 'p-9',
+      person_name: 'Rohan Iyer',
+      company_name: 'Ferncast',
+      inbound: 1,
+      last_class: 'unclear',
+      referrals: 0,
+      last_event_at: '2026-03-09T16:20:00+00:00',
+      snooze_until: null,
+    },
+    {
+      thread_id: 't-1',
+      state: 'replied',
+      person_id: 'p-1',
+      person_name: 'Aditi Rao',
+      company_name: 'Paylark',
+      inbound: 2,
+      last_class: 'referral',
+      referrals: 1,
+      last_event_at: '2026-03-08T10:05:00+00:00',
+      snooze_until: null,
+    },
+    {
+      thread_id: 't-2',
+      state: 'open',
+      person_id: 'p-4',
+      person_name: 'Meera Pillai',
+      company_name: 'Lumen Ledger',
+      inbound: 0,
+      last_class: null,
+      referrals: 0,
+      last_event_at: '2026-03-05T07:40:00+00:00',
+      snooze_until: null,
+    },
+  ],
+  counts: { replied: 2, open: 9, bounced: 1 },
+  reply_rate: {
+    sent: 12,
+    replies: 2,
+    by_class: { auto_reply: 1, referral: 1, unclear: 1 },
+    excluded_from_numerator: { auto_reply: 1 },
+    unclear: 1,
+    unclassified: 0,
+    rate: null,
+    earned: false,
+    threshold: 200,
+    why_not_earned:
+      'A reply rate is reported once 200 letters have been sent; 12 have. The counts are real; a ratio over so few is not.',
+  },
 };
 
 /**
@@ -551,6 +665,7 @@ export const PROFILE: ProfileResponse = {
 export const MAGIC_LINK: MagicLink = {
   issued: true,
   expires_at: '2026-03-02T09:20:00+05:30',
+  delivery: 'none',
   trace_id: 't-magic-1',
 };
 
@@ -606,3 +721,141 @@ export function manyRows(n: number): ListResponse {
   for (const r of rows) tiers[r.tier] += 1;
   return { ...LIST, rows, tiers, total: n, scored: n };
 }
+
+/**
+ * S3's founder: the list's first row, opened. Awkward on purpose in the three
+ * ways the screen exists for — an ended affiliation, a résumé line with no
+ * dates, and an abstained axis — plus one retracted fact and one fact that
+ * is no longer true. `as_of` is pinned so the bars are the same every run.
+ */
+export const PERSON: PersonResponse = {
+  person: { person_id: 'p-1', name: 'Aditi Rao', role: 'CTO & co-founder' },
+  company: {
+    company_id: 'c-1',
+    name: 'Paylark',
+    domain: 'paylark.example',
+    sector: 'fintech.payments',
+    hq_city: 'Bengaluru',
+    description: 'Recurring payments for Indian SaaS: UPI autopay, mandates and retries.',
+    tech: 'Go,Postgres,Kubernetes',
+  },
+  score: {
+    person_id: 'p-1',
+    company_id: 'c-1',
+    fit: axis(0.81, [{ axis: 'fit', text: 'same Go and Postgres stack', id: 'f-1' }]),
+    warrant: axis(0.74, [
+      { axis: 'warrant', text: 'You were at Paylark (2023 – Present), and so is Aditi Rao.', id: 'profile:120' },
+    ]),
+    receptivity: {
+      value: null,
+      abstained: true,
+      reasons: [],
+      note: 'no careers page, so no stated need to read',
+    },
+    blended: 0.75,
+    abstentions: ['receptivity'],
+    weights: { fit: 0.3333, warrant: 0.3333, receptivity: 0.3333 },
+    fitted: false,
+  },
+  address: {
+    address: 'aditi@paylark.example',
+    status: 'confirmed',
+    confidence: 0.97,
+    pattern: 'first',
+    found_via: 'discovery',
+    sendable: true,
+  },
+  affiliations: [
+    {
+      company_id: 'c-9',
+      company: 'Ledgerline',
+      role: 'Senior Engineer',
+      from: '2017-07-01',
+      to: '2020-12-31',
+      current: false,
+    },
+    {
+      company_id: 'c-1',
+      company: 'Paylark',
+      role: 'CTO & co-founder',
+      from: '2021-04-01',
+      to: null,
+      current: true,
+    },
+  ],
+  yours: [
+    { employer: 'Paylark', period: 'Mar 2023 - Present', from: '2023-01-01', to: null },
+    { employer: 'Tallyfold', period: 'Jun 2022 - Aug 2022', from: '2022-01-01', to: '2022-12-31' },
+    { employer: 'Open-source maintainer', period: null, from: null, to: null },
+  ],
+  overlaps: [{ company: 'Paylark', months: 39 }],
+  draft: { draft_id: 'd-1', state: 'review' },
+  timeline: [
+    {
+      fact_id: 'f-3',
+      predicate: 'has_open_role',
+      object: { value: 'Backend Engineer' },
+      text: 'Hiring a backend engineer (Go, Postgres)',
+      valid_from: '2026-03-04',
+      valid_to: null,
+      asserted_at: '2026-03-04T09:00:00+00:00',
+      retracted: false,
+      live: true,
+      confidence: 0.9,
+      extractor: 'careers@1',
+      source_url: 'https://paylark.example/careers',
+      source_kind: 'crawl',
+      fetched_at: '2026-03-04T09:00:00+00:00',
+    },
+    {
+      fact_id: 'f-1',
+      predicate: 'shipped',
+      object: { value: 'Moved billing from Stripe to Razorpay' },
+      text: 'Moved billing from Stripe to Razorpay',
+      valid_from: '2026-03-01',
+      valid_to: null,
+      asserted_at: '2026-03-02T09:00:00+00:00',
+      retracted: false,
+      live: true,
+      confidence: 0.85,
+      extractor: 'changelog@1',
+      source_url: 'https://paylark.example/changelog',
+      source_kind: 'crawl',
+      fetched_at: '2026-03-02T09:00:00+00:00',
+    },
+    {
+      fact_id: 'f-7',
+      predicate: 'raised_round',
+      object: { value: 'Seed, $4M' },
+      text: 'Raised a $4M seed round',
+      valid_from: '2026-02-15',
+      valid_to: null,
+      asserted_at: '2026-02-16T09:00:00+00:00',
+      retracted: true,
+      live: false,
+      confidence: 0.6,
+      extractor: 'rss_funding@1',
+      source_url: 'https://news.example/paylark-seed',
+      source_kind: 'rss',
+      fetched_at: '2026-02-16T09:00:00+00:00',
+    },
+    {
+      fact_id: 'f-8',
+      predicate: 'team_size',
+      object: { value: 12 },
+      text: null,
+      valid_from: '2025-06-01',
+      valid_to: '2026-01-01',
+      asserted_at: '2025-06-02T09:00:00+00:00',
+      retracted: false,
+      live: false,
+      confidence: 0.8,
+      extractor: 'yc_oss@1',
+      source_url: 'https://directory.example/paylark',
+      source_kind: 'json_api',
+      fetched_at: '2025-06-02T09:00:00+00:00',
+    },
+  ],
+  as_of: '2026-03-10',
+  trace_id: 'trace-person',
+};

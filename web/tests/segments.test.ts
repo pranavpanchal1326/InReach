@@ -29,7 +29,7 @@ function binding(span: [number, number], over: Partial<Binding> = {}): Binding {
 }
 
 function sentence(text: string, bindings: Binding[] = []): Sentence {
-  return { ordinal: 0, text, bindings };
+  return { ordinal: 0, text, bindings, edited: false };
 }
 
 describe('cut', () => {

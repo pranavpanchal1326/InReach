@@ -66,7 +66,7 @@ export function Shell(): React.ReactNode {
       <div className="main glass">
         <header className="topbar">
           <div className="crumb">
-            <b>{TITLE[path] ?? 'Draft'}</b>
+            <b>{TITLE[path] ?? (path.startsWith('/person/') ? 'Founder' : 'Draft')}</b>
           </div>
           {me.data && me.data.mailboxes.every((box) => box.status !== 'connected') ? (
             // §5.0: asked for at the moment it is needed, and until then

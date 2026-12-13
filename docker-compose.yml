@@ -5,6 +5,21 @@
 #
 #     API  http://localhost:8000      web  http://localhost:5173
 #
+# A fresh stack is not empty: the `seed` service lands the committed real
+# sample — 131 Indian YC startups and their current founders, `data/seed/` —
+# and the ticker then runs M2's address stage over it. Sign in, paste a
+# résumé, and the list has real companies on it within a couple of minutes.
+#
+# Letters are written by the `template` composer unless you choose a model.
+# For a local one, with no key and nothing leaving the machine:
+#
+#     COMPOSE_PROVIDER=ollama REPLY_CLASSIFIER=ollama \
+#       docker compose --profile local-model up --build
+#
+# which adds an Ollama server and pulls `OLLAMA_MODEL` (default
+# qwen2.5:7b-instruct, about 4.7 GB) before the API asks it for anything.
+# `COMPOSE_PROVIDER=groq` with `GROQ_API_KEY` set in `.env` is the hosted path.
+#
 # Those two ports, and the database's 55433, are `API_PORT`, `WEB_PORT` and
 # `DB_PORT` in `.env` if anything else on the machine already holds them. The
 # API's `CORS_ORIGINS` and the client's `VITE_API_BASE` are derived from them,
@@ -60,11 +75,27 @@ services:
     build: &image { context: ., dockerfile: api/Dockerfile }
     depends_on:
       db: { condition: service_healthy }
-    environment:
+    environment: &migrate-env
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?}@db:5432/margin
       # `config.py` requires it at import; alembic never reads it.
       TICK_TOKEN: ${TICK_TOKEN:?set TICK_TOKEN in .env — see .env.example}
     command: ['python', '-m', 'alembic', 'upgrade', 'head']
+    restart: 'no'
+
+  # The real sample, loaded once per dataset version. One-shot like
+  # `migrate`, and idempotent twice over (`margin/seed.py`): the loaded
+  # version is recorded, and underneath that every company, founder and fact
+  # is matched rather than duplicated — so it runs on every `up` and costs a
+  # second after the first. It queues M2's `enrich` stage for each company
+  # with artefact discovery off; the ticker below does the rest.
+  seed:
+    build: *image
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # The same two values `migrate` takes, by reference: one fewer copy of the
+    # database URL, whose interpolated password secret scanners read as one.
+    environment: *migrate-env
+    command: ['python', '-m', 'margin.seed', 'load']
     restart: 'no'
 
   api:
@@ -95,6 +126,26 @@ services:
       # suite turns them off: bringing up a dev environment should not begin
       # by crawling somebody else's newsroom. Turn it on deliberately.
       INGEST_ENABLED: 'false'
+      # `.env.example`'s switches, passed through. Compose reads `.env` only
+      # to interpolate this file; a variable that is not named here never
+      # reaches the container, so these were documented and inert. Empty
+      # means the default (`config.py` ignores empty values), and
+      # `SEND_ENABLED` is deliberately not among them — see the header.
+      COMPOSE_PROVIDER: ${COMPOSE_PROVIDER:-}
+      EMBED_PROVIDER: ${EMBED_PROVIDER:-}
+      RERANK_PROVIDER: ${RERANK_PROVIDER:-}
+      ENTAILMENT_PROVIDER: ${ENTAILMENT_PROVIDER:-}
+      PERPLEXITY_PROVIDER: ${PERPLEXITY_PROVIDER:-}
+      REPLY_CLASSIFIER: ${REPLY_CLASSIFIER:-}
+      REPLY_INBOX: ${REPLY_INBOX:-}
+      SEND_TRANSPORT: ${SEND_TRANSPORT:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DATA_GOV_API_KEY: ${DATA_GOV_API_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # Where the `local-model` profile's server answers. Harmless without the
+      # profile: nothing calls it unless a provider above says `ollama`.
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434/api/chat}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
     ports: ['${API_PORT:-8000}:8000']
 
   # The local stand-in for `.github/workflows/tick.yml`.
@@ -148,6 +199,40 @@ services:
     command: ['sh', '-c', 'npm ci && npm run dev -- --host 0.0.0.0']
     ports: ['${WEB_PORT:-5173}:5173']
 
+  # ── `--profile local-model` ────────────────────────────────────────────
+  # A local model for `COMPOSE_PROVIDER=ollama` and `REPLY_CLASSIFIER=ollama`:
+  # §7.8's fallback, and F17's recommended reply classifier, with no key and
+  # nothing leaving the machine. Opt-in, because the model is gigabytes and
+  # the template composer needs none of it. CPU works; a GPU needs the
+  # `deploy.resources` block from Ollama's own Docker docs.
+  ollama:
+    profiles: [local-model]
+    # Not pinned to a release: Ollama ships often and the API this calls
+    # (`/api/chat`, `format: json`) has been stable across them. Pin it in a
+    # deployment that needs a reproducible model server.
+    image: ollama/ollama:latest
+    volumes: ['ollama:/root/.ollama']
+    healthcheck:
+      test: ['CMD', 'ollama', 'list']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Pulls the model once into the shared volume, then exits. The API is not
+  # made to wait for it — a letter asked for before the pull finishes fails
+  # its `generate` item and is retried on the next tick, which is the
+  # queue's ordinary behaviour.
+  ollama-pull:
+    profiles: [local-model]
+    image: ollama/ollama:latest
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ['ollama', 'pull', '${OLLAMA_MODEL:-qwen2.5:7b-instruct}']
+    restart: 'no'
+
 volumes:
   pgdata:
   webnode:
+  ollama:

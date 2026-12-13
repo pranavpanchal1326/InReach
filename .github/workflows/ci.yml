@@ -144,6 +144,29 @@ jobs:
         # these ever needs a database, it has stopped being a manifest check.
         run: python -m pytest -q -m no_db
 
+  secrets:
+    # §0.4: no key in the repository, ever. `.env` is ignored and
+    # `.env.example` must stay empty (`test_m11_deployment`), but those guard
+    # two files; this scans every commit for anything key-shaped. It runs the
+    # official image, pinned, as the runner's own user so git inside the
+    # container owns the checkout. `--redact` keeps a real finding out of the
+    # public log. `.gitleaksignore` lists the known false positives, each with
+    # its reason. `.pre-commit-config.yaml` runs the same check before a commit
+    # is made, which is where it is cheapest.
+    name: no secrets in history
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/repo" -w /repo \
+            zricethezav/gitleaks:v8.24.2 \
+            git /repo --redact --no-banner --verbose --gitleaks-ignore-path /repo
+
   schema:
     name: Appendix B diff (§11.13)
     runs-on: ubuntu-latest

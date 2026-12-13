@@ -129,8 +129,8 @@ def reply_rate(session: Session, user_id: str | None = None) -> dict[str, Any]:
             None
             if earned
             else (
-                f"§8.6 reports a reply rate once ≥ {MIN_SENT_FOR_A_RATE} letters have "
-                f"been sent; {sent} have. The counts above are real and the ratio is not."
+                f"A reply rate is reported once {MIN_SENT_FOR_A_RATE} letters have been "
+                f"sent; {sent} have. The counts are real; a ratio over so few is not."
             )
         ),
     }

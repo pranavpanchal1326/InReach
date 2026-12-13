@@ -25,6 +25,7 @@ against the code that imports it.
 
 from __future__ import annotations
 
+import base64
 import os
 import pathlib
 import shutil
@@ -358,3 +359,76 @@ def test_every_module_imports_inside_the_built_image() -> None:
         "modules failed to import inside the runtime image — the lock is "
         "missing a dependency:\n  " + "\n  ".join(lines[1:])
     )
+
+
+# ── the real sample and the documented switches ─────────────────────────
+
+
+def test_a_fresh_stack_seeds_the_real_sample_after_migrating() -> None:
+    """A stack that came up empty was the gap: compose turns `INGEST_ENABLED`
+    off, so nothing else ever put a company in the database."""
+    body = _compose_effective()
+    assert "\n  seed:" in body, "compose must load the committed sample"
+    seed_block = body.split("\n  seed:", 1)[1].split("\n  api:", 1)[0]
+    assert "margin.seed" in seed_block and "load" in seed_block
+    assert "migrate: { condition: service_completed_successfully }" in seed_block
+    assert "COPY --chown=margin:margin data/seed ./data/seed" in _dockerfile()
+    assert "MARGIN_SEED_PATH" in _dockerfile()
+
+
+def test_the_documented_switches_reach_the_api_container() -> None:
+    """Compose reads `.env` only to interpolate itself. A variable the `api`
+    service does not name never reaches the process, so `.env.example`'s
+    provider table was documentation for settings that could not be set."""
+    body = _compose_effective()
+    api_block = body.split("\n  api:", 1)[1].split("\n  ticker:", 1)[0]
+    for name in (
+        "COMPOSE_PROVIDER",
+        "EMBED_PROVIDER",
+        "RERANK_PROVIDER",
+        "ENTAILMENT_PROVIDER",
+        "PERPLEXITY_PROVIDER",
+        "REPLY_CLASSIFIER",
+        "REPLY_INBOX",
+        "SEND_TRANSPORT",
+        "GROQ_API_KEY",
+        "OLLAMA_URL",
+    ):
+        assert f"{name}: ${{{name}:-" in api_block, f"{name} is documented and not passed"
+
+
+def test_the_local_model_is_opt_in() -> None:
+    """Gigabytes of model weights must not be the price of `docker compose up`."""
+    body = _compose_effective()
+    for service in ("ollama", "ollama-pull"):
+        assert f"\n  {service}:" in body, f"compose has no {service} service"
+        head = body.split(f"\n  {service}:", 1)[1].lstrip("\n").splitlines()[0]
+        assert head.strip() == "profiles: [local-model]", (
+            f"{service} must sit behind the local-model profile"
+        )
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+def test_setup_writes_fresh_secrets_once_and_never_overwrites(tmp_path) -> None:
+    """`ops/setup.sh --env-only`: the one-step quick start, minus `up`.
+
+    An existing `.env` may hold the only MAILBOX_KEY that decrypts stored
+    grants, so a second run must leave it byte-for-byte alone.
+    """
+    (tmp_path / "ops").mkdir()
+    shutil.copy(ROOT / "ops" / "setup.sh", tmp_path / "ops" / "setup.sh")
+    shutil.copy(ENV_EXAMPLE, tmp_path / ".env.example")
+    run = [shutil.which("bash") or "bash", str(tmp_path / "ops" / "setup.sh"), "--env-only"]
+
+    subprocess.run(run, check=True, capture_output=True)  # noqa: S603
+    written = (tmp_path / ".env").read_text(encoding="utf-8")
+    values = dict(
+        line.split("=", 1) for line in written.splitlines() if line and not line.startswith("#")
+    )
+    assert len(values["TICK_TOKEN"]) >= 24, "config.py refuses a shorter tick token"
+    assert values["POSTGRES_PASSWORD"]
+    assert len(base64.b64decode(values["MAILBOX_KEY"])) == 32
+    assert not values.get("SEND_ENABLED"), "setup must never turn sending on"
+
+    subprocess.run(run, check=True, capture_output=True)  # noqa: S603
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == written

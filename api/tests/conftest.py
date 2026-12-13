@@ -36,6 +36,28 @@ sys.path.insert(0, str(API))
 #: survivorship test measure the wrong system.
 SEEDED = frozenset({"sector_node", "survivorship_rule", "alembic_version"})
 
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Refuse a run that needs Postgres and has none, before it starts.
+
+    Every database test used to *skip* when `DATABASE_URL` was unset, so a bare
+    `pytest` printed "1,324 skipped" and exited 0: a green that tested nothing,
+    for a developer or a CI step that forgot one variable (docs/23 P1.1).
+
+    `trylast` so this sees the selection after `-m` and `-k` have deselected:
+    `pytest -m no_db`, which needs no database, must still run without one.
+    """
+    if os.environ.get("DATABASE_URL"):
+        return
+    needs = [item for item in items if item.get_closest_marker("no_db") is None]
+    if needs:
+        raise pytest.UsageError(
+            f"DATABASE_URL is not set, and {len(needs)} of the {len(items)} selected "
+            "tests need Postgres. Start one with `bash ops/pg.sh up` and export "
+            "DATABASE_URL, or run only the database-free tests with `-m no_db`."
+        )
+
 TEST_TOKEN = "test-token-not-a-secret-0123456789"
 
 
@@ -48,7 +70,9 @@ def _admin_url(url: str) -> str:
 def database_url() -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
-        pytest.skip("DATABASE_URL is not set; run `bash ops/pg.sh up` first")
+        # Unreachable through a normal run — the collection hook above refuses
+        # first — and a failure rather than a skip if it is ever reached.
+        pytest.fail("DATABASE_URL is not set; run `bash ops/pg.sh up` first", pytrace=False)
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
             url = "postgresql+psycopg://" + url[len(prefix) :]

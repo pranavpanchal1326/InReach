@@ -798,7 +798,7 @@ def _record_address(
                 found_via="referral",
                 evidence_url=message_urn(message_id),
                 note=(
-                    "written out by the person who referred them (§11.4), in "
+                    "written out by the person who referred them, in "
                     + (
                         "the referral sentence itself"
                         if found_in == "sentence"

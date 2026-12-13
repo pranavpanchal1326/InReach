@@ -48,7 +48,7 @@ isn't written.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/numbers-dark.svg">
-  <img alt="At a glance: 11 milestones closed, 1,426 backend tests, 105 client tests, 38 tables, 8 generation gates, 6 of 9 screens built, 4 public sources, and 0 emails ever sent." src="docs/assets/readme/numbers-light.svg" width="100%">
+  <img alt="At a glance: 11 milestones closed, 1,458 backend tests, 117 client tests, 38 tables, 8 generation gates, 6 of 9 screens built, 4 public sources, and 0 emails ever sent." src="docs/assets/readme/numbers-light.svg" width="100%">
 </picture>
 
 ---
@@ -469,9 +469,24 @@ docker compose up --build
 | `db` | `localhost:55433` | Postgres 16 with `pgvector`, `ltree`, `pg_trgm` |
 | `ticker` | — | calls `POST /tick` every minute; the local stand-in for `tick.yml` |
 | `migrate` | — | runs `alembic upgrade head` once, then exits |
+| `seed` | — | loads the committed sample in `data/seed/` — 131 Indian YC startups and their current founders — then exits; a second `up` finds it loaded and does nothing |
 
 Then open the client, ask for a sign-in link, and follow it. In this development
-setup the link appears on screen instead of being emailed.
+setup the link appears on screen instead of being emailed. Paste a résumé and the
+list has real companies on it within a couple of minutes.
+
+Letters are written by a template until you choose a model, so nothing above
+needs a key or a download. For a local model, with no key and nothing leaving
+the machine:
+
+```bash
+COMPOSE_PROVIDER=ollama REPLY_CLASSIFIER=ollama \
+  docker compose --profile local-model up --build
+```
+
+That adds an Ollama server and pulls `OLLAMA_MODEL` (default
+`qwen2.5:7b-instruct`, about 4.7 GB) before the API asks it for anything.
+`COMPOSE_PROVIDER=groq` with `GROQ_API_KEY` in `.env` is the hosted path.
 
 > [!TIP]
 > **Ports already taken?** Set `API_PORT`, `WEB_PORT` or `DB_PORT` in `.env`, or
@@ -491,6 +506,9 @@ setup the link appears on screen instead of being emailed.
 [`docs/24-deployment.md`](docs/24-deployment.md) covers deployment. The second
 half of `.env.example` lists every setting a real host needs, including the
 eight that decide whether this generates real letters or fills in a template.
+It also covers the repository variables that switch on the scheduled tick and
+the nightly backup (`TICK_ENABLED`, `BACKUP_ENABLED`; both off until set) and
+the public site's three build settings.
 
 ---
 
@@ -523,7 +541,7 @@ export DATABASE_URL=...  TICK_TOKEN=...
 cd web
 npm ci
 npm run dev                 # set VITE_API_BASE
-npm test                    # 105 tests
+npm test                    # 117 tests
 npm run typecheck
 node scripts/gate.mjs       # all five design rules
 npx playwright test --update-snapshots
@@ -539,12 +557,12 @@ process won't start until you set them, rather than guessing. The test suite
 needs a real Postgres. Nothing mocks the database, because most of what the tests
 check is a constraint the database itself enforces.
 
-> [!CAUTION]
-> **Without `DATABASE_URL`, the suite skips 1,399 of its 1,426 tests and still
-> exits 0.** This is a known trap, recorded in
-> [`docs/23`](docs/23-release-readiness-gaps.md). A passing run without a
-> database has checked the manifest and nothing else. CI is safe, because its
-> schema job runs a database container, but a release script would not be.
+> [!NOTE]
+> **Without `DATABASE_URL`, the suite refuses to run** rather than skipping its
+> database tests and exiting 0, which it used to do. `pytest -m no_db` runs the
+> part that needs no database: the manifests and the contract checks. The trap
+> and its fix are recorded in
+> [`docs/23`](docs/23-release-readiness-gaps.md) P1.1.
 
 <details>
 <summary><b>Regenerating the diagrams in this README</b></summary>
@@ -569,15 +587,24 @@ Every change runs all of these. They mean something only together:
 
 ```text
 All checks passed!                                            (ruff)
-Success: no issues found in 99 source files                   (mypy)
-1426 passed                                                   (pytest, with a database)
+Success: no issues found in 101 source files                  (mypy)
+1457 passed, 1 skipped                                        (pytest, with a database)
 No new upgrade operations detected.                           (alembic check)
 ok  Appendix B and appendix_b.lock.json match
     `alembic upgrade head` (38 tables)                        (schema_summary)
-ok  12 migration(s) unchanged since they were frozen          (freeze_migrations)
-105 passed                                                    (vitest)
+ok  13 migration(s) unchanged since they were frozen          (freeze_migrations)
+117 passed                                                    (vitest)
 PASS  5 of 5 rules enforced; 1 extra check beyond §6.6        (gate.mjs)
+INF no leaks found                                            (gitleaks, whole history)
 ```
+
+The one skip is the import sweep inside the built image, which needs Docker:
+`docker build -f api/Dockerfile -t inreach-api:local .`, then run the suite with
+`MARGIN_DOCKER_TESTS=1`.
+
+The same `gitleaks` scan runs before each commit if you install the hook
+(`pip install pre-commit && pre-commit install`; it is in
+[`.pre-commit-config.yaml`](.pre-commit-config.yaml)).
 
 The design gate has five rules, and each one fails the build:
 
@@ -739,7 +766,7 @@ InReach/
 ├── api/                  the control plane, the schema of record, and every stage of the pipeline
 │   ├── margin/           ingest · facts · er · emails · retrieval · profile · generate · deliver · replies · ops
 │   ├── migrations/       12 forward-only migrations, frozen by hash
-│   └── tests/            68 test modules, run against a real Postgres
+│   └── tests/            73 test modules, run against a real Postgres
 ├── web/                  the React client and the five-rule design gate
 │   ├── src/screens/      s0-connect · s1-intake · s2-list · s4-review · s5-outbox · s8-settings
 │   └── visual/baselines/ the screenshots CI diffs, and this README shows
@@ -751,8 +778,8 @@ InReach/
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 38-table schema of record, 12 migrations, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop · about 37,800 lines across 68 test modules | §7, §11.13, Appendix B |
-| [web/](web/) | the React client (S0, S1, S2, S4, S5, S8, the keymap registry, the palette) and the five-rule CI design gate · 105 tests | §6, §6.6 |
+| [api/](api/) | the control plane (`POST /tick`), the 38-table schema of record, 13 migrations, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop · about 37,800 lines across 73 test modules | §7, §11.13, Appendix B |
+| [web/](web/) | the React client (S0, S1, S2, S4, S5, S8, the keymap registry, the palette) and the five-rule CI design gate · 117 tests | §6, §6.6 |
 | [docs/](docs/) | the design language, screens, components, flow and voice, art direction, the gap register, deployment | §6 |
 | [docs/adr/](docs/adr/) | five decision records, each closing a numbered gap | Appendix F |
 | [eval/](eval/) | the retrieval and gate harnesses, and the committed results | §8 |

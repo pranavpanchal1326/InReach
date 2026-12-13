@@ -11,16 +11,27 @@
  * and that is the one interaction on this screen that gets a banner rather
  * than a table cell. A number that must be zero, shown as one state among
  * seven, is a number nobody looks at.
+ *
+ * **Replies sit above the letters**, because a reply is what the letters were
+ * for. One row per conversation from `GET /threads`, the one nobody could
+ * classify first; and the reply rate is drawn as counts with the server's
+ * caveat until enough letters have gone for a ratio to mean anything — a
+ * percentage over twelve letters is noise dressed as a result.
+ *
+ * **A queued letter can be withdrawn** (docs/23 P1.9): the approval is taken
+ * back, the draft returns to review, and nothing will claim the row. Once a
+ * tick has leased it the server refuses, because it may already have left.
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Pill } from '../../components/atoms';
 import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { api } from '../../lib/api/client';
-import type { OutboxRow } from '../../lib/api/schema';
-import { ago, shortDate } from '../../lib/format';
+import type { OutboxRow, ThreadsResponse } from '../../lib/api/schema';
+import { ago, percent, shortDate } from '../../lib/format';
 import { useKeymap } from '../../lib/keyboard/useKeymap';
 
 const TONE: Record<string, 'ok' | 'warn' | 'danger' | 'quiet'> = {
@@ -31,6 +42,18 @@ const TONE: Record<string, 'ok' | 'warn' | 'danger' | 'quiet'> = {
   failed: 'danger',
   suppressed: 'warn',
   uncertain: 'warn',
+  withdrawn: 'quiet',
+};
+
+/** The reply classes, as a reader says them. `replies/classify.py::CLASSES`. */
+const REPLY: Record<string, { label: string; tone: 'ok' | 'warn' | 'danger' | 'quiet' }> = {
+  positive: { label: 'interested', tone: 'ok' },
+  referral: { label: 'referred you on', tone: 'ok' },
+  later: { label: 'later', tone: 'quiet' },
+  decline: { label: 'declined', tone: 'quiet' },
+  auto_reply: { label: 'auto-reply', tone: 'quiet' },
+  bounce: { label: 'bounced', tone: 'danger' },
+  unclear: { label: 'unclear — needs you', tone: 'warn' },
 };
 
 export function OutboxScreen(): React.ReactNode {
@@ -47,11 +70,27 @@ export function OutboxScreen(): React.ReactNode {
     refetchInterval: 60_000,
   });
 
+  const threads = useQuery({
+    queryKey: ['threads'],
+    queryFn: () => api.threads(),
+    refetchInterval: 60_000,
+  });
+
+  const withdraw = useMutation({
+    mutationFn: (outboxId: string) => api.withdraw(outboxId),
+    onSuccess: (result) => {
+      say(`Withdrawn. The letter to ${result.recipient} will not send; its draft is back in review.`);
+      void client.invalidateQueries({ queryKey: ['outbox'] });
+      void client.invalidateQueries({ queryKey: ['queue'] });
+    },
+    onError: (error: Error) => say(error.message),
+  });
+
   const adjudicate = useMutation({
     mutationFn: (input: { id: string; verdict: 'delivered' | 'not_delivered' }) =>
       api.adjudicate(input.id, input.verdict, 'adjudicated from S5', `adj:${input.id}`),
     onSuccess: () => {
-      say('Recorded. The row leaves `uncertain` and is never retried silently.');
+      say('Recorded. That letter will not be retried without you.');
       void client.invalidateQueries({ queryKey: ['outbox'] });
     },
     onError: (error: Error) => say(error.message),
@@ -85,7 +124,7 @@ export function OutboxScreen(): React.ReactNode {
         <span className="grow">
           {needs > 0
             ? `${needs} message${needs === 1 ? '' : 's'} with no determinable outcome. ` +
-              'Nothing retries them: §7.10 asks you.'
+              'Nothing retries them on its own; only you can say whether they arrived.'
             : 'Nothing uncertain. Every row has an outcome.'}
         </span>
         {needs > 0 ? (
@@ -95,6 +134,9 @@ export function OutboxScreen(): React.ReactNode {
         ) : null}
       </div>
 
+      <Replies data={threads.data} failed={threads.isError} />
+
+      <h2 className="outbox-h">Letters</h2>
       <div className="chips">
         <button
           type="button"
@@ -148,7 +190,20 @@ export function OutboxScreen(): React.ReactNode {
               <td className="num">
                 {row.sent_at ? ago(row.sent_at) : `queued ${shortDate(row.created_at)}`}
               </td>
-              <td>{outcome(row, adjudicate.mutate, adjudicate.isPending)}</td>
+              <td>
+                {row.state === 'queued' ? (
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    disabled={withdraw.isPending}
+                    onClick={() => withdraw.mutate(row.outbox_id)}
+                  >
+                    Withdraw
+                  </button>
+                ) : (
+                  outcome(row, adjudicate.mutate, adjudicate.isPending)
+                )}
+              </td>
             </tr>
           ))}
           {messages.length === 0 ? (
@@ -159,6 +214,68 @@ export function OutboxScreen(): React.ReactNode {
         </tbody>
       </table>
     </div>
+  );
+}
+
+function Replies({
+  data,
+  failed,
+}: {
+  data: ThreadsResponse | undefined;
+  failed: boolean;
+}): React.ReactNode {
+  if (failed) {
+    return (
+      <section className="replies" aria-labelledby="s5-replies">
+        <h2 id="s5-replies" className="outbox-h">Replies</h2>
+        <p className="replies-rate">Replies could not be read just now; the letters below are current.</p>
+      </section>
+    );
+  }
+  if (!data) return null;
+  const { threads, reply_rate: rate } = data;
+  return (
+    <section className="replies" aria-labelledby="s5-replies">
+      <h2 id="s5-replies" className="outbox-h">
+        Replies
+      </h2>
+      <p className="replies-rate">
+        <b>{rate.replies}</b> {rate.replies === 1 ? 'reply' : 'replies'} to <b>{rate.sent}</b>{' '}
+        {rate.sent === 1 ? 'letter' : 'letters'}
+        {rate.earned ? ` · ${percent(rate.rate)} reply rate` : ''}
+        {!rate.earned && rate.why_not_earned ? (
+          <span className="replies-why"> · {rate.why_not_earned}</span>
+        ) : null}
+      </p>
+      {threads.length === 0 ? (
+        <p className="replies-rate">No conversations yet. A reply lands here the tick after it arrives.</p>
+      ) : (
+        <ul className="threads">
+          {threads.map((thread) => {
+            const reply = thread.last_class ? REPLY[thread.last_class] : undefined;
+            return (
+              <li key={thread.thread_id} className="thread">
+                <span className="grow">
+                  <Link to="/person/$personId" params={{ personId: thread.person_id }}>
+                    {thread.person_name}
+                  </Link>
+                  {thread.company_name ? <span className="thread-co"> · {thread.company_name}</span> : null}
+                </span>
+                <Pill tone={reply?.tone ?? 'quiet'}>
+                  {reply?.label ?? (thread.inbound > 0 ? thread.last_class ?? 'replied' : 'no reply yet')}
+                </Pill>
+                {thread.referrals > 0 ? (
+                  <span className="thread-meta">
+                    {thread.referrals} referral{thread.referrals === 1 ? '' : 's'}
+                  </span>
+                ) : null}
+                <span className="thread-meta num">{ago(thread.last_event_at)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

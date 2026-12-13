@@ -68,7 +68,10 @@ export interface ListRow {
   /** One count per bucket, oldest first. §5.2's signal strip. */
   signal: number[];
   address_status: string | null;
+  /** An address a letter can be drafted to — confirmed, inferred, or a guess. */
   has_address: boolean;
+  /** Whether the outbox would accept the letter. A guess has an address and is not sendable. */
+  sendable: boolean;
   draft: { draft_id: string; state: string } | null;
   computed_at: string | null;
 }
@@ -107,7 +110,25 @@ export interface Sentence {
   ordinal: number;
   text: string;
   bindings: Binding[];
+  /** Rewritten by its author. With no bindings, the author's own words. */
+  edited: boolean;
 }
+
+/** What `PATCH /draft/{id}/sentences/{n}` did. `margin/generate/revise.py`. */
+export interface EditOutcome {
+  ordinal: number;
+  /** False when the text sent was the text already there. */
+  changed: boolean;
+  /** Fact ids whose cited words are still in the sentence, re-anchored. */
+  kept: string[];
+  /** Fact ids whose cited words are gone. Putting them back restores them. */
+  dropped: string[];
+  /** Whether the whole letter still passes every gate after the edit. */
+  passed: boolean;
+  failed_gate: string | null;
+}
+
+export type EditedDraft = Draft & { edit: EditOutcome };
 
 export interface GateResult {
   gate: string;
@@ -167,6 +188,8 @@ export interface Draft {
     company_id: string | null;
     company: string | null;
     domain: string | null;
+    /** The address approval would use, or null when none was found. */
+    address: RecipientAddress | null;
   };
   profile_id: string;
   sentences: Sentence[];
@@ -178,6 +201,92 @@ export interface Draft {
   evidence: Partial<EvidenceSelection>;
   retracted_citations: number;
   gate_providers?: Record<string, unknown>;
+  trace_id: string;
+}
+
+export interface RecipientAddress {
+  address: string;
+  status: 'confirmed' | 'inferred' | 'guessed';
+  confidence: number;
+  pattern: string | null;
+  found_via: string;
+  /** False for a guess: drafted to, never sent to, until something confirms it. */
+  sendable: boolean;
+}
+
+/** `GET /person/{id}` — S3. One of the recipient's affiliations, ended or not. */
+export interface Affiliation {
+  company_id: string;
+  company: string | null;
+  role: string | null;
+  /** ISO date. */
+  from: string | null;
+  /** ISO date, or null while it is current. */
+  to: string | null;
+  current: boolean;
+}
+
+/** One line of the sender's résumé experience, paired as the warrant axis pairs it. */
+export interface Employment {
+  employer: string;
+  /** The period as the résumé wrote it. */
+  period: string | null;
+  /** Year precision: `YYYY-01-01`. Null when the line carried no dates. */
+  from: string | null;
+  /** Year precision, or null for "present" (and for no dates at all). */
+  to: string | null;
+}
+
+export interface TimelineFact {
+  fact_id: string;
+  predicate: string;
+  object: unknown;
+  text: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  asserted_at: string | null;
+  retracted: boolean;
+  live: boolean;
+  confidence: number;
+  extractor: string;
+  source_url: string | null;
+  source_kind: string | null;
+  fetched_at: string | null;
+}
+
+export interface PersonScore {
+  person_id: string;
+  company_id: string | null;
+  fit: Axis;
+  warrant: Axis;
+  receptivity: Axis;
+  blended: number;
+  abstentions: string[];
+  weights: Record<string, number>;
+  fitted: boolean;
+}
+
+export interface PersonResponse {
+  person: { person_id: string; name: string; role: string | null };
+  company: {
+    company_id: string;
+    name: string | null;
+    domain: string | null;
+    sector: string | null;
+    hq_city: string | null;
+    description: string | null;
+    tech: string | null;
+  } | null;
+  /** Null before intake: there is nobody to score them against. */
+  score: PersonScore | null;
+  address: RecipientAddress | null;
+  affiliations: Affiliation[];
+  yours: Employment[];
+  overlaps: { company: string; months: number }[];
+  draft: { draft_id: string; state: string } | null;
+  timeline: TimelineFact[];
+  /** The server's date. S3 draws "now" here, not at the browser's clock. */
+  as_of: string;
   trace_id: string;
 }
 
@@ -210,7 +319,9 @@ export type OutboxState =
   | 'bounced'
   | 'suppressed'
   | 'uncertain'
-  | 'failed';
+  | 'failed'
+  /** Taken back by the sender while still queued (migration 0013). */
+  | 'withdrawn';
 
 export interface OutboxRow {
   outbox_id: string;
@@ -302,6 +413,12 @@ export interface Me {
 export interface MagicLink {
   issued: boolean;
   expires_at: string;
+  /**
+   * How the link reaches the person. `none`: it does not — no deployment
+   * emails sign-in links yet, and S0 must not say it did. `in_response`: the
+   * development setting below.
+   */
+  delivery: 'in_response' | 'none';
   /**
    * Present only when `AUTH_LINK_IN_RESPONSE` is set, which is a development
    * setting: on a reachable deployment it would let anybody sign in as
@@ -411,4 +528,52 @@ export interface Problem {
   status: number;
   detail: string;
   trace_id?: string;
+}
+
+/** One conversation on S5. `margin/replies/stats.py::threads`. */
+export interface ThreadRow {
+  thread_id: string;
+  state: 'open' | 'replied' | 'snoozed' | 'closed' | 'bounced';
+  person_id: string;
+  person_name: string;
+  company_name: string | null;
+  /** Replies received. */
+  inbound: number;
+  /** The classifier's (or a person's) label on the latest reply, if any. */
+  last_class: string | null;
+  /** Colleagues this conversation referred the sender to. */
+  referrals: number;
+  last_event_at: string | null;
+  snooze_until: string | null;
+}
+
+/** The reply rate, and why it is not a rate yet. `stats.reply_rate`. */
+export interface ReplyRate {
+  sent: number;
+  replies: number;
+  by_class: Record<string, number>;
+  excluded_from_numerator: Record<string, number>;
+  unclear: number;
+  unclassified: number;
+  /** `null` until `earned`: a ratio over a handful of letters is noise. */
+  rate: number | null;
+  earned: boolean;
+  threshold: number;
+  why_not_earned: string | null;
+}
+
+export interface ThreadsResponse {
+  threads: ThreadRow[];
+  counts: Record<string, number>;
+  reply_rate: ReplyRate;
+}
+
+/** `POST /outbox/{id}/withdraw` — an approval taken back while still queued. */
+export interface Withdrawn {
+  outbox_id: string;
+  draft_id: string;
+  recipient: string;
+  state: 'withdrawn';
+  draft_state: 'review' | null;
+  trace_id: string;
 }

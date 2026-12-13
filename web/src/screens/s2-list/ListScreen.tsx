@@ -140,7 +140,7 @@ export function ListScreen(): React.ReactNode {
   const draft = useCallback(async () => {
     if (!currentRow) return;
     if (!currentRow.has_address) {
-      say(`No usable address for ${currentRow.name} — M2 found none`);
+      say(`No address found for ${currentRow.name}, so there is nobody to write to yet`);
       return;
     }
     try {
@@ -172,6 +172,14 @@ export function ListScreen(): React.ReactNode {
     'Shift+j': { label: 'Next tier', run: () => jump(1) },
     'Shift+k': { label: 'Previous tier', run: () => jump(-1) },
     Enter: { label: 'Open draft', run: open },
+    p: {
+      label: 'Open profile',
+      run: () => {
+        if (currentRow) {
+          void navigate({ to: '/person/$personId', params: { personId: currentRow.person_id } });
+        }
+      },
+    },
     d: { label: 'Write a draft', run: () => void draft() },
     '/': { label: 'Filter', run: () => filter.current?.focus() },
     t: {
@@ -433,7 +441,14 @@ function Row({
           </span>
         </span>
         <Signal series={row.signal} days={days} label={`${row.name} activity`} />
-        <span className={row.has_address ? 'addr' : 'addr addr--none'}>
+        <span
+          className={row.has_address ? 'addr' : 'addr addr--none'}
+          title={
+            row.has_address && !row.sendable
+              ? 'A pattern guess: a letter can be drafted, and is not sent until the address is confirmed'
+              : undefined
+          }
+        >
           {row.has_address ? (row.address_status ?? 'found') : 'no address'}
         </span>
       </span>

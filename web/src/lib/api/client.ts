@@ -31,17 +31,21 @@ import type {
   ApproveResponse,
   Correction,
   Draft,
+  EditedDraft,
   IntakeResult,
   MagicLink,
   MailboxConsent,
   Me,
   ListResponse,
   OutboxResponse,
+  PersonResponse,
   Problem,
   ProfileResponse,
   QueueResponse,
   SettingsPatch,
+  ThreadsResponse,
   Tier,
+  Withdrawn,
 } from './schema';
 
 /** Same-origin by default; the dev server proxies nothing, so this is set. */
@@ -374,9 +378,45 @@ export const api = {
     return expect<Draft>('GET /draft/{id}', `GET ${path}`, await call('GET', path));
   },
 
+  /**
+   * Rewrite one sentence. The server keeps a citation only where its words are
+   * still in the sentence and re-runs every gate; the answer is the draft as
+   * it now stands, plus what happened to the sentence's citations.
+   */
+  async editSentence(draftId: string, ordinal: number, text: string): Promise<EditedDraft> {
+    const path = `/draft/${encodeURIComponent(draftId)}/sentences/${ordinal}`;
+    return expect<EditedDraft>(
+      'PATCH /draft/{id}/sentences/{n}',
+      `PATCH ${path}`,
+      await call('PATCH', path, { body: { text } }),
+    );
+  },
+
+  /** S3: the person, both timelines, the overlap, and why they are in the list. */
+  async person(personId: string): Promise<PersonResponse> {
+    const path = `/person/${encodeURIComponent(personId)}`;
+    return expect<PersonResponse>('GET /person/{id}', `GET ${path}`, await call('GET', path));
+  },
+
   async outbox(state?: string): Promise<OutboxResponse> {
     const path = `/outbox${state ? `?state=${encodeURIComponent(state)}` : ''}`;
     return expect<OutboxResponse>('GET /outbox', `GET ${path}`, await call('GET', path));
+  },
+
+  /** S5's replies: one row per conversation, and the reply rate with its caveat. */
+  async threads(state?: string): Promise<ThreadsResponse> {
+    const path = `/threads${state ? `?state=${encodeURIComponent(state)}` : ''}`;
+    return expect<ThreadsResponse>('GET /threads', `GET ${path}`, await call('GET', path));
+  },
+
+  /**
+   * Take an approval back while its letter is still queued. 409 once a tick
+   * has picked it up. The key is the row: withdrawing twice is one decision.
+   */
+  async withdraw(outboxId: string): Promise<Withdrawn> {
+    return (await call('POST', `/outbox/${encodeURIComponent(outboxId)}/withdraw`, {
+      key: `withdraw:${outboxId}`,
+    })) as Withdrawn;
   },
 
   /** §5.0's prompt lives in the 409 this can throw; S4 renders it as one. */

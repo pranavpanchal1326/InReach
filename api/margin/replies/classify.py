@@ -677,12 +677,18 @@ class OllamaClassifier(_HttpClassifier):
     §11.4's sentence actually asks for.
     """
 
-    def __init__(self, model: str = "qwen2.5:7b-instruct") -> None:
+    def __init__(self, model: str | None = None) -> None:
         import os
 
-        from margin.generate.compose import OLLAMA_URL_DEFAULT, OLLAMA_URL_ENV
+        from margin.generate.compose import (
+            OLLAMA_MODEL_DEFAULT,
+            OLLAMA_MODEL_ENV,
+            OLLAMA_URL_DEFAULT,
+            OLLAMA_URL_ENV,
+        )
 
         self.url = os.environ.get(OLLAMA_URL_ENV, "").strip() or OLLAMA_URL_DEFAULT
+        model = model or os.environ.get(OLLAMA_MODEL_ENV, "").strip() or OLLAMA_MODEL_DEFAULT
         self.model = model
         self.name = f"ollama/{model}"
 

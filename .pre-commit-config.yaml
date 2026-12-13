@@ -1,0 +1,10 @@
+# Checks that run before a commit is made: `pip install pre-commit`, then
+# `pre-commit install` once per clone. CI runs the same gitleaks over every
+# commit (`.github/workflows/ci.yml`, "no secrets in history"); this catches a
+# key before it is in a commit at all, which is the only place removing it is
+# cheap. Known false positives are in `.gitleaksignore`, each with its reason.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
+    hooks:
+      - id: gitleaks

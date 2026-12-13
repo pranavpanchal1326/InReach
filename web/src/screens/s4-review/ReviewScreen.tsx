@@ -14,6 +14,21 @@
  * `RegenerateRequest.ordinal` exists for. A cut that pretended to edit the
  * stored draft would be a lie about where the text comes from.
  *
+ * **What `e` does.** It rewrites the active line in your own words, on the
+ * server: `PATCH /draft/{id}/sentences/{n}` keeps a citation only where its
+ * words survive, re-runs every check, and answers with the draft as it now
+ * stands. A line you wrote that cites nothing is marked "your words"; if it
+ * claims something about the founder, G1 refuses the letter and the line keeps
+ * the danger hairline an unsourced claim always has. `⌘Z` puts it back —
+ * citations included, because the server remembers what an edit dropped.
+ *
+ * **A guessed address is shown as one, before approval finds out.** ADR-0006
+ * lets a letter be drafted to a pattern guess and not sent to one, so the
+ * person block names the address and its status, and a guess replaces the
+ * approve button's promise with the reason and a way to take the letter
+ * elsewhere: `c` copies it, for someone who has confirmed the address
+ * themselves and wants to send it from their own mail.
+ *
  * **Why approval's 409 is rendered as a prompt and not an error.** §5.0: the
  * mailbox is asked for at the moment it is needed. `POST /approve` refuses
  * with "Nothing to send it with" and three reasons a caller can act on; this
@@ -22,17 +37,19 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Meter, Pill } from '../../components/atoms';
 import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
 import { TELEMETRY } from '../../lib/api/gates';
-import type { Draft, EvidenceCandidate, GateResult } from '../../lib/api/schema';
+import type { Draft, EditedDraft, EvidenceCandidate, GateResult } from '../../lib/api/schema';
 import { loadSerif } from '../../lib/format/fonts';
 import { initials, percent, score, words } from '../../lib/format';
-import { useKeymap } from '../../lib/keyboard/useKeymap';
+import { useEscape, useKeymap } from '../../lib/keyboard/useKeymap';
 import { cut, survival } from './segments';
+import { SentenceEditor } from './SentenceEditor';
 
 /**
  * The gates, named as `margin/generate/gates.py` names them.
@@ -72,6 +89,7 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
   const [redacted, setRedacted] = useState(false);
   const [showConsidered, setShowConsidered] = useState(false);
   const [refusal, setRefusal] = useState<ApiError | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const lines = useRef<HTMLDivElement | null>(null);
 
   // §6.4: the serif is this route's cost, not the list's.
@@ -87,12 +105,13 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
     mutationFn: () => api.approve(draftId, `approve:${draftId}`),
     onSuccess: (result) => {
       setRefusal(null);
-      // No undo offered. The approval and its outbox row are one commit and
-      // there is no route that withdraws a queued row, so a `⌘Z` here would
-      // be a promise the product cannot keep — on the one action where a
-      // broken promise costs most. (Hold accepts only `review`, `gating` and
-      // `generating`, so it is not a way back either.) docs/23 tracks it.
-      say(`Queued for ${result.outbox.recipient} · nothing sends until a tick claims it`);
+      // `⌘Z` withdraws it (docs/23 P1.9), and only while it is still queued:
+      // the server refuses once a tick has leased the row, and says so, so
+      // the undo never pretends to recall a letter that may have left.
+      const outboxId = result.outbox.outbox_id;
+      say(`Queued for ${result.outbox.recipient} · nothing sends until a tick claims it`, () =>
+        withdraw.mutate(outboxId),
+      );
       void client.invalidateQueries({ queryKey: ['draft', draftId] });
       void client.invalidateQueries({ queryKey: ['outbox'] });
     },
@@ -100,6 +119,17 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
       if (error instanceof ApiError) setRefusal(error);
       else say(error.message);
     },
+  });
+
+  const withdraw = useMutation({
+    mutationFn: (outboxId: string) => api.withdraw(outboxId),
+    onSuccess: () => {
+      say('Withdrawn. Nothing will send; the draft is back in review.');
+      void client.invalidateQueries({ queryKey: ['draft', draftId] });
+      void client.invalidateQueries({ queryKey: ['outbox'] });
+      void client.invalidateQueries({ queryKey: ['queue'] });
+    },
+    onError: (error: Error) => say(error.message),
   });
 
   const hold = useMutation({
@@ -110,6 +140,27 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
     },
     onError: (error: Error) => say(error.message),
   });
+
+  const copyLetter = useCallback(async () => {
+    if (!draft) return;
+    const to = draft.recipient.address?.address;
+    const text = [
+      to ? `To: ${to}` : null,
+      draft.subject ? `Subject: ${draft.subject}` : null,
+      '',
+      draft.body,
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      say('Letter copied, with its subject and address');
+    } catch {
+      say('This browser would not allow copying — select the letter and copy it by hand');
+    }
+  }, [draft, say]);
+
+  const guessOnly = Boolean(draft?.recipient.address && !draft.recipient.address.sendable);
 
   const regenerate = useMutation({
     mutationFn: (ordinal: number | undefined) =>
@@ -124,6 +175,27 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
     },
     onError: (error: Error) => say(error.message),
   });
+
+  const editLine = useMutation({
+    mutationFn: ({ ordinal, text }: { ordinal: number; text: string; before: string }) =>
+      api.editSentence(draftId, ordinal, text),
+    onSuccess: (result, sent) => {
+      client.setQueryData<Draft>(['draft', draftId], result);
+      void client.invalidateQueries({ queryKey: ['queue'] });
+      setEditing(null);
+      // Undo is the same route with the old text: the server re-anchors the
+      // citations the edit dropped, so the line comes back exactly as it was.
+      say(
+        editMessage(result),
+        result.edit.changed
+          ? () => editLine.mutate({ ordinal: sent.ordinal, text: sent.before, before: sent.text })
+          : undefined,
+      );
+    },
+    onError: (error: Error) => say(error.message),
+  });
+
+  useEscape(() => setEditing(null), editing !== null);
 
   const sentences = draft?.sentences ?? [];
   const cuts = useMemo(() => sentences.map((sentence) => cut(sentence)), [sentences]);
@@ -178,12 +250,24 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
       run: () => regenerate.mutate(cutLines.has(at) ? at : undefined),
     },
     e: {
-      label: 'Edit',
-      // Honest about what is not built: Appendix C has no route that replaces
-      // a sentence, so `e` would have to write one locally and lose it.
-      run: () => say('Editing a sentence in place is not in M7 — r rewrites it from the facts'),
+      label: 'Edit line',
+      run: () => {
+        if (!draft) return;
+        if (!EDITABLE.includes(draft.state)) {
+          say(`A draft that is ${draft.state} cannot be edited — what was approved is what sends`);
+          return;
+        }
+        setEditing(at);
+      },
     },
-    Enter: { label: 'Approve & send', run: () => approve.mutate() },
+    c: { label: 'Copy letter', run: () => void copyLetter() },
+    Enter: {
+      label: 'Approve & send',
+      run: () =>
+        guessOnly
+          ? say('This address is a guess — InReach will not send to it. c copies the letter.')
+          : approve.mutate(),
+    },
     'Alt+r': { label: 'Redaction test', run: toggleRedaction },
   });
 
@@ -197,6 +281,11 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
   }
 
   const failing = draft.gates.filter((gate) => gate.outcome === 'reject');
+  // The line G1 refused as a claim with nothing to cite, if any: an edited
+  // line there keeps the danger hairline rather than the "your words" mark.
+  const g1 = failing.find((gate) => gate.gate === 'G1');
+  const refusedLine = typeof g1?.detail['sentence'] === 'number' ? g1.detail['sentence'] : null;
+  const editingLine = editing === null ? undefined : sentences[editing];
   const chosen = draft.evidence.chosen ?? [];
   const considered = draft.evidence.considered ?? [];
   const activeId = `line-${at}`;
@@ -224,7 +313,9 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
           >
             {sentences.map((sentence, index) => {
               const pieces = cuts[index]?.pieces ?? [];
-              const unbound = pieces.every((piece) => !piece.bound);
+              const own =
+                sentence.edited && sentence.bindings.length === 0 && refusedLine !== index;
+              const unbound = !own && pieces.every((piece) => !piece.bound);
               return (
                 <div
                   className="line"
@@ -234,6 +325,7 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
                   aria-selected={index === at}
                   data-on={index === at ? '1' : '0'}
                   data-cut={cutLines.has(index) ? '1' : '0'}
+                  data-editing={editing === index ? '1' : '0'}
                   onClick={() => setAt(index)}
                 >
                   <div className="num" aria-hidden="true">
@@ -264,11 +356,26 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
                         </span>
                       );
                     })}
+                    {sentence.edited ? (
+                      <span className="own-tag">{own ? 'your words' : 'edited'}</span>
+                    ) : null}
                   </p>
                 </div>
               );
             })}
           </div>
+
+          {editingLine ? (
+            <SentenceEditor
+              key={editingLine.ordinal}
+              sentence={editingLine}
+              line={(editing ?? 0) + 1}
+              saving={editLine.isPending}
+              onSave={(text) =>
+                editLine.mutate({ ordinal: editingLine.ordinal, text, before: editingLine.text })
+              }
+            />
+          ) : null}
 
           <div className="sheet-foot">
             <span>
@@ -302,12 +409,37 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
                 {initials(draft.recipient.name)}
               </div>
               <div>
-                <div className="nm">{draft.recipient.name}</div>
+                <div className="nm">
+                  <Link to="/person/$personId" params={{ personId: draft.recipient.person_id }}>
+                    {draft.recipient.name}
+                  </Link>
+                </div>
                 <div className="rl">
                   {[draft.recipient.role, draft.recipient.company].filter(Boolean).join(' · ')}
                 </div>
               </div>
             </div>
+            <div className="check check--pad">
+              <span className="k mono">
+                {draft.recipient.address?.address ?? 'No address found'}
+              </span>
+              <span className="v">
+                {draft.recipient.address ? (
+                  <Pill tone={draft.recipient.address.sendable ? 'ok' : 'warn'}>
+                    {draft.recipient.address.status}
+                  </Pill>
+                ) : null}
+              </span>
+            </div>
+            {guessOnly ? (
+              <p className="check">
+                <span className="k">
+                  A pattern guess that nothing has confirmed. InReach sends only to confirmed or
+                  inferred addresses, because a wrong guess bounces and costs your sender
+                  reputation for every later letter.
+                </span>
+              </p>
+            ) : null}
           </section>
 
           <section className="block">
@@ -452,18 +584,47 @@ export function ReviewScreen({ draftId }: { draftId: string }): React.ReactNode 
           >
             Hold
           </button>
-          <button
-            type="button"
-            className="btn btn--primary btn--lg"
-            disabled={approve.isPending || draft.state !== 'review'}
-            onClick={() => approve.mutate()}
-          >
-            {draft.state === 'review' ? 'Approve & send' : draft.state}
-          </button>
+          {guessOnly ? (
+            <button
+              type="button"
+              className="btn btn--primary btn--lg"
+              onClick={() => void copyLetter()}
+            >
+              Copy letter
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--primary btn--lg"
+              disabled={approve.isPending || draft.state !== 'review'}
+              onClick={() => approve.mutate()}
+            >
+              {draft.state === 'review' ? 'Approve & send' : draft.state}
+            </button>
+          )}
         </div>
       </aside>
     </div>
   );
+}
+
+/** The states `PATCH /draft/{id}/sentences/{n}` accepts (`revise.EDITABLE`). */
+const EDITABLE = ['review', 'held'];
+
+/** What the server did with an edit, in one toast. */
+function editMessage(result: EditedDraft): string {
+  const edit = result.edit;
+  if (!edit.changed) return 'No change';
+  if (!edit.passed) {
+    const gate = result.gates.find((g) => g.gate === edit.failed_gate);
+    const why = typeof gate?.detail['why'] === 'string' ? gate.detail['why'] : 'see the checks';
+    const name = edit.failed_gate ? (GATE_LABEL[edit.failed_gate] ?? edit.failed_gate) : 'A check';
+    return `Saved, but ${name} now refuses the letter: ${why}`;
+  }
+  const n = (count: number) => (count === 1 ? 'citation' : `${count} citations`);
+  if (edit.dropped.length > 0) return `Saved · ${n(edit.dropped.length)} dropped — their words are gone`;
+  if (edit.kept.length > 0) return `Saved · ${n(edit.kept.length)} kept`;
+  return 'Saved · your own words, nothing to cite';
 }
 
 /** Which sentence cites this fact. Read from the provenance map, not guessed. */

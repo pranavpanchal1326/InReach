@@ -4158,6 +4158,8 @@ POST   /tick                    control plane; bearer auth; work summary
 GET    /queue?state=review      drafts awaiting review
 GET    /draft/{id}              draft, sentences, bindings, gate results
 POST   /draft/{id}/regenerate   body: { ordinal } — same bound facts, new prose
+PATCH  /draft/{id}/sentences/{n} body: { text } — your words; a citation stays only
+                                where its words do; every gate re-runs
 POST   /draft/{id}/approve      enqueues to outbox; returns the idempotency key
 POST   /draft/{id}/hold         body: { reason }
 POST   /queue/fill              body: { count?, person_ids? } — the batch of ten
@@ -4171,6 +4173,7 @@ GET    /list                    S2: tiers, counts, a reason on every row
 DELIVERY                                                        -- M8, built
 GET    /outbox                  what left, what waits, and `needs_adjudication`
 POST   /outbox/{id}/adjudicate  body: { verdict, note? } — §7.10's human verdict
+POST   /outbox/{id}/withdraw    take an approval back; only while `queued`
 POST   /outbox/{id}/bounce      body: { raw } or { status, diagnostic?, complaint? }
 
 REPLIES                                                         -- M9, built
@@ -4227,6 +4230,9 @@ added four more, and the first of them is the clearest case of the rule:
   must be zero.
 - **`POST /outbox/{id}/adjudicate`** (M8) is the only way an `uncertain` row
   ever leaves, since §7.10 forbids retrying one automatically.
+- **`POST /outbox/{id}/withdraw`** takes an approval back while its row is
+  still `queued`, and refuses once a tick has leased it, because a leased row
+  may already be on the wire. The draft returns to `review`.
 - **`POST /outbox/{id}/bounce`** (M8) ingests a DSN — raw, preferably — and is
   what closes §7.4's loop into `email_pattern`. Its body validator requires
   one of the two forms, because a bounce route whose empty body meant "hard

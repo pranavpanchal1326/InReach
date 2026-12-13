@@ -88,28 +88,71 @@ function swap(from, to) {
   gsap.to(from, { autoAlpha: 0, y: -8, duration: 0.25, ease: 'power2.in', onComplete: () => { gsap.set(from, { clearProps: 'all' }); done(); } });
 }
 
+/* Where sign-in and early-access requests go. Both are build-time settings
+   (vite.config.js); unset, the page says what will not happen rather than
+   pretending it did. */
+const APP_URL = import.meta.env.VITE_APP_URL || '';
+const ACCESS_ENDPOINT = import.meta.env.VITE_ACCESS_ENDPOINT || '';
+
+document.querySelectorAll('a[data-app-link]').forEach((a) => {
+  if (!APP_URL) return;
+  a.href = new URL(a.dataset.appLink, APP_URL).href;
+  a.hidden = false;
+  const closed = a.parentElement.querySelector('[data-app-closed]');
+  if (closed) closed.hidden = true;
+});
+
 document.querySelectorAll('form[data-form]').forEach((form) => {
   const card = form.closest('.auth-card');
   const ask = card.querySelector('[data-step="ask"]');
   const sent = card.querySelector('[data-step="sent"]');
   const email = form.elements.namedItem('email');
   const error = form.querySelector('.fm-error');
+  const failed = form.querySelector('[data-submit-error]');
+  const submit = form.querySelector('button[type="submit"]');
+
+  // No endpoint means nothing would be sent, so the button says so by not
+  // working, and the note says why.
+  if (!ACCESS_ENDPOINT) {
+    submit.disabled = true;
+    const closed = form.querySelector('[data-access-closed]');
+    if (closed) closed.hidden = false;
+  }
 
   const valid = () => email.value.trim() !== '' && email.checkValidity();
   email.addEventListener('input', () => {
     if (email.getAttribute('aria-invalid') === 'true' && valid()) { email.setAttribute('aria-invalid', 'false'); error.hidden = true; }
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!ACCESS_ENDPOINT || submit.disabled) return;
     if (!valid()) {
       email.setAttribute('aria-invalid', 'true');
       error.hidden = false;
       email.focus();
       return;
     }
-    sent.querySelector('[data-echo]').textContent = email.value.trim();
-    swap(ask, sent);
+    const field = (name) => (form.elements.namedItem(name)?.value || '').trim() || null;
+    failed.hidden = true;
+    submit.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    try {
+      const res = await fetch(ACCESS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email: email.value.trim(), role: field('role'), city: field('city'), note: field('note') }),
+      });
+      // "You're on the list" only once something has said so.
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      sent.querySelector('[data-echo]').textContent = email.value.trim();
+      swap(ask, sent);
+    } catch {
+      failed.hidden = false;
+    } finally {
+      submit.disabled = false;
+      form.removeAttribute('aria-busy');
+    }
   });
 
   const back = sent.querySelector('[data-back]');

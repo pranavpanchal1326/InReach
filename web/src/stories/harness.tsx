@@ -17,11 +17,13 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { ToastProvider } from '../components/Toast';
 import { KeymapProvider } from '../lib/keyboard/useKeymap';
 import { createAppRouter } from '../router';
-import { DRAFT, LIST, ME, OUTBOX, PROFILE, QUEUE } from './fixtures';
+import { DRAFT, LIST, ME, OUTBOX, PERSON, PROFILE, QUEUE, THREADS } from './fixtures';
 import type { ListResponse } from '../lib/api/schema';
 
 export interface StorySeed {
   list?: ListResponse;
+  /** Leave `GET /me` unanswered, so S0 shows its sign-in form. */
+  signedOut?: boolean;
 }
 
 function seeded(seed: StorySeed): QueryClient {
@@ -31,13 +33,15 @@ function seeded(seed: StorySeed): QueryClient {
     },
   });
   // The shell's three, on every story.
-  client.setQueryData(['me'], ME);
+  if (!seed.signedOut) client.setQueryData(['me'], ME);
   client.setQueryData(['queue', null], QUEUE);
   client.setQueryData(['outbox', undefined], OUTBOX);
+  client.setQueryData(['threads'], THREADS);
   // The screens'.
   client.setQueryData(['queue', 'review'], QUEUE);
   client.setQueryData(['profile'], PROFILE);
   client.setQueryData(['draft', DRAFT.draft_id], DRAFT);
+  client.setQueryData(['person', PERSON.person.person_id], PERSON);
   client.setQueryData(['list', {}], {
     pages: [seed.list ?? LIST],
     pageParams: [0],

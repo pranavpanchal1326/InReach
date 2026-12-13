@@ -442,9 +442,9 @@ def numbers(c):
     b = []
     tiles = [
         ("11", "milestones closed", "M0–M10, each with an exit report"),
-        ("1,426", "backend tests", "against a real Postgres, no DB mocks"),
-        ("105", "client tests", "plus a five-rule design gate"),
-        ("38", "tables", "12 forward-only migrations, frozen"),
+        ("1,458", "backend tests", "against a real Postgres, no DB mocks"),
+        ("117", "client tests", "plus a five-rule design gate"),
+        ("38", "tables", "13 forward-only migrations, frozen"),
         ("8", "generation gates", "a gate may refuse; none may rewrite"),
         ("6 / 9", "screens built", "both themes, zero axe violations"),
         ("4", "public sources", "DPIIT · YC · MCA · company RSS"),

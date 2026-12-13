@@ -55,7 +55,9 @@
             <label class="fm-label" for="ax-note">What kind of team are you looking for? <span class="fm-opt">optional</span></label>
             <textarea class="fm-input fm-text" id="ax-note" name="note" rows="3" maxlength="280" placeholder="Early-stage fintech, a small backend team"></textarea>
           </div>
+          <p class="fm-error" data-submit-error role="alert" hidden>That didn’t go through, so nothing was saved. Try again in a minute.</p>
           <button class="btn btn-ink btn-block" type="submit">Request early access <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <p class="fm-hint" data-access-closed hidden>Requests open soon. Until then, nothing you type here is sent.</p>
           <p class="fm-hint">We use this address only to tell you when there’s a place. Pricing is announced at launch.</p>
         </form>
       </div>

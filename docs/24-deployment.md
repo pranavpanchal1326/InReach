@@ -135,15 +135,43 @@ Not done. What it needs, in order:
    safe value. Set `TRUST_PROXY_HEADER=true` **only** if something in front of
    the app overwrites `X-Forwarded-For`; the header is attacker-controlled
    otherwise, and a rate limiter keyed on a spoofable header limits nothing.
-4. **Point `.github/workflows/tick.yml` at it.** The `TICK_URL` secret has
-   been posting every twenty minutes to infrastructure that did not exist.
-   That workflow is the control plane: without it nothing is ingested,
-   embedded, resurfaced or alerted on.
+4. **Point `.github/workflows/tick.yml` at it, then turn it on.** Set the
+   `TICK_URL` and `TICK_TOKEN` secrets, then the repository *variable*
+   `TICK_ENABLED=true`. Until that variable is set the schedule does not run,
+   so a repository with nothing deployed is not failing a job every twenty
+   minutes; once it is set, a missing secret fails the job loudly. That
+   workflow is the control plane: without it nothing is ingested, embedded,
+   resurfaced or alerted on. `backup.yml` works the same way: the
+   `DATABASE_URL` secret, then `BACKUP_ENABLED=true`. It also refuses to upload
+   a dump while the repository is public, so it needs a private repository or
+   an encrypted store first.
 5. **Verify in this order:** `/health` returns 200 and
    `cross_origin_ready: true`; a credentialed preflight from the real client
    origin echoes that origin; `POST /tick` with the token returns 200 and
    without it returns 401; `GET /legal` serves all four documents; then sign in
    end to end from the deployed client.
+
+### The public site
+
+`site/` is a static build, published to GitHub Pages by
+`.github/workflows/site.yml`. Every push and pull request that touches it
+builds it and checks the output: the film is present, every page carries its
+social tags, the legal pages rendered, `robots.txt` exists. It is published
+only when someone runs the workflow by hand with **deploy** ticked, so a merge
+never puts a page in front of the public on its own.
+
+Three repository *variables* shape the build, and each one is safe to leave
+unset:
+
+| Variable | Unset | Set |
+|---|---|---|
+| `SITE_URL` | no canonical link, no `og:url` or `og:image`, no `sitemap.xml` | all four, absolute, from this origin |
+| `VITE_APP_URL` | the sign-in page says sign-in is not open yet | a *Continue to sign in* button to `{VITE_APP_URL}/connect` |
+| `VITE_ACCESS_ENDPOINT` | the early-access form is disabled and says so | the form POSTs JSON to it and confirms only on a 2xx |
+
+The pages use root-absolute links, so the site needs its own domain or a user
+Pages site: the workflow fails rather than publish under a `/repo/` path where
+every link would break.
 
 ### Still open
 
@@ -158,7 +186,10 @@ Not done. What it needs, in order:
   hashes needs `pip-compile`, a dependency this project does not otherwise
   have. `docs/23-release-readiness-gaps.md` records this as open rather than
   claiming both.
-- **No backups configured.** §9.9 describes them; nothing schedules one.
+- **No backups are running.** `backup.yml` schedules the dump and the monthly
+  restore drill, but it is off until `BACKUP_ENABLED` is set, and it refuses
+  to upload to a public repository's releases — the right refusal, which
+  leaves this open until the dumps have an encrypted home.
 - **The web client is served by Vite's dev server in compose.** A production
   deployment serves the built bundle from a static host, which nothing here
   configures yet.

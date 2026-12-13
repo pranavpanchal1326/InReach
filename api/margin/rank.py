@@ -433,6 +433,49 @@ def _parse_year_range(period: str) -> tuple[date | None, date | None]:
     return start, date(years[0], 12, 31)
 
 
+def employment(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The sender's dated employment, paired exactly as `warrant` pairs it.
+
+    The *i*-th `employer` with the *i*-th `employment_period`, in extraction
+    order. Public because S3 draws these bars beside the recipient's, and a
+    screen that paired them differently from the scorer would draw an overlap
+    the warrant axis never counted, or hide one it did. `from`/`to` are year
+    precision for `_parse_year_range`'s reason; `to` is `None` for "present".
+    """
+    fields = profile_store.live_fields(profile)
+    employers = [f for f in fields if f.get("kind") == "employer"]
+    periods = [f for f in fields if f.get("kind") == "employment_period"]
+    out: list[dict[str, Any]] = []
+    for i, employer in enumerate(employers):
+        period = periods[i] if i < len(periods) else None
+        start, end = _parse_year_range(str((period or {}).get("value", "")))
+        out.append(
+            {
+                "employer": str(employer.get("value", "")),
+                "period": (period or {}).get("value"),
+                "from": start.isoformat() if start else None,
+                "to": end.isoformat() if end else None,
+            }
+        )
+    return out
+
+
+def overlap_months(a_from: Any, a_to: Any, b_from: Any, b_to: Any) -> int:
+    """Whole months two ranges share, or 0. `None` at either end is open.
+
+    An open start is not "since the beginning of time" here: a range with no
+    start cannot be measured, so it yields 0 rather than an overlap of decades.
+    """
+    if a_from is None or b_from is None:
+        return 0
+    today = date.today()
+    lo = max(a_from, b_from)
+    hi = min(a_to or today, b_to or today)
+    if hi < lo:
+        return 0
+    return (hi.year - lo.year) * 12 + (hi.month - lo.month) + (1 if hi.day >= lo.day else 0)
+
+
 def warrant(
     profile: dict[str, Any] | None,
     context: dict[str, Any] | None,
@@ -682,7 +725,7 @@ def receptivity(
             (),
             note=(
                 "no dated event of any kind this corpus records; "
-                f"§7.7 events unavailable here: {', '.join(RECEPTIVITY_UNAVAILABLE)}"
+                f"not tracked yet: {', '.join(RECEPTIVITY_UNAVAILABLE)}"
             ),
         )
     return AxisScore(_saturate(total), tuple(reasons))

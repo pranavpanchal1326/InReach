@@ -5,6 +5,10 @@ description = "Margin control plane — B1 (BLUEPRINT.md §7.2)"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
+  # The routes use `status.HTTP_422_UNPROCESSABLE_CONTENT` (RFC 9110's name; the
+  # old one is deprecated). This floor is the version the lock pins and the
+  # suite runs on, not a guess at the oldest release that has the constant.
+  "starlette>=1.10",
   "uvicorn[standard]>=0.32",
   "sqlalchemy>=2.0.36",
   "psycopg[binary]>=3.2",

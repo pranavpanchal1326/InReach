@@ -177,12 +177,18 @@ def _read_state(state: str, provider: str) -> str | None:
 async def magic_link(request: Request, body: MagicLinkRequest) -> JSONResponse:
     """Issue a sign-in link. §11.2: no password anywhere.
 
-    The link is **not** emailed, because no mail path exists until M8 and §0.4
-    makes adding a second one a decision rather than a convenience. It is
-    returned in the response only when `AUTH_LINK_IN_RESPONSE` is set, which
-    defaults to false: on a reachable deployment that flag would let anybody
-    sign in as anybody by typing their address. `tools/m4.py link` is the
-    supported route in the meantime.
+    The link is **not** emailed. M8's mail path is the *user's* mailbox, which
+    a person signing in has not connected yet, and §0.4 makes adding a system
+    mailer a decision rather than a convenience (docs/23 P1.10). It is returned
+    in the response only when `AUTH_LINK_IN_RESPONSE` is set, which defaults to
+    false: on a reachable deployment that flag would let anybody sign in as
+    anybody by typing their address. `tools/m4.py link` is the supported route
+    in the meantime.
+
+    `delivery` says which of those happened, so no screen has to guess: a
+    sign-in page that said "check your inbox" while nothing was sent would be
+    the product's first sentence, and false. It is the same for every address,
+    so it is no more an oracle than `issued` is.
 
     **Two rate limits, not one, and the second is the point.** `auth.request_link`
     already caps *outstanding* links per address, which stops a flood from
@@ -212,7 +218,7 @@ async def magic_link(request: Request, body: MagicLinkRequest) -> JSONResponse:
     except ValueError as exc:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable address",
             detail=str(exc),
         )
@@ -236,6 +242,8 @@ async def magic_link(request: Request, body: MagicLinkRequest) -> JSONResponse:
         # docstring: anything else is an enumeration oracle.
         "issued": True,
         "expires_at": link.expires_at.isoformat(),
+        # `in_response` | `none`. `email` joins the vocabulary with a mailer.
+        "delivery": "in_response" if settings().auth_link_in_response else "none",
         "trace_id": request.state.trace_id,
     }
     if settings().auth_link_in_response:
@@ -277,7 +285,7 @@ async def auth_callback(request: Request, token: str, tz: str = "UTC") -> Respon
     except ValueError as exc:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable timezone",
             detail=str(exc),
         )
@@ -377,16 +385,16 @@ async def patch_settings(
     if body.send_days is not None and any(d < 1 or d > 7 for d in body.send_days):
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable send days",
             detail="ISO weekday numbers, 1 (Monday) to 7 (Sunday).",
         )
     if body.timezone is not None and not auth.valid_timezone(body.timezone):
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable timezone",
-            detail=f"{body.timezone!r} is not an IANA zone (§11.6).",
+            detail=f"{body.timezone!r} is not a time zone name this server knows, such as Asia/Kolkata.",
         )
 
     fields = {
@@ -514,8 +522,8 @@ async def delete_me(
                 "the audit log is the evidence this deletion happened, and "
                 "your funnel events are kept with no owner so the product's "
                 "own activation metric is not computed from a shrinking "
-                "cohort (§11.9, §11.11). All three are named in the privacy "
-                "policy rather than discovered."
+                "cohort. All three are named in the privacy policy rather than "
+                "discovered."
             ),
             "trace_id": request.state.trace_id,
         }
@@ -551,7 +559,7 @@ async def mailbox_connect(
             request,
             code=status.HTTP_404_NOT_FOUND,
             title="No such provider",
-            detail=f"§11.3 is the Gmail API; known providers: {sorted(mailbox.PROVIDERS)}.",
+            detail=f"That provider cannot be connected yet. Supported: {', '.join(sorted(mailbox.PROVIDERS))}.",
         )
     try:
         crypto._key()  # a grant that cannot be stored must not be requested
@@ -665,7 +673,7 @@ async def mailbox_callback(
             "daily_cap": connected.daily_cap,
             "warmup_day": connected.warmup_day,
             "note": (
-                "Warmup is per mailbox (§11.3): this address starts at "
+                "Warmup is per mailbox: this address starts at "
                 f"{connected.daily_cap} sends a day because the reputation "
                 "being built is yours."
             ),
@@ -760,7 +768,8 @@ async def unsubscribe(request: Request, token: str) -> JSONResponse:
             "unsubscribed": True,
             "note": (
                 "You will not be contacted again through this product by "
-                "anybody using it (§11.1: suppression is global)."
+                "anybody using it: an opt-out covers every user, not only the "
+                "one who wrote to you."
             ),
             "trace_id": request.state.trace_id,
         }

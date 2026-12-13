@@ -942,8 +942,11 @@ class Outbox(Base):
     __table_args__ = (
         UniqueConstraint("idempotency_key", name="uq_outbox_idempotency_key"),
         UniqueConstraint("unsubscribe_token", name="uq_outbox_unsubscribe_token"),
+        # Migration 0013 added `withdrawn`: the sender took an approval back
+        # while the row was still `queued` (docs/23 P1.9).
         CheckConstraint(
-            "state IN ('queued','leased','sent','bounced','suppressed','uncertain','failed')",
+            "state IN ('queued','leased','sent','bounced','suppressed','uncertain','failed',"
+            "'withdrawn')",
             name="state",
         ),
         CheckConstraint(

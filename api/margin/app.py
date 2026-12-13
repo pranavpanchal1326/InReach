@@ -473,7 +473,7 @@ async def er_decide(
             request,
             code=status.HTTP_428_PRECONDITION_REQUIRED,
             title="Idempotency-Key required",
-            detail="Appendix C: all mutations require an Idempotency-Key header.",
+            detail="Every change needs an Idempotency-Key header, so a retried request is not applied twice.",
         )
     try:
         with db_session() as s:
@@ -513,7 +513,7 @@ async def er_decide(
     except ValueError as exc:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable decision",
             detail=str(exc),
         )
@@ -569,7 +569,7 @@ async def retrieve(
     if not query:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Empty query",
             detail="`q` is required and must not be blank.",
         )

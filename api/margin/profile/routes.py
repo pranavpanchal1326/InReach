@@ -273,7 +273,7 @@ async def patch_profile(
     if bad_kinds:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unknown field kind",
             detail=f"{bad_kinds} are not profile field kinds; have {list(FIELD_KINDS)}.",
         )
@@ -288,7 +288,7 @@ async def patch_profile(
     except ValueError as exc:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable correction",
             detail=str(exc),
         )
@@ -337,7 +337,7 @@ async def patch_profile(
     except ValueError as exc:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unusable correction",
             detail=str(exc),
         )
