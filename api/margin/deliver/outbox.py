@@ -42,7 +42,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from margin import work
+from margin import db, work
 from margin.account import consent
 from margin.config import settings
 from margin.deliver import guard, render
@@ -51,9 +51,13 @@ from margin.deliver.render import Rendered
 log = logging.getLogger("margin.deliver.outbox")
 
 #: States a row may be claimed from. `uncertain`, `sent`, `bounced`,
-#: `suppressed` and `failed` are all absent, and `uncertain` is absent on
-#: purpose (§7.10).
+#: `suppressed`, `failed` and `withdrawn` are all absent, and `uncertain` is
+#: absent on purpose (§7.10).
 CLAIMABLE = ("queued",)
+
+#: States a sender may withdraw from (docs/23 P1.9). `leased` is not one: a
+#: leased row may already be on the wire.
+WITHDRAWABLE = ("queued",)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -172,18 +176,32 @@ def build(session: Session, *, user_id: str, draft_id: str) -> tuple[Rendered, d
         {"p": str(head["person_id"]), "statuses": list(guard.SENDABLE_STATUSES)},
     ).mappings().first()
     if address_row is None:
+        # ADR-0006: a letter can be drafted to a guessed address and not sent
+        # to one. Say which of the two cases this is — "found none" to a user
+        # looking at a letter with an address on it reads as a bug.
+        guessed = session.execute(
+            _ADDRESS, {"p": str(head["person_id"]), "statuses": ["guessed"]}
+        ).first()
+        if guessed is not None:
+            raise NotSendable(
+                "no_address",
+                "The only address for this person is a pattern guess that nothing "
+                "has confirmed. InReach sends only to confirmed or inferred "
+                "addresses, because a wrong guess bounces and costs your sender "
+                "reputation for every later letter.",
+            )
         raise NotSendable(
             "no_address",
-            "no usable address for this person: M2's waterfall found none with "
-            f"status in {list(guard.SENDABLE_STATUSES)}, or it is suppressed (§11.5)",
+            "No usable address for this person: none was found, or the one "
+            "found has unsubscribed.",
         )
 
     mailbox_row = session.execute(_MAILBOX, {"u": user_id}).mappings().first()
     if mailbox_row is None:
         raise NotSendable(
             "no_mailbox",
-            "no connected mailbox holding a grant. §5.0 asks for one at the "
-            "moment of sending, which is now.",
+            "Connect the mailbox your letters leave from first. Nothing is sent "
+            "without one.",
         )
 
     signature = session.execute(
@@ -242,6 +260,7 @@ def enqueue(session: Session, *, user_id: str, draft_id: str) -> Queued:
     ).mappings().first()
 
     created = row is not None
+    revived = False
     if row is None:
         existing = session.execute(
             text(
@@ -252,6 +271,25 @@ def enqueue(session: Session, *, user_id: str, draft_id: str) -> Queued:
         ).mappings().one()
         outbox_id, state = str(existing["outbox_id"]), str(existing["state"])
         mailbox_id = str(existing["mailbox_id"])
+        # The same letter, approved again after it was withdrawn. The content
+        # hash makes it the same row, so the row comes back rather than a
+        # second one being written; the `WHERE` makes one approval the reviver
+        # when two race.
+        if state == "withdrawn":
+            revived = bool(
+                db.affected(
+                    session.execute(
+                        text(
+                            "UPDATE outbox SET state = 'queued', not_before = now(), "
+                            "       lease_until = NULL, last_error = NULL "
+                            " WHERE outbox_id = CAST(:o AS uuid) AND state = 'withdrawn'"
+                        ),
+                        {"o": outbox_id},
+                    )
+                )
+            )
+            if revived:
+                state = "queued"
     else:
         outbox_id, state = str(row["outbox_id"]), str(row["state"])
         mailbox_id = context["mailbox_id"]
@@ -262,7 +300,14 @@ def enqueue(session: Session, *, user_id: str, draft_id: str) -> Queued:
         subject_id=outbox_id,
         user_id=user_id,
         payload=json.dumps({"outbox_id": outbox_id}),
-        dedupe_key=f"send:{message.idempotency_key}",
+        # `send:{key}` is unique for ever, and the first item for this row may
+        # already have run and found it withdrawn. A revival therefore gets an
+        # item of its own, keyed the way `adjudicate`'s re-queue is.
+        dedupe_key=(
+            f"send:revived:{outbox_id}:{datetime.now(UTC).isoformat()}"
+            if revived
+            else f"send:{message.idempotency_key}"
+        ),
     )
     return Queued(
         outbox_id=outbox_id,
@@ -555,6 +600,78 @@ def mark_failed(session: Session, outbox_id: str, *, detail: str) -> None:
         ),
         {"o": outbox_id, "err": detail[:1_000]},
     )
+
+
+class NotWithdrawable(RuntimeError):
+    """A row that is not this user's, or no longer `queued`."""
+
+    def __init__(self, state: str | None) -> None:
+        self.state = state
+        super().__init__(
+            "no such letter" if state is None else f"a letter that is {state} cannot be withdrawn"
+        )
+
+
+def withdraw(session: Session, outbox_id: str) -> dict[str, Any]:
+    """Take back an approval whose letter has not left (docs/23 P1.9).
+
+    Runs inside `rls.as_user`. One `UPDATE … WHERE state = 'queued'` races the
+    send handler's claim, which moves the same row to `leased` under
+    `FOR UPDATE SKIP LOCKED`, so exactly one of them wins: either the letter
+    is withdrawn and nothing will claim it, or it is leased and this refuses.
+
+    The draft goes back to `review`, so it can be edited and approved again,
+    and the withdrawal is written to `outreach_event` beside `held` — both are
+    the sender declining to send, which is the user's outreach history and not
+    a disclosure for §9.10's audit log. Does not commit.
+    """
+    row = session.execute(
+        text(
+            "UPDATE outbox SET state = 'withdrawn', lease_until = NULL, "
+            "       last_error = 'withdrawn by the sender' "
+            " WHERE outbox_id = CAST(:o AS uuid) AND user_id = margin_current_user() "
+            "   AND state = ANY(CAST(:states AS text[])) "
+            " RETURNING outbox_id, draft_id, recipient"
+        ),
+        {"o": outbox_id, "states": list(WITHDRAWABLE)},
+    ).mappings().first()
+    if row is None:
+        state = session.execute(
+            text(
+                "SELECT state FROM outbox "
+                " WHERE outbox_id = CAST(:o AS uuid) AND user_id = margin_current_user()"
+            ),
+            {"o": outbox_id},
+        ).scalar()
+        raise NotWithdrawable(None if state is None else str(state))
+
+    draft = session.execute(
+        text(
+            "UPDATE draft SET state = 'review' "
+            " WHERE draft_id = CAST(:d AS uuid) AND state = 'approved' "
+            " RETURNING person_id"
+        ),
+        {"d": str(row["draft_id"])},
+    ).mappings().first()
+    session.execute(
+        text(
+            "INSERT INTO outreach_event (user_id, draft_id, person_id, type, payload) "
+            "VALUES (margin_current_user(), CAST(:d AS uuid), CAST(:p AS uuid), 'withdrawn', "
+            "        CAST(:payload AS jsonb))"
+        ),
+        {
+            "d": str(row["draft_id"]),
+            "p": str(draft["person_id"]) if draft else None,
+            "payload": json.dumps({"outbox_id": str(row["outbox_id"])}),
+        },
+    )
+    return {
+        "outbox_id": str(row["outbox_id"]),
+        "draft_id": str(row["draft_id"]),
+        "recipient": row["recipient"],
+        "state": "withdrawn",
+        "draft_state": "review" if draft else None,
+    }
 
 
 def adjudicate(

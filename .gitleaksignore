@@ -1,0 +1,8 @@
+# Findings gitleaks reports that are not secrets, one fingerprint a line.
+# Each needs a reason, because an ignore list nobody can justify is how a real
+# key gets waved through.
+#
+# `ya29.abcdefghijklmnop` is a made-up token shape in the test that proves the
+# log filter redacts tokens. The line now carries `gitleaks:allow`; this entry
+# covers the commit that introduced it, which history keeps.
+12462d6544e958a66d44e4d983d5aa786ba74fbc:api/tests/test_m4_mailbox.py:generic-api-key:223

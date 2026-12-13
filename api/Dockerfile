@@ -70,6 +70,11 @@ COPY --chown=margin:margin api/alembic.ini ./
 COPY --chown=margin:margin api/migrations ./migrations
 COPY --chown=margin:margin api/margin ./margin
 COPY --chown=margin:margin docs/legal ./docs/legal
+# The real sample `python -m margin.seed load` lands (compose's `seed`
+# service). Data, not code, and 230 kB — small enough that an image which can
+# show a reviewer real companies on first boot is worth it.
+COPY --chown=margin:margin data/seed ./data/seed
+ENV MARGIN_SEED_PATH=/app/data/seed/india-startups.json
 
 USER margin
 

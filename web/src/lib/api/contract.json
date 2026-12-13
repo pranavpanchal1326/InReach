@@ -4,6 +4,7 @@
     "POST /auth/magic-link": [
       "issued",
       "expires_at",
+      "delivery",
       "trace_id"
     ],
     "GET /me": [
@@ -32,10 +33,34 @@
       "recipient",
       "provenance_map"
     ],
+    "PATCH /draft/{id}/sentences/{n}": [
+      "draft_id",
+      "state",
+      "sentences",
+      "gates",
+      "edit"
+    ],
+    "GET /person/{id}": [
+      "person",
+      "company",
+      "score",
+      "address",
+      "affiliations",
+      "yours",
+      "overlaps",
+      "draft",
+      "timeline",
+      "as_of"
+    ],
     "GET /outbox": [
       "messages",
       "counts",
       "needs_adjudication"
+    ],
+    "GET /threads": [
+      "threads",
+      "counts",
+      "reply_rate"
     ],
     "POST /draft/{id}/approve": [
       "draft_id",

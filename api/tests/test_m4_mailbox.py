@@ -220,7 +220,7 @@ def test_the_log_filter_drops_anything_token_shaped() -> None:
     assert crypto.redact("Authorization: Bearer abcdef1234567890") != (
         "Authorization: Bearer abcdef1234567890"
     )
-    assert "ya29" not in crypto.redact("token=ya29.abcdefghijklmnop")
+    assert "ya29" not in crypto.redact("token=ya29.abcdefghijklmnop")  # gitleaks:allow
     # Idempotent, so a filter applied twice does not mangle its own output.
     once = crypto.redact(f"{TOKEN} and more")
     assert crypto.redact(once) == once
@@ -454,7 +454,7 @@ def test_a_mailbox_that_has_sent_is_kept_as_a_revoked_tombstone(
     assert stub.revoked == [TOKEN]  # still revoked at the provider
     assert result.grant_destroyed is True
     assert result.row_deleted is False
-    assert "§11.8" in result.detail  # and it says why
+    assert "name it as their sending mailbox" in result.detail  # and it says why
 
     (row,) = mailbox.listing(session, user)
     assert row["status"] == "revoked"

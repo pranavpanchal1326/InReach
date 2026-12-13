@@ -55,7 +55,7 @@ for sending. Same title as the launch film.
 3. **Sources**: four public sources and what each gives us. "Nothing from LinkedIn." No logos.
 4. **The film**: the 81-second narrated cut in a glass frame, with a silent teaser loop, captions on by default, and seven chapter markers. "Watch the film" in the hero scrolls to it and starts at 0:00 with sound.
 5. **How it works**: sticky scroll player. Résumé read in place → founders ranked with reasons → read, approve, send from your own inbox.
-6. **The field**: "2.2 lakh startups in. One letter out." A pinned night section: 23,000 points placed by city and corridor make India's shape (no border drawn). Scroll cuts them to 1,284, 312, 24, then threads of evidence converge on one point in Bengaluru, which rises into the letter to Aditi. Counts in Indian grouping, labelled illustrative.
+6. **The field**: "2.2 lakh startups in. One letter out." A pinned night section: 23,000 points placed by city and corridor make India's shape (no border drawn). Scroll cuts them to 1,284, 312, 24, then threads of evidence converge on one point in Bengaluru, which rises into the sample letter. Counts in Indian grouping, labelled illustrative.
 7. **Checks**: eight checks in plain questions, plus a live redaction test: a generic letter survives redaction, a specific one does not.
 8. **Principle + early access**: "Forty careful letters will do more for you than a thousand careless ones." Early access is written as five letter lines, each tagged with what it rests on. No invented pricing.
 9. **FAQ**: editorial two-column, a sticky side note with a link to the source.
@@ -117,6 +117,7 @@ the brands inside them (Stripe, Razorpay) are part of the facts. The field's cou
 are labelled illustrative. The app's story data uses invented companies on reserved
 `.example` domains.
 
-Open item: the film still shows names, including the sample company "Jodo" (jodo.in),
-which appears to be a real Bengaluru company. Re-render it with the name withheld
-before launch.
+The film follows the same rule: it was re-rendered with every person, company, domain
+and address shown as a blank, in the app's screens and in the scenes drawn over them.
+It also wears this sky: its screens were re-captured from the re-skinned app, and the
+scenes drawn over them use the same tokens, glass, fonts and mark as the site and the app.

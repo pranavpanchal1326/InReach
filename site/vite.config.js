@@ -3,11 +3,20 @@
    The subpages share one head, one nav and one footer, injected from
    partials/ so a change is made once. The four legal pages are rendered from
    docs/legal/*.md at build time: those files are the policy, and their README
-   says nothing may hold a second copy of them. */
+   says nothing may hold a second copy of them.
+
+   Three settings, all read at build time and all optional (README, "The site"):
+     SITE_URL              where the site is served; canonical links, Open Graph
+                           and the sitemap need an absolute address, so without
+                           it they are left out rather than guessed
+     VITE_APP_URL          the app's origin; "Sign in" goes there, and without it
+                           the sign-in page says sign-in is not open yet
+     VITE_ACCESS_ENDPOINT  where an early-access request is POSTed as JSON;
+                           without it the form says so and sends nothing */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { Marked } from 'marked';
 
 const here = import.meta.dirname;
@@ -86,15 +95,68 @@ function renderLegal(slug) {
 </main>`;
 }
 
-function pages() {
+const attr = (t) => t.replace(/&(?![a-z#0-9]+;)/gi, '&amp;').replace(/"/g, '&quot;');
+
+/* Open Graph and Twitter card tags, from each page's own <title> and
+   description so they cannot drift from it. The card image is the film's
+   poster, which shows no names. */
+function social(html, path, siteUrl) {
+  const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || 'InReach';
+  const description = (html.match(/<meta name="description" content="([^"]*)">/) || [])[1];
+  const tags = [
+    '<meta property="og:site_name" content="InReach">',
+    '<meta property="og:type" content="website">',
+    `<meta property="og:title" content="${attr(title)}">`,
+    description && `<meta property="og:description" content="${attr(description)}">`,
+  ];
+  if (siteUrl) {
+    const url = siteUrl + path.replace(/index\.html$/, '');
+    tags.push(
+      `<link rel="canonical" href="${attr(url)}">`,
+      `<meta property="og:url" content="${attr(url)}">`,
+      `<meta property="og:image" content="${attr(siteUrl)}/film/poster.jpg">`,
+      '<meta property="og:image:width" content="1920">',
+      '<meta property="og:image:height" content="1080">',
+      '<meta property="og:image:alt" content="The InReach app open on its résumé screen, where you paste the résumé every founder is ranked against.">',
+      '<meta name="twitter:card" content="summary_large_image">',
+      `<meta name="twitter:image" content="${attr(siteUrl)}/film/poster.jpg">`,
+    );
+  } else {
+    tags.push('<meta name="twitter:card" content="summary">');
+  }
+  return html.replace('</head>', `${tags.filter(Boolean).join('\n')}\n</head>`);
+}
+
+const PAGES = ['/', '/signin/', '/access/', ...LEGAL.map(([slug]) => `/${slug}/`)];
+
+function pages(siteUrl) {
   const partial = (name) => readFileSync(resolve(here, 'partials', `${name}.html`), 'utf8');
   return {
     name: 'inreach-pages',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html) => html
-        .replace(/<!--@legal:([\w-]+)-->/g, (_, slug) => renderLegal(slug))
-        .replace(/<!--@(\w+)-->/g, (_, name) => partial(name)),
+      handler: (html, ctx) => social(
+        html
+          .replace(/<!--@legal:([\w-]+)-->/g, (_, slug) => renderLegal(slug))
+          .replace(/<!--@(\w+)-->/g, (_, name) => partial(name)),
+        ctx.path,
+        siteUrl,
+      ),
+    },
+    generateBundle() {
+      // A sitemap is a list of absolute addresses, so it exists only when the
+      // address is known; robots.txt points at it when it does.
+      const robots = ['User-agent: *', 'Allow: /'];
+      if (siteUrl) {
+        robots.push(`Sitemap: ${siteUrl}/sitemap.xml`);
+        const urls = PAGES.map((p) => `  <url><loc>${siteUrl}${p}</loc></url>`).join('\n');
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+        });
+      }
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `${robots.join('\n')}\n` });
     },
     configureServer(server) {
       // the policy and the partials are not modules, so tell the page when they change
@@ -106,16 +168,16 @@ function pages() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   input: {
     main: resolve(here, 'index.html'),
     signin: resolve(here, 'signin/index.html'),
     access: resolve(here, 'access/index.html'),
     ...Object.fromEntries(LEGAL.map(([slug]) => [slug, resolve(here, `${slug}/index.html`)])),
   },
-  plugins: [pages()],
+  plugins: [pages((loadEnv(mode, here, '').SITE_URL || '').replace(/\/+$/, ''))],
   build: {
     // three.js is its own chunk and loads after first paint; it is the only one past 500 kB
     chunkSizeWarningLimit: 560,
   },
-});
+}));

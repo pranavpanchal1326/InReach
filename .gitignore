@@ -63,6 +63,13 @@ reference/
 *Mapped.html
 *Mapped_files/
 *.mp4
+# ...except the site's own film and teaser, which are ours. They are the cuts
+# re-rendered with every person, company, domain and address withheld
+# (site/PLAN.md), and without them a clone or a Pages build serves a page whose
+# video is missing. `launch-film/renders/` stays ignored: one render there
+# predates the names being withheld.
+!site/public/film/inreach-film.mp4
+!site/public/film/teaser.mp4
 
 # ── the assignment brief is not ours to publish ───────────────────────
 Proofr _ Tech Internship Assignment Brief.md

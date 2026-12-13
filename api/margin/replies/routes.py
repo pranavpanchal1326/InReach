@@ -146,7 +146,7 @@ async def get_threads(
     if state is not None and state not in THREAD_STATES:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unknown state",
             detail=f"{state!r} is not a thread state; have {list(THREAD_STATES)}.",
         )
@@ -266,7 +266,7 @@ async def post_classify(
         if stored["direction"] != "inbound":
             return problem(
                 request,
-                code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 title="Not a reply",
                 detail="An outbound message has nothing to classify.",
             )
@@ -338,7 +338,7 @@ async def post_deliver(
     except ValueError as exc:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unreadable message",
             detail=str(exc),
         )

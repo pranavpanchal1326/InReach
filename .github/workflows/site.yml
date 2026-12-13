@@ -1,0 +1,119 @@
+# The site: built on every change to it, published only when a person asks.
+#
+# `build` runs on pushes and pull requests that touch the site, the legal
+# documents it renders, or this file. It is the check that the pages still
+# build, that the film is in them, and that every legal page rendered.
+#
+# `deploy` runs only from "Run workflow" with `deploy` ticked. Publishing is a
+# decision, not a side effect of merging, and GitHub Pages must first be set to
+# "GitHub Actions" in the repository's settings.
+#
+# Settings, all repository *variables* (they are public addresses, not secrets):
+#   SITE_URL              defaults to the address Pages reports
+#   VITE_APP_URL          the app's origin; without it, sign-in says it is not open
+#   VITE_ACCESS_ENDPOINT  where early-access requests go; without it, the form
+#                         says so and sends nothing (docs/legal/privacy.md §1)
+
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/legal/**', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['site/**', 'docs/legal/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish the built site to GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Pages
+        id: pages
+        if: env.PUBLISH == 'true'
+        uses: actions/configure-pages@v5
+
+      # Every link on the site is root-absolute (/styles.css, /signin/, /film/…),
+      # so a project page under /<repo>/ would publish with none of them
+      # working. Refuse it here rather than publish a broken site.
+      - name: Served from a domain root
+        if: env.PUBLISH == 'true' && steps.pages.outputs.base_path != ''
+        run: |
+          echo "::error::Pages would serve this site under '${{ steps.pages.outputs.base_path }}'. Its links are root-absolute: set a custom domain for Pages first."
+          exit 1
+
+      - name: Install
+        working-directory: site
+        run: npm ci
+
+      - name: Build
+        working-directory: site
+        env:
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
+          VITE_APP_URL: ${{ vars.VITE_APP_URL }}
+          VITE_ACCESS_ENDPOINT: ${{ vars.VITE_ACCESS_ENDPOINT }}
+        run: npm run build
+
+      - name: Check the output
+        working-directory: site/dist
+        run: |
+          set -euo pipefail
+          # The film and its teaser are committed (see .gitignore); a page whose
+          # video 404s is the failure this catches.
+          test -s film/inreach-film.mp4
+          test -s film/teaser.mp4
+          test -s film/poster.jpg
+          for page in index.html signin/index.html access/index.html \
+                      privacy/index.html terms/index.html acceptable-use/index.html \
+                      data-processing/index.html; do
+            test -s "$page"
+            grep -q 'property="og:title"' "$page"
+          done
+          # The legal pages are rendered from docs/legal; an empty one means
+          # the renderer matched nothing.
+          grep -q 'class="lg-doc' privacy/index.html
+          test -s robots.txt
+
+      - uses: actions/upload-pages-artifact@v4
+        if: env.PUBLISH == 'true'
+        with:
+          path: site/dist
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

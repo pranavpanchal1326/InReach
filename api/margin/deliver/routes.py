@@ -37,6 +37,7 @@ check.
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request, status
@@ -62,6 +63,7 @@ STATES = (
     "suppressed",
     "uncertain",
     "failed",
+    "withdrawn",
 )
 
 
@@ -117,7 +119,7 @@ async def get_outbox(
     if state is not None and state not in STATES:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unknown state",
             detail=f"{state!r} is not an outbox state; have {list(STATES)}.",
         )
@@ -209,6 +211,60 @@ async def adjudicate(
     return JSONResponse(out)
 
 
+@router.post("/outbox/{outbox_id}/withdraw")
+async def withdraw(
+    request: Request,
+    outbox_id: str,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> JSONResponse:
+    """Take an approval back while its letter is still `queued` (docs/23 P1.9).
+
+    S4's undo after Approve. 409 once a tick has leased the row — it may be on
+    the wire — and 404 for a row that is not the caller's, for the same reason
+    `adjudicate` gives. The draft returns to `review`; approving the same text
+    again revives this row, and approving edited text writes a new one.
+    """
+    principal = web.principal(request)
+    if principal is None:
+        return web.unauthorised(request)
+    refusal = web.needs_idempotency(request, idempotency_key)
+    if refusal is not None:
+        return refusal
+    try:
+        uuid.UUID(outbox_id)
+    except ValueError:
+        return problem(
+            request,
+            code=status.HTTP_404_NOT_FOUND,
+            title="No such message",
+            detail=f"No outbox row {outbox_id} readable by this user.",
+        )
+
+    with db_session() as s, rls.as_user(s, principal.user_id, role=principal.role) as scoped:
+        try:
+            out = outbox_mod.withdraw(scoped, outbox_id)
+        except outbox_mod.NotWithdrawable as exc:
+            if exc.state is None:
+                return problem(
+                    request,
+                    code=status.HTTP_404_NOT_FOUND,
+                    title="No such message",
+                    detail=f"No outbox row {outbox_id} readable by this user.",
+                )
+            return problem(
+                request,
+                code=status.HTTP_409_CONFLICT,
+                title="Too late to withdraw",
+                detail=(
+                    f"This letter is {exc.state}. Only a queued letter can be withdrawn: "
+                    "once a send has started, it may already have left."
+                ),
+            )
+        scoped.commit()
+    out["trace_id"] = request.state.trace_id
+    return JSONResponse(out)
+
+
 @router.post("/outbox/{outbox_id}/bounce")
 async def record_bounce(
     request: Request,
@@ -264,7 +320,7 @@ async def record_bounce(
         except ValueError as exc:
             return problem(
                 request,
-                code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 title="Unknown bounce class",
                 detail=str(exc),
             )

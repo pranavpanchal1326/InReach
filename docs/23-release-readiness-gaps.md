@@ -231,6 +231,16 @@ It leaves unproven: the Gmail transport, OAuth refresh against live Google,
 
 ### P1.1 — The test suite is flaky, and the exit report calls it green
 
+> **Closed.** The flake was a real bug: `_read_state` rebuilt the MAC with a
+> freshly minted expiry, so a `state` verified only within the second it was
+> issued — and a person on Google's consent screen takes longer than that. It
+> now verifies the payload it was signed over, and
+> `test_a_state_still_verifies_after_the_clock_advances` moves the clock to
+> prove it. The silent green is gone too: with no `DATABASE_URL`, a run that
+> selects any database test stops before it starts, naming `-m no_db` as the
+> way to run the rest (`tests/conftest.py`), and the fixture fails rather than
+> skips if it is ever reached.
+
 M10's report: *"The whole api suite is **1,324 tests and passes**."* Executed
 here against real Postgres (`pgvector/pgvector:pg16`):
 
@@ -334,6 +344,16 @@ only a test run found; the gates that would catch the third have not run.
 
 ### P1.9 — An approval cannot be taken back
 
+> **Closed.** Migration 0013 adds `withdrawn` to `ck_outbox_state`.
+> `POST /outbox/{id}/withdraw` is one `UPDATE … WHERE state = 'queued'`, so it
+> races the send handler's `FOR UPDATE SKIP LOCKED` claim and exactly one of
+> them wins; a `leased` row answers 409. The draft returns to `review`, the
+> withdrawal is an `outreach_event`, and `withdrawn` is not a contact state for
+> P1.2's cap. Approving the same text again revives the row with a work item of
+> its own. S4's approve toast offers `⌘Z` again, now wired to the route, and S5
+> offers Withdraw on every queued row. `tests/test_withdraw.py`,
+> `web/tests/shell.test.tsx`.
+
 S4's approve toast used to read `⌘Z Undo`, and nothing bound `⌘Z`: the
 prompt was drawn, the key did nothing. The prompt is gone — an undo the
 product cannot perform is worse than none — and `⌘Z` now works where it can
@@ -345,6 +365,28 @@ migration adding that state, a `POST /outbox/{id}/withdraw` that succeeds only
 while the row is `queued` (never `leased`), and the toast's undo wired to it.
 Until then the window between approving and the next tick is real and
 unusable.
+
+### P1.10 — Nobody outside development can sign in, because no sign-in link is delivered
+
+`POST /auth/magic-link` issues a link and emails it to no one. M8's mail path
+sends from the *user's* connected mailbox, and a person signing in has not
+connected one yet; there is no system mailer, and §0.4 makes adding one a
+decision rather than a convenience. In development `AUTH_LINK_IN_RESPONSE`
+returns the link in the response, which on a reachable deployment would let
+anybody sign in as anybody. So on a real deployment the only way in is an
+operator running `tools/m4.py link` and handing the link over.
+
+What is honest now: the response carries `delivery` (`none` or
+`in_response`), S0 says "this deployment does not email sign-in links yet"
+instead of "check your inbox", and the site's sign-in page no longer has a form
+that claimed to send one — it is a door into the app, open only when the site
+is built with `VITE_APP_URL`.
+
+Closing it needs a decision only the operator can make: which service sends
+system mail (a transactional provider, or SMTP), from which address, with SPF,
+DKIM and DMARC for that domain. Then `delivery` gains `email`, the route sends
+through it — after the two rate limits it already has, so it is still not a
+mail bomb — and S0's copy follows the field it already reads.
 
 ---
 

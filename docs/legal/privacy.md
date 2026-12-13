@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Version** 1.0 · **Effective** 2026-12-08 · **Data fiduciary** [OPERATOR:
+**Version** 1.1 · **Effective** 2026-12-13 · **Data fiduciary** [OPERATOR:
 legal name and registered address] · **Contact** [OPERATOR: contact mailbox]
 
 This is the notice required by the **Digital Personal Data Protection Act,
@@ -32,6 +32,15 @@ the design, M5's exit criterion).
 **There is no third-party analytics.** No tracking script, no advertising
 identifier, no session recorder, nothing that leaves the database. Product
 events are one table in the same Postgres instance as everything else.
+
+**If you ask for early access on the website**, before you have an account,
+the form sends your email address and, if you give them, what you do, your
+city and a line about the team you want, to [OPERATOR: the service that
+receives early-access requests]. They are used only to tell you when there is
+a place, they are not written to the product's database, and they are deleted
+[OPERATOR: when — at the latest once access is open to you]. Until that service
+is named the form sends nothing: the site is built without an address to send
+it to, and says so.
 
 ## 2. What we collect about a recipient, and why
 

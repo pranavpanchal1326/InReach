@@ -106,7 +106,7 @@ def test_approve_enqueues_to_the_outbox_and_returns_two_different_keys(
     assert payload["outbox"]["recipient"] == RECIPIENT
     assert len(payload["outbox"]["idempotency_key"]) == 64, "a sha256 hex digest"
     assert payload["outbox"]["idempotency_key"] != payload["idempotency_key"]
-    assert "Nothing is sent until a tick claims it" in payload["detail"]
+    assert "Nothing is sent until the next scheduled run" in payload["detail"]
 
     # One row, one work item, and §9.10's audit row — all from one call.
     assert session.execute(text("SELECT state FROM outbox")).scalar_one() == "queued"

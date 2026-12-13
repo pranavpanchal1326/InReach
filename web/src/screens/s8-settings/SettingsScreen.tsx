@@ -233,8 +233,8 @@ export function SettingsScreen(): React.ReactNode {
         <section>
           <h2>Daily target</h2>
           <p className="quiet">
-            What you are aiming for, not a licence to exceed the mailbox cap: §11.7's warm-up
-            ladder is the ceiling and it wins.
+            What you are aiming for, not a licence to exceed the mailbox cap: the warm-up
+            ladder is the ceiling, and it wins.
           </p>
           <label htmlFor="settings-target">Letters a day (0–{TARGET_MAX})</label>
           <input

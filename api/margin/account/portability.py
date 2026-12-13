@@ -136,7 +136,7 @@ def export(session: Session, principal: auth.Principal) -> dict[str, Any]:
             "timezone": principal.timezone,
         },
         "note": (
-            "Everything this product holds that is derived from you (§11.1). "
+            "Everything this product holds that is derived from you. "
             "The shared corpus — companies, people, facts and their sources — "
             "is not yours and is not here; the fact ids in `draft_bindings` "
             "point into it."

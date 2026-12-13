@@ -997,9 +997,9 @@ def g8_perplexity(
             detail={
                 "provider": None,
                 "why": (
-                    "no independent scorer configured. §8.11: a scorer from the "
-                    "generator's own family measures family resemblance, so G8 "
-                    "abstains rather than borrowing one."
+                    "no independent scorer is configured. A scorer from the "
+                    "generator's own family would measure family resemblance, so "
+                    "this check abstains rather than borrowing one."
                 ),
             },
         )

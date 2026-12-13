@@ -69,6 +69,20 @@ log = logging.getLogger("margin.deliver.guard")
 #: what stops that recurring.
 SENDABLE_STATUSES: Final[tuple[str, ...]] = ("confirmed", "inferred")
 
+#: The statuses a letter may be *drafted* to: the sendable two, plus `guessed`.
+#: ADR-0006 is the argument in full. Briefly: on a real sample M2's waterfall
+#: ends at `guessed` for nearly every founder (147 of 148 in its measured
+#: cohort, with port 25 closed and most domains on opaque providers), so a
+#: drafting rule tied to `SENDABLE_STATUSES` meant the product wrote no
+#: letters at all on real data — the list collapsed into `thin` and the queue
+#: stayed empty. Drafting costs nothing that reaches a stranger; sending does.
+#: So the line moves for drafting and **not** for sending: `outbox._ADDRESS`
+#: and this module's checks still read `SENDABLE_STATUSES`, the review screen
+#: says the address is a guess, and approval of a guessed-only letter is
+#: refused with that reason. `unverifiable` stays out of both: it carries no
+#: mailbox-level information, so a letter drafted to it has nowhere to go.
+DRAFTABLE_STATUSES: Final[tuple[str, ...]] = (*SENDABLE_STATUSES, "guessed")
+
 #: §7.10's per-domain token bucket: "1 message per domain per 6 h, 3/day
 #: maximum. Twenty letters to the same company in an afternoon is the clearest
 #: possible spam signal."
@@ -280,7 +294,7 @@ def assert_sendable(
         )
         raise Blocked(
             "send_disabled",
-            "SEND_ENABLED is false (§0.4). Nothing is sent until a human sets it.",
+            "Sending is switched off on this deployment (SEND_ENABLED is false). Nothing is sent until a person switches it on.",
         )
 
     if not is_production() and clean not in allowlist():
@@ -291,7 +305,7 @@ def assert_sendable(
         raise Blocked(
             "allowlist",
             f"non-production send to {clean} refused: it is not in "
-            "MARGIN_SEND_ALLOWLIST (§7.10, default-deny).",
+            "MARGIN_SEND_ALLOWLIST, which is default-deny.",
         )
 
     shape = suppressed_as(session, clean)
@@ -302,7 +316,7 @@ def assert_sendable(
         )
         raise Blocked(
             "suppressed",
-            f"this {shape} is on the suppression list (§11.5) and never leaves it "
+            f"this {shape} is on the suppression list and never leaves it "
             "automatically.",
         )
 
@@ -321,8 +335,8 @@ def assert_sendable(
             )
             raise Blocked(
                 "lifetime_cap",
-                f"§11.7: this person has been contacted {life.contacts} times across "
-                f"the platform and has not replied. The lifetime cap is {LIFETIME_CAP}.",
+                f"This person has been contacted {life.contacts} times across the "
+                f"platform and has not replied. The lifetime cap is {LIFETIME_CAP}.",
             )
 
 

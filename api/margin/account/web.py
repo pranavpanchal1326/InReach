@@ -45,7 +45,7 @@ def unauthorised(request: Request) -> JSONResponse:
         request,
         code=status.HTTP_401_UNAUTHORIZED,
         title="Unauthorised",
-        detail="Sign in with a magic link (§11.2).",
+        detail="Sign in to continue.",
     )
 
 
@@ -57,7 +57,7 @@ def needs_idempotency(request: Request, key: str | None) -> JSONResponse | None:
         request,
         code=status.HTTP_428_PRECONDITION_REQUIRED,
         title="Idempotency-Key required",
-        detail="Appendix C: all mutations require an Idempotency-Key header.",
+        detail="Every change needs an Idempotency-Key header, so a retried request is not applied twice.",
     )
 
 

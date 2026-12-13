@@ -230,9 +230,9 @@ def send(
                 session,
                 row.outbox_id,
                 detail=(
-                    f"the sending domain {sender_domain} fails §7.10's prerequisite: "
-                    f"{authentication.summary}. Publish SPF and DMARC before sending "
-                    "from it."
+                    f"the sending domain {sender_domain} is not set up to send from: "
+                    f"{authentication.summary}. Publish SPF and DMARC records for it "
+                    "first."
                 ),
             )
             session.commit()

@@ -74,7 +74,7 @@ def test_a_magic_link_request_says_nothing_about_who_has_an_account(
         body = response.json()
         return {k: v for k, v in body.items() if k not in {"expires_at", "trace_id"}}
 
-    assert shape(known) == shape(unknown) == {"issued": True}
+    assert shape(known) == shape(unknown) == {"issued": True, "delivery": "none"}
 
 
 def test_a_magic_link_request_with_a_bad_address_is_a_problem_document(
@@ -96,6 +96,9 @@ def test_the_link_is_withheld_unless_the_development_flag_is_set(client) -> None
     assert settings().auth_link_in_response is False
     body = client.post("/auth/magic-link", json={"email": "x@example.invalid"}).json()
     assert "link" not in body
+    # And the response says so, so the sign-in screen does not promise a mail
+    # that nothing sends.
+    assert body["delivery"] == "none"
 
 
 def test_the_callback_sets_an_httponly_session_cookie(client, session) -> None:
@@ -131,7 +134,7 @@ def test_me_requires_a_session(client) -> None:
     response = client.get("/me")
     assert response.status_code == 401
     assert response.headers["content-type"].startswith("application/problem+json")
-    assert "§11.2" in response.json()["detail"]
+    assert response.json()["detail"] == "Sign in to continue."
 
 
 def test_me_returns_the_user_their_settings_and_their_quota(
@@ -260,7 +263,7 @@ def test_the_recipients_route_takes_no_session(client, session) -> None:
     response = client.post("/u/a-token-that-does-not-exist")
     assert response.status_code == 200
     assert response.json()["unsubscribed"] is True
-    assert "suppression is global" in response.json()["note"]
+    assert "an opt-out covers every user" in response.json()["note"]
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -449,7 +452,7 @@ def test_an_over_broad_grant_is_refused_at_the_route(
         "/mailbox/callback/gmail", params={"code": "c", "state": state}
     )
     assert response.status_code == 403
-    assert "§11.3" in response.json()["detail"]
+    assert "never full control of the mailbox" in response.json()["detail"]
 
 
 def test_revoking_another_users_mailbox_is_a_404(
@@ -548,7 +551,7 @@ def test_deleting_the_account_names_what_survives(signed_in_client, session) -> 
         "audit_rows_reduced_to_a_tombstone",
         "product_events_kept_without_an_owner",
     }
-    assert "§11.11" in body["note"]
+    assert "privacy policy" in body["note"]
     # The session is gone with the account.
     assert signed_in_client.get("/me").status_code == 401
     assert int(

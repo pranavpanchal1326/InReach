@@ -71,6 +71,12 @@ const draftRoute = createRoute({
   component: lazyRouteComponent(() => import('./screens/s4-review/route'), 'DraftRoute'),
 });
 
+const personRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/person/$personId',
+  component: lazyRouteComponent(() => import('./screens/s3-profile/route'), 'PersonRoute'),
+});
+
 const outboxRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/outbox',
@@ -114,6 +120,7 @@ const routeTree = rootRoute.addChildren([
   listRoute,
   queueRoute,
   draftRoute,
+  personRoute,
   outboxRoute,
   connectRoute,
   intakeRoute,

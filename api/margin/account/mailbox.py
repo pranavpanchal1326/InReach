@@ -138,8 +138,8 @@ def reject_overbroad_scopes(scopes: list[str] | tuple[str, ...]) -> None:
     wrong = sorted(set(scopes) & set(FORBIDDEN_SCOPES))
     if wrong:
         raise PermissionError(
-            f"refusing to store an over-broad grant: {wrong}. §11.3 is "
-            f"`gmail.send` + `gmail.readonly`, never `mail.google.com`."
+            f"refusing to store an over-broad grant: {wrong}. InReach asks for "
+            f"sending and reading only, never full control of the mailbox."
         )
 
 
@@ -535,7 +535,7 @@ def revoke(
                 detail=(
                     f"the provider refused the revoke ({type(exc).__name__}); the "
                     "grant is still live and the row was kept so it can be "
-                    "retried (§11.3)"
+                    "retried"
                 ),
             )
 
@@ -580,7 +580,7 @@ def revoke(
         detail = (
             f"{detail.replace('then deleted locally', 'and the grant destroyed')}; "
             f"the row is kept because {sent_from_it} sent message(s) name it as "
-            "their sending mailbox (§11.8)"
+            "their sending mailbox"
         )
     _apply_send_ceiling(session, str(row.user_id))
     session.execute(

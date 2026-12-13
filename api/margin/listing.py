@@ -200,7 +200,7 @@ async def get_list(
     if tier is not None and tier not in TIERS:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unknown tier",
             detail=f"{tier!r} is not a tier; have {list(TIERS)}.",
         )
@@ -214,7 +214,7 @@ async def get_list(
                 request,
                 code=status.HTTP_409_CONFLICT,
                 title="No profile",
-                detail="POST /profile with résumé text first (§5.1).",
+                detail="No profile yet. POST /profile with your résumé text first: the list ranks every founder against it.",
             )
         with rls.as_user(s, principal.user_id, role=principal.role) as scoped:
             rows = [
@@ -223,7 +223,10 @@ async def get_list(
                     _CANDIDATES,
                     {
                         "version": int(profile["version"]),
-                        "statuses": list(guard.SENDABLE_STATUSES),
+                        # ADR-0006: a guessed address is enough to tier and
+                        # draft against; `sendable` below says whether the
+                        # letter could leave.
+                        "statuses": list(guard.DRAFTABLE_STATUSES),
                         "q": (q or "").strip() or None,
                         "like": f"%{(q or '').strip()}%",
                         "sector": (sector or "").strip() or None,
@@ -289,6 +292,11 @@ async def get_list(
                 "signal": [a + b for a, b in zip(company_series, person_series, strict=True)],
                 "address_status": row["address_status"],
                 "has_address": bool(row["has_address"]),
+                # True only when the outbox would accept the letter. A row can
+                # have an address (a guess) and still not be sendable; the
+                # client shows the difference rather than a button that fails.
+                "sendable": bool(row["has_address"])
+                and row["address_status"] in guard.SENDABLE_STATUSES,
                 "draft": (
                     {"draft_id": str(row["draft_id"]), "state": row["draft_state"]}
                     if row["draft_id"]

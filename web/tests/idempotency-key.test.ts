@@ -116,6 +116,7 @@ describe('every mutation this client makes', () => {
     const seen = stubFetch({
       issued: true,
       expires_at: '2026-12-09T00:00:00Z',
+      delivery: 'none',
       trace_id: 'tr_0000000000000000',
     });
     await api.magicLink('aarav@example.in', 'link:aarav@example.in');

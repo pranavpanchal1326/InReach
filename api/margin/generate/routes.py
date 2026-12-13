@@ -50,6 +50,8 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request, status
@@ -63,6 +65,7 @@ from margin.db import session as db_session
 from margin.deliver import guard
 from margin.deliver import outbox as outbox_mod
 from margin.generate import gates as gates_mod
+from margin.generate import revise
 from margin.generate import store as draft_store
 from margin.problem import problem
 
@@ -92,6 +95,13 @@ class RegenerateRequest(BaseModel):
 
 class HoldRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
+
+
+class EditSentenceRequest(BaseModel):
+    """The sentence as its author wants it. Whitespace is collapsed server-side;
+    the length the route enforces is `revise.MAX_SENTENCE_CHARS` after that."""
+
+    text: str = Field(max_length=4 * revise.MAX_SENTENCE_CHARS)
 
 
 class FillRequest(BaseModel):
@@ -133,8 +143,14 @@ _TOP_CANDIDATES = text(
        -- mapping table) and is not in `email_candidate.status`' CHECK — so the
        -- filter matched `confirmed` alone. The safe direction, and still a
        -- query that did not do what it said. One constant now, in the
-       -- schema's own vocabulary, shared with the send path: a draft is only
-       -- queued for a person the outbox would in fact accept.
+       -- schema's own vocabulary, shared with the send path.
+       --
+       -- ADR-0006 then widened *this* filter, and only this one, to
+       -- `guard.DRAFTABLE_STATUSES`: a guessed address is enough to draft
+       -- to, because on a real sample almost every founder's address is a
+       -- guess and a rule tied to sending wrote no letters at all. The send
+       -- path still reads `SENDABLE_STATUSES`, so a guessed-only letter can
+       -- be reviewed and is refused at approval with that reason.
        AND EXISTS (
              SELECT 1 FROM email_candidate ec
               WHERE ec.person_id = cs.person_id
@@ -185,7 +201,7 @@ async def get_queue(
     if state is not None and state not in allowed:
         return problem(
             request,
-            code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             title="Unknown state",
             detail=f"{state!r} is not a draft state; have {sorted(allowed)}.",
         )
@@ -319,7 +335,7 @@ async def regenerate(
                 request,
                 code=status.HTTP_409_CONFLICT,
                 title="Already sent",
-                detail="A sent letter cannot be regenerated. §11.8 is the path for a wrong claim.",
+                detail="A letter that has been sent cannot be regenerated.",
             )
         feedback: list[str] = []
         if body.note:
@@ -389,6 +405,16 @@ async def approve(
 
     with db_session() as s:
         with rls.as_user(s, principal.user_id, role=principal.role) as scoped:
+            # The row lock `revise.edit_sentence` takes too. Without it an edit
+            # could land between these checks and the state change, and the
+            # letter approved would not be the letter whose gates were read.
+            scoped.execute(
+                text(
+                    "SELECT 1 FROM draft WHERE draft_id = CAST(:d AS uuid) "
+                    "   AND user_id = margin_current_user() FOR UPDATE"
+                ),
+                {"d": draft_id},
+            )
             stored = draft_store.read_draft(scoped, draft_id)
             if stored is None:
                 return problem(
@@ -413,7 +439,10 @@ async def approve(
                         "SELECT outbox_id, idempotency_key, recipient, mailbox_id, state "
                         "  FROM outbox WHERE draft_id = CAST(:d AS uuid) "
                         "   AND user_id = margin_current_user() "
-                        " ORDER BY created_at LIMIT 1"
+                        # A draft withdrawn, edited and approved again has two
+                        # rows; the live one is the approval being repeated.
+                        "   AND state <> 'withdrawn' "
+                        " ORDER BY created_at DESC LIMIT 1"
                     ),
                     {"d": draft_id},
                 ).mappings().first()
@@ -464,8 +493,8 @@ async def approve(
                     code=status.HTTP_409_CONFLICT,
                     title="Written against an older profile",
                     detail=(
-                        "You corrected your profile after this draft was written "
-                        "(Appendix B note 1). Regenerate it first."
+                        "You corrected your profile after this draft was written. "
+                        "Regenerate it first."
                     ),
                 )
             if stored["retracted_citations"]:
@@ -567,13 +596,62 @@ async def approve(
                 "work_id": queued.work_id,
             },
             "detail": (
-                "Approved and queued. Nothing is sent until a tick claims it, and "
-                "`assert_sendable` refuses every address outside "
-                "MARGIN_SEND_ALLOWLIST (§0.4, §7.10)."
+                "Approved and queued. Nothing is sent until the next scheduled run "
+                "picks it up, and then only to an address this deployment's send "
+                "allowlist names."
             ),
             "trace_id": request.state.trace_id,
         }
     )
+
+
+@router.patch("/draft/{draft_id}/sentences/{ordinal}")
+async def edit_sentence(
+    request: Request,
+    draft_id: str,
+    ordinal: int,
+    body: EditSentenceRequest,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> JSONResponse:
+    """Rewrite one sentence of your draft, and re-gate the letter.
+
+    The binding rule and why a refused edit does not move the draft are
+    `margin.generate.revise`'s docstring. The response is the draft as
+    `GET /draft/{id}` returns it, plus `edit`: which citations were kept,
+    which were dropped, and whether the letter still passes. A sentence that
+    now fails a gate is still saved — that is the author's text, and losing
+    it would be worse than showing why it cannot be sent — and approval
+    refuses it until it passes.
+    """
+    principal = web.principal(request)
+    if principal is None:
+        return web.unauthorised(request)
+    refusal = web.needs_idempotency(request, idempotency_key)
+    if refusal is not None:
+        return refusal
+    try:
+        uuid.UUID(draft_id)
+    except ValueError:
+        return problem(
+            request,
+            code=status.HTTP_404_NOT_FOUND,
+            title="No such draft",
+            detail=f"No draft {draft_id} of yours.",
+        )
+
+    with db_session() as s, rls.as_user(s, principal.user_id, role=principal.role) as scoped:
+        try:
+            result = revise.edit_sentence(
+                scoped, draft_id=draft_id, ordinal=ordinal, sentence=body.text
+            )
+        except revise.EditRefused as refused:
+            return problem(request, code=refused.code, title=refused.title, detail=refused.detail)
+
+    draft = result["draft"]
+    draft["edit"] = result["edit"]
+    draft["gate_providers"] = gates_mod.providers()
+    draft["trace_id"] = request.state.trace_id
+    return JSONResponse(draft)
 
 
 @router.post("/draft/{draft_id}/hold")
@@ -657,6 +735,27 @@ _PERSON = text(
     """
 )
 
+#: Every affiliation, ended ones included — S3's bars. docs/16: the screen
+#: "prevents the worst email in the product — congratulating someone on a
+#: company they left — because the user would *see* the bar had ended."
+_AFFILIATIONS = text(
+    """
+    SELECT a.role, a.valid_from, a.valid_to, c.company_id, c.name AS company_name
+      FROM affiliation a
+      JOIN company c ON c.company_id = a.company_id
+     WHERE a.person_id = CAST(:person_id AS uuid)
+     ORDER BY a.valid_from NULLS FIRST, c.name
+    """
+)
+
+_LATEST_DRAFT = text(
+    """
+    SELECT d.draft_id, d.state FROM draft d
+     WHERE d.user_id = margin_current_user() AND d.person_id = CAST(:person_id AS uuid)
+     ORDER BY d.created_at DESC LIMIT 1
+    """
+)
+
 _TIMELINE = text(
     """
     SELECT f.fact_id, f.predicate, f.object_json, f.valid_from, f.valid_to,
@@ -703,12 +802,37 @@ async def get_person(request: Request, person_id: str) -> JSONResponse:
             str(e) for e in (head.get("person_entity"), head.get("company_entity")) if e
         ]
         facts = [dict(r) for r in s.execute(_TIMELINE, {"entities": entities}).mappings()]
+        affiliations = [
+            dict(r) for r in s.execute(_AFFILIATIONS, {"person_id": person_id}).mappings()
+        ]
+        address = draft_store.best_address(s, person_id)
         profile = _profile_head(s, principal.user_id)
         scored = None
-        if profile is not None:
-            from margin import rank
+        yours: list[dict[str, Any]] = []
+        from margin import rank
 
+        if profile is not None:
             scored = rank.score_person(s, profile=profile, person_id=person_id).as_dict()
+            yours = rank.employment(profile)
+        with rls.as_user(s, principal.user_id, role=principal.role) as scoped:
+            latest = scoped.execute(_LATEST_DRAFT, {"person_id": person_id}).mappings().first()
+
+    # S3's signature interaction: "the overlap is drawn, not claimed". Same
+    # employer by name, casefolded — the warrant axis's own test — and the
+    # months both ranges share, which is what the screen annotates.
+    def _day(value: Any) -> date | None:
+        return date.fromisoformat(value) if isinstance(value, str) else value
+
+    overlaps = []
+    for mine in yours:
+        for aff in affiliations:
+            if mine["employer"].casefold() != str(aff["company_name"] or "").casefold():
+                continue
+            months = rank.overlap_months(
+                _day(mine["from"]), _day(mine["to"]), aff["valid_from"], aff["valid_to"]
+            )
+            if months > 0:
+                overlaps.append({"company": aff["company_name"], "months": months})
 
     return JSONResponse(
         {
@@ -731,6 +855,31 @@ async def get_person(request: Request, person_id: str) -> JSONResponse:
                 else None
             ),
             "score": scored,
+            "address": address,
+            "affiliations": [
+                {
+                    "company_id": str(a["company_id"]),
+                    "company": a["company_name"],
+                    "role": a["role"],
+                    "from": a["valid_from"].isoformat() if a["valid_from"] else None,
+                    "to": a["valid_to"].isoformat() if a["valid_to"] else None,
+                    "current": a["valid_to"] is None,
+                }
+                for a in affiliations
+            ],
+            # The sender's side of the timeline, from their résumé. Empty
+            # before intake, and empty — not guessed — for a résumé whose
+            # experience lines carry no dates.
+            "yours": yours,
+            "overlaps": overlaps,
+            # The date the bars end at. The server's, so a reading and its
+            # drawing agree, and so a fixture can pin it.
+            "as_of": date.today().isoformat(),
+            "draft": (
+                {"draft_id": str(latest["draft_id"]), "state": latest["state"]}
+                if latest
+                else None
+            ),
             "timeline": [
                 {
                     "fact_id": f["fact_id"],
@@ -818,7 +967,9 @@ async def fill_queue(
                             "version": int(profile["version"]),
                             "profile_id": str(profile["profile_id"]),
                             "limit": count,
-                            "sendable": list(guard.SENDABLE_STATUSES),
+                            # ADR-0006: drafted to a guess, sent only to a
+                            # confirmed or inferred address.
+                            "sendable": list(guard.DRAFTABLE_STATUSES),
                         },
                     ).mappings()
                 ]

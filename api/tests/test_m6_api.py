@@ -408,7 +408,7 @@ def test_approve_moves_the_draft_once_records_it_and_is_safe_to_retry(
     assert payload["state"] == "approved"
     assert payload["idempotency_key"] == KEY["Idempotency-Key"]
     assert payload["outbox"]["created"] is True
-    assert "Nothing is sent until a tick claims it" in payload["detail"]
+    assert "Nothing is sent until the next scheduled run" in payload["detail"]
     assert session.execute(
         text("SELECT subject FROM audit_log WHERE action = 'approve'")
     ).scalar_one() == f"draft:{draft_id}"

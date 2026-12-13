@@ -299,7 +299,7 @@ def test_the_guard_refuses_a_capped_person(session: Session, world, sending) -> 
     with pytest.raises(guard.Blocked) as refused:
         guard.assert_sendable(session, FOUNDER, person_id=world.person_id, user_id=user)
     assert refused.value.reason == "lifetime_cap"
-    assert "§11.7" in refused.value.detail
+    assert "lifetime cap" in refused.value.detail
 
 
 def test_the_guard_admits_the_second_letter(session: Session, world, sending) -> None:

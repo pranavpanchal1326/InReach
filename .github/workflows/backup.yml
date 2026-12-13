@@ -33,6 +33,12 @@ permissions:
 
 jobs:
   dump:
+    # Scheduled runs only where there is a database to back up, which a
+    # deployment states by setting the repository variable `BACKUP_ENABLED` to
+    # `true` — otherwise every night is a red run about a database that does
+    # not exist. Once enabled, a missing `DATABASE_URL` still fails the job.
+    # "Run workflow" always runs it.
+    if: github.event_name == 'workflow_dispatch' || vars.BACKUP_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:

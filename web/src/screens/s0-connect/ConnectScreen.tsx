@@ -21,6 +21,10 @@
  *    `AUTH_LINK_IN_RESPONSE` is set the link comes back in the response,
  *    which on a reachable deployment would let anybody sign in as anybody.
  *    It is rendered as the warning the API sends with it.
+ * 4. **Say a link was emailed when it was not.** No deployment emails sign-in
+ *    links yet (docs/23 P1.10), and the response's `delivery` says so. The
+ *    confirmation follows it word for word: "check your inbox" for a mail
+ *    nothing sent would be the product's first sentence, and false.
  *
  * The mailbox half is §11.7's: a grant lives server-side under `MAILBOX_KEY`,
  * so "connect" means *go to the provider*, and the only thing this screen
@@ -32,7 +36,7 @@ import { useState } from 'react';
 import { Pill } from '../../components/atoms';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
-import type { Mailbox } from '../../lib/api/schema';
+import type { MagicLink, Mailbox } from '../../lib/api/schema';
 
 /**
  * §11.7's mailbox states — the whole vocabulary, and only it.
@@ -89,13 +93,18 @@ function MailboxRow({
   );
 }
 
+interface Sent {
+  expiresAt: string;
+  delivery: MagicLink['delivery'];
+  link?: string;
+  warning?: string;
+}
+
 export function ConnectScreen(): React.ReactNode {
   const say = useToast();
   const client = useQueryClient();
   const [email, setEmail] = useState('');
-  const [sent, setSent] = useState<{ expiresAt: string; link?: string; warning?: string } | null>(
-    null,
-  );
+  const [sent, setSent] = useState<Sent | null>(null);
 
   // `retry: false` because a 401 here is the answer, not a failure: it is how
   // this screen knows to show the sign-in form. Retrying it three times would
@@ -108,9 +117,7 @@ export function ConnectScreen(): React.ReactNode {
     // second *deliberate* request after editing the field is a new key.
     mutationFn: (address: string) => api.magicLink(address, `link:${address}`),
     onSuccess: (result) => {
-      const next: { expiresAt: string; link?: string; warning?: string } = {
-        expiresAt: result.expires_at,
-      };
+      const next: Sent = { expiresAt: result.expires_at, delivery: result.delivery };
       if (result.link !== undefined) next.link = result.link;
       if (result.warning !== undefined) next.warning = result.warning;
       setSent(next);
@@ -166,16 +173,19 @@ export function ConnectScreen(): React.ReactNode {
         <div className="connect__card">
           <h1>Sign in to InReach</h1>
           <p className="quiet">
-            No password. We send a link that signs you in once and expires.
+            No password. You sign in with a link that works once and expires.
           </p>
 
           {sent ? (
             <div className="banner banner--ok" role="status">
               <div className="grow">
-                <strong>Check {email}.</strong>
+                <strong>A sign-in link was issued for {email}.</strong>
                 <div className="quiet">
-                  The link expires {new Date(sent.expiresAt).toLocaleString()}. We cannot say
-                  whether this address already has an account — that is deliberate.
+                  {sent.delivery === 'none'
+                    ? 'This deployment does not email sign-in links yet, so nothing will arrive in your inbox; whoever runs it can give you yours. '
+                    : ''}
+                  It expires {new Date(sent.expiresAt).toLocaleString()}. We cannot say whether
+                  this address already has an account — that is deliberate.
                 </div>
                 {sent.link ? (
                   <div className="banner banner--danger connect__dev">
@@ -217,7 +227,7 @@ export function ConnectScreen(): React.ReactNode {
                 placeholder="you@yourcompany.in"
               />
               <button type="submit" className="btn" disabled={link.isPending || !email.trim()}>
-                {link.isPending ? 'Sending…' : 'Send the sign-in link'}
+                {link.isPending ? 'Asking…' : 'Get a sign-in link'}
               </button>
             </form>
           )}

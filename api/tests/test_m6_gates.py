@@ -421,7 +421,7 @@ def test_g8_abstains_with_no_independent_scorer_and_says_why() -> None:
     verdict = gates.g8_perplexity(_good(), provider=None)
     assert verdict.outcome == "abstain"
     assert verdict.detail["provider"] is None
-    assert "§8.11" in verdict.detail["why"]
+    assert "abstains" in verdict.detail["why"]
     assert verdict.threshold == gates.PERPLEXITY_FLOOR_DEFAULT
 
 

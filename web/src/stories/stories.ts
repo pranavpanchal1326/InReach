@@ -15,10 +15,11 @@
  * other.
  */
 
-import { DRAFT } from './fixtures';
+import { DRAFT, PERSON } from './fixtures';
 
 export const STORIES = [
   { id: 's2-list', name: 'S2 — the list', path: '/' },
+  { id: 's3-profile', name: 'S3 — a founder', path: `/person/${PERSON.person.person_id}` },
   { id: 's4-review', name: 'S4 — draft review', path: `/draft/${DRAFT.draft_id}` },
   { id: 's4-queue', name: 'S4 — the review queue', path: '/review' },
   { id: 's5-outbox', name: 'S5 — the outbox', path: '/outbox' },

@@ -44,6 +44,14 @@ permissions:
 
 jobs:
   tick:
+    # The schedule runs only where a deployment has said it exists, by setting
+    # the repository variable `TICK_ENABLED` to `true`. Without that, a
+    # repository with nothing deployed would fail this job every twenty
+    # minutes, and a pager that is red 72 times a day is a pager everybody
+    # mutes — including on the day it matters. Once enabled, a missing secret
+    # is still a hard failure below, so this cannot hide a broken deployment.
+    # "Run workflow" always runs it.
+    if: github.event_name == 'workflow_dispatch' || vars.TICK_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

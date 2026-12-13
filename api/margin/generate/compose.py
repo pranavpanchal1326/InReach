@@ -523,6 +523,13 @@ GROQ_KEY_ENV: Final = "GROQ_API_KEY"
 GROQ_URL: Final = "https://api.groq.com/openai/v1/chat/completions"
 OLLAMA_URL_ENV: Final = "OLLAMA_URL"
 OLLAMA_URL_DEFAULT: Final = "http://127.0.0.1:11434/api/chat"
+#: The model both Ollama clients ask for. An environment variable rather than a
+#: setting for the reason `OLLAMA_URL` is one: it names a local resource, and
+#: the compose `local-model` profile pulls exactly this tag before the API
+#: asks for it. 7B instruct at Q4 is about 4.7 GB and the smallest model that
+#: kept `parse()`'s JSON contract in the M6 runs.
+OLLAMA_MODEL_ENV: Final = "OLLAMA_MODEL"
+OLLAMA_MODEL_DEFAULT: Final = "qwen2.5:7b-instruct"
 
 
 class _HttpComposer:
@@ -625,8 +632,9 @@ class GroqComposer(_HttpComposer):
 class OllamaComposer(_HttpComposer):
     """§7.8's fallback: a local GGUF, so the system degrades rather than stops."""
 
-    def __init__(self, model: str = "qwen2.5:7b-instruct") -> None:
+    def __init__(self, model: str | None = None) -> None:
         self.url = os.environ.get(OLLAMA_URL_ENV, "").strip() or OLLAMA_URL_DEFAULT
+        model = model or os.environ.get(OLLAMA_MODEL_ENV, "").strip() or OLLAMA_MODEL_DEFAULT
         self.name = f"ollama/{model}"
         self._model = model
 

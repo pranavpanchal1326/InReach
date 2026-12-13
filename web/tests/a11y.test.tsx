@@ -71,9 +71,10 @@ describe('rule 2 — axe-core on every screen story', () => {
     }, 30_000);
   }
 
-  it('has a story for every screen M7 ships', () => {
+  it('has a story for every screen the client ships', () => {
     expect(STORIES.map((story) => story.id)).toEqual([
       's2-list',
+      's3-profile',
       's4-review',
       's4-queue',
       's5-outbox',

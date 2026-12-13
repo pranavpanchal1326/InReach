@@ -133,6 +133,10 @@ kbd {
 .btn:active { transform: scale(.975); }
 .btn-sm { --h: 38px; padding: 0 16px; font-size: 14px; gap: 8px; }
 .btn-block { width: 100%; }
+/* `hidden` must win over a button's own display, or the sign-in link would show
+   with nowhere to go. A disabled submit is one that would send nothing. */
+.btn[hidden] { display: none; }
+.btn:disabled { opacity: .5; cursor: not-allowed; pointer-events: none; box-shadow: none; }
 
 .btn-ink {
   color: #fff;

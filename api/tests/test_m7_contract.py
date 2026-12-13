@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 from margin.account import auth
 from margin.app import app
 from margin.generate import gates
-from tests.sending import a_draft, connect_mailbox, open_window
+from tests.sending import DEFAULT_SENTENCES, a_draft, connect_mailbox, open_window
 from tests.world import RESUME, THICK_SAMPLES, build_world, give_address
 
 CONTRACT = (
@@ -107,16 +107,18 @@ def world(client, session: Session):
         profile_id=profile_id,
         state="review",
     )
-    return client, draft_id
+    return client, draft_id, str(built.person_id)
 
 
 #: Deliberately not the world's user. `auth.request_link` caps outstanding
 #: links per address, and spending the signed-in user's budget here would make
 #: this module's own fixture the reason a later test could not sign in.
 CONTRACT_EMAIL = "contract-probe@example.invalid"
+#: `a_draft` numbers its lines from 1, so this is sentence 2.
+SECOND_SENTENCE = DEFAULT_SENTENCES[1]
 
 
-def _responses(client, draft_id: str) -> dict[str, Any]:
+def _responses(client, draft_id: str, person_id: str) -> dict[str, Any]:
     """Every route in the contract, driven in the order the interface drives it.
 
     `approve` is last because it moves the draft out of `review`, and
@@ -135,11 +137,25 @@ def _responses(client, draft_id: str) -> dict[str, Any]:
         ("GET /list", "/list", "GET", None, 200),
         ("GET /queue", "/queue", "GET", None, 200),
         ("GET /draft/{id}", f"/draft/{draft_id}", "GET", None, 200),
+        # The sentence S4 would save, unchanged: the no-op path answers with
+        # the same keys as an edit and leaves the gates alone, so `approve`
+        # below still reads the draft the other routes read.
+        (
+            "PATCH /draft/{id}/sentences/{n}",
+            f"/draft/{draft_id}/sentences/2",
+            "PATCH",
+            {"text": SECOND_SENTENCE},
+            200,
+        ),
+        ("GET /person/{id}", f"/person/{person_id}", "GET", None, 200),
         ("GET /outbox", "/outbox", "GET", None, 200),
+        ("GET /threads", "/threads", "GET", None, 200),
         ("POST /draft/{id}/approve", f"/draft/{draft_id}/approve", "POST", None, 200),
     ):
         if method == "GET":
             response = client.get(path)
+        elif method == "PATCH":
+            response = client.patch(path, headers=KEY, json=body)
         elif body is None:
             response = client.post(path, headers=KEY)
         else:
@@ -150,9 +166,9 @@ def _responses(client, draft_id: str) -> dict[str, Any]:
 
 
 def test_every_route_the_frontend_reads_returns_the_keys_it_reads(world) -> None:
-    client, draft_id = world
+    client, draft_id, person_id = world
     contract = _contract()
-    bodies = _responses(client, draft_id)
+    bodies = _responses(client, draft_id, person_id)
 
     missing: dict[str, list[str]] = {}
     for route, keys in contract.items():
@@ -174,8 +190,8 @@ def test_the_contract_names_no_route_this_module_cannot_drive(world) -> None:
     make that test pass by not looking, which is the failure mode a contract
     test is supposed to be immune to.
     """
-    client, draft_id = world
-    assert set(_contract()) == set(_responses(client, draft_id))
+    client, draft_id, person_id = world
+    assert set(_contract()) == set(_responses(client, draft_id, person_id))
 
 
 def test_the_frontend_draws_the_same_gate_vocabulary_the_stack_runs() -> None:

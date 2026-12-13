@@ -159,6 +159,15 @@ def a_profile(session: Session, user_id: str, *, version: int = 1) -> str:
     )
 
 
+#: `a_draft`'s body when none is given. Named so a test can address a line by
+#: its text rather than repeat it.
+DEFAULT_SENTENCES: tuple[str, ...] = (
+    "You moved billing from Stripe to Razorpay in March and wrote the "
+    "webhook replay path yourself.",
+    "I have done the same migration and would like to help with the next one.",
+)
+
+
 def a_draft(
     session: Session,
     *,
@@ -186,11 +195,7 @@ def a_draft(
             },
         ).scalar_one()
     )
-    body = sentences if sentences is not None else [
-        "You moved billing from Stripe to Razorpay in March and wrote the "
-        "webhook replay path yourself.",
-        "I have done the same migration and would like to help with the next one.",
-    ]
+    body = sentences if sentences is not None else list(DEFAULT_SENTENCES)
     for ordinal, line in enumerate(body, start=1):
         session.execute(
             text(

@@ -7,8 +7,10 @@
  */
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { DRAFT } from '../src/stories/fixtures';
+import { describe, expect, it, vi } from 'vitest';
+import { api } from '../src/lib/api/client';
+import { stillCited } from '../src/screens/s4-review/SentenceEditor';
+import { DRAFT, EDITED } from '../src/stories/fixtures';
 import { Story } from '../src/stories/harness';
 
 const PATH = `/draft/${DRAFT.draft_id}`;
@@ -65,6 +67,68 @@ describe('the letter', () => {
     expect(await screen.findByText(/Line 1 marked/)).toBeInTheDocument();
     key('x');
     await waitFor(() => expect(lines[0]).toHaveAttribute('data-cut', '0'));
+  });
+});
+
+describe('editing a line', () => {
+  const FIELD = 'Line 1, as you want it';
+
+  it('previews which citations survive, saves through the API, and says what happened', async () => {
+    const saved = 'Hi Aditi — congrats on the launch.';
+    const spy = vi.spyOn(api, 'editSentence').mockResolvedValue({
+      ...EDITED,
+      edit: { ordinal: 0, changed: true, kept: [], dropped: ['f-1'], passed: true, failed_gate: null },
+    });
+    try {
+      await openReview();
+      key('e');
+      const field = await screen.findByLabelText(FIELD);
+      expect(field).toHaveValue(DRAFT.sentences[0]?.text);
+      expect(screen.getByText(/✓ Keeps the citation for/)).toBeInTheDocument();
+
+      fireEvent.change(field, { target: { value: saved } });
+      expect(screen.getByText(/✕ Drops the citation for/)).toBeInTheDocument();
+
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await waitFor(() => expect(spy).toHaveBeenCalledWith(DRAFT.draft_id, 0, saved));
+      expect(await screen.findByText(/citation dropped — their words are gone/)).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByLabelText(FIELD)).toBeNull());
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('closes on Escape and sends nothing', async () => {
+    const spy = vi.spyOn(api, 'editSentence');
+    try {
+      await openReview();
+      key('e');
+      await screen.findByLabelText(FIELD);
+      key('Escape');
+      await waitFor(() => expect(screen.queryByLabelText(FIELD)).toBeNull());
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('marks a line its author rewrote, citing nothing, as their own words', async () => {
+    const letter = await openReview();
+    const lines = within(letter).getAllByRole('option');
+    const ask = lines[4];
+    expect(ask).toHaveTextContent('your words');
+    expect(ask?.querySelectorAll('.unbound')).toHaveLength(0);
+    // And a model-written line that cites nothing still carries the hairline.
+    expect(lines[2]?.querySelectorAll('.unbound').length).toBeGreaterThan(0);
+  });
+
+  it('reads the server re-anchoring rule the same way the server does', () => {
+    expect(stillCited('We moved BILLING to Razorpay', 'billing')).toBe(true);
+    expect(stillCited('We moved billing', 'Razorpay')).toBe(false);
+    expect(stillCited('anything', '')).toBe(false);
+    // "İ" lowers to two code units, so only an exact match counts past it.
+    expect(stillCited('İstanbul office opened', 'OFFICE opened')).toBe(false);
+    expect(stillCited('İstanbul office opened', 'office opened')).toBe(true);
   });
 });
 

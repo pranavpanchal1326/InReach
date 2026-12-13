@@ -760,6 +760,65 @@ body {
   padding-bottom: 1px;
 }
 
+/* `e` — the line being rewritten is dimmed in place; the field sits under the
+   letter (see SentenceEditor.tsx for why it is not inside the line). */
+.line[data-editing='1'] p {
+  color: var(--text-3);
+}
+.own-tag {
+  margin-left: var(--s-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+  padding: var(--s-5);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.edit-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-2);
+}
+.edit-field {
+  width: 100%;
+  resize: vertical;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border-control);
+  border-radius: var(--r-sm);
+  background: var(--elevated);
+  color: var(--text-1);
+  font-family: var(--font-serif);
+  font-size: var(--prose);
+  line-height: var(--leading-prose);
+}
+.edit-field:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.edit-cites {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.edit-cites li[data-kept='0'] {
+  color: var(--danger);
+}
+.edit-cites .edit-keys {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
 .sign {
   font-family: var(--font-serif);
   font-size: var(--prose);
@@ -836,6 +895,12 @@ body {
 .person .nm {
   font-size: var(--text-md);
   font-weight: var(--weight-medium);
+}
+.person .nm a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
 }
 .person .rl {
   color: var(--text-3);
@@ -946,6 +1011,196 @@ body {
   border-bottom-color: transparent !important;
 }
 
+/* ══ S3 — a founder ═════════════════════════════════════════════════ */
+/* docs/16: "the timeline is the spine". One column, read top to bottom: who,
+   the two timelines on one axis, why they are in the list, what the ledger
+   holds. The bars are positioned by custom properties the screen computes,
+   the same way `.meter` takes `--meter-fill`, so no length here is literal. */
+.profile {
+  overflow-y: auto;
+  padding: var(--s-7) var(--s-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  max-width: calc(var(--measure) * 1.6);
+}
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+}
+.profile-head .grow {
+  flex: 1;
+  min-width: 0;
+}
+.profile-head .nm {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+  letter-spacing: var(--track-tight);
+}
+.profile-head .rl {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+.avatar--lg {
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  font-size: var(--text-base);
+}
+.profile-addr {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.profile-about {
+  color: var(--text-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-prose);
+  max-width: var(--measure);
+}
+.block-head h2 {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.tl-axis {
+  position: relative;
+  height: var(--s-6);
+  margin-left: calc(var(--s-9) + var(--s-4));
+  border-bottom: 1px solid var(--border);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.tl-axis span {
+  position: absolute;
+  left: var(--tick);
+  bottom: var(--s-2);
+  transform: translateX(-50%);
+}
+.tl-rows {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.tl-row {
+  display: grid;
+  grid-template-columns: var(--s-9) 1fr;
+  gap: var(--s-4);
+  align-items: start;
+}
+.tl-row--you:first-of-type,
+.tl-row--them + .tl-row--you {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px dashed var(--border-subtle);
+}
+.tl-who {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.tl-lane {
+  position: relative;
+  display: block;
+  height: var(--s-3);
+  border-radius: var(--r-full);
+  background: var(--border-subtle);
+}
+.tl-bar {
+  position: absolute;
+  top: 0;
+  left: var(--bar-left, 0%);
+  width: var(--bar-width, 0%);
+  height: var(--s-3);
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+.tl-row--you .tl-bar {
+  background: var(--text-3);
+}
+.tl-row[data-ended='1'] .tl-bar {
+  background: var(--border-strong);
+}
+.tl-label {
+  display: block;
+  color: var(--text-1);
+  font-size: var(--text-sm);
+}
+.tl-detail {
+  color: var(--text-3);
+}
+.tl-overlap {
+  margin-top: var(--s-3);
+  color: var(--ok);
+  font-size: var(--text-sm);
+}
+.tl-overlap--none {
+  color: var(--text-3);
+}
+
+.why {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.why-list {
+  list-style: none;
+  margin-top: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.why-none {
+  color: var(--text-3);
+}
+.profile .table tr[data-state='retracted'] td,
+.profile .table tr[data-state='ended'] td {
+  color: var(--text-3);
+}
+.profile .table a {
+  color: var(--text-2);
+}
+.profile-actions {
+  display: flex;
+  gap: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+  .profile {
+    padding: var(--s-6) var(--s-5);
+  }
+  .why {
+    grid-template-columns: 1fr;
+  }
+  .profile-head {
+    flex-wrap: wrap;
+  }
+}
+
 /* ══ S5 — the outbox ══════════════════════════════════════════════ */
 .outbox {
   overflow-y: auto;
@@ -969,6 +1224,54 @@ body {
 }
 .banner .grow {
   flex: 1;
+}
+.outbox-h {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+}
+.replies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.replies-rate {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.replies-rate b {
+  color: var(--text-1);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.replies-why {
+  color: var(--text-3);
+}
+.threads {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+}
+.thread {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+.thread .grow {
+  flex: 1;
+  min-width: 0;
+}
+.thread a {
+  color: var(--text-1);
+  font-weight: var(--weight-medium);
+}
+.thread-co,
+.thread-meta {
+  color: var(--text-3);
 }
 .table {
   width: 100%;
@@ -1010,6 +1313,20 @@ body {
   background: transparent;
   overflow: hidden;
 }
+/* A binding that does not fit wraps onto a second line, which the bar's own
+   height hides: hints drop out whole, never cut mid-word. */
+.statusbar .keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  align-content: flex-start;
+  column-gap: var(--s-7);
+  min-width: 0;
+  overflow: hidden;
+}
+.statusbar .keys .g {
+  height: 100%;
+}
 .statusbar .g {
   display: flex;
   align-items: center;
@@ -1017,6 +1334,7 @@ body {
   white-space: nowrap;
 }
 .statusbar .right {
+  flex-shrink: 0;
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -1783,5 +2101,10 @@ body {
   .statusbar {
     gap: var(--s-5);
     overflow-x: auto;
+  }
+  .statusbar .keys {
+    flex-wrap: nowrap;
+    column-gap: var(--s-5);
+    overflow: visible;
   }
 }
