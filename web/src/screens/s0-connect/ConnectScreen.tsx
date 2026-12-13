@@ -1,5 +1,9 @@
 /**
- * S0 — the way in. Sign in, then connect the mailbox the letters leave from.
+ * S0 — the mailbox the letters leave from.
+ *
+ * Signing in used to happen here too; it is now `components/SignIn.tsx`,
+ * which the shell shows on every route until there is a session. What
+ * follows is kept as the record of why the sign-in works the way it does.
  *
  * **This screen did not exist and the product could not be used.** Every
  * other screen assumes a session: S2 reads `/list`, S4 approves a draft, S5
@@ -32,11 +36,10 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Pill } from '../../components/atoms';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
-import type { MagicLink, Mailbox } from '../../lib/api/schema';
+import type { Mailbox } from '../../lib/api/schema';
 
 /**
  * §11.7's mailbox states — the whole vocabulary, and only it.
@@ -52,11 +55,25 @@ const MAILBOX_TONE: Record<string, 'ok' | 'warn' | 'danger' | 'quiet'> = {
   error: 'danger',
 };
 
-/** The providers §11.7 supports. Named here because the API takes a path segment. */
-const PROVIDERS: readonly { id: string; label: string }[] = [
-  { id: 'google', label: 'Gmail' },
-  { id: 'microsoft', label: 'Outlook' },
-];
+/**
+ * The providers the API can connect, by the path segment it takes.
+ *
+ * This said `google` and `microsoft`. The API's `mailbox.PROVIDERS` is
+ * `gmail` and nothing else, so the Gmail button answered "No such provider"
+ * every time and Outlook offered a connection that does not exist.
+ */
+const PROVIDERS: readonly { id: string; label: string }[] = [{ id: 'gmail', label: 'Connect Gmail' }];
+
+/** What a refused connection means, in words a person can act on. */
+function connectError(error: Error): string {
+  if (error instanceof ApiError) {
+    if (error.status === 503) {
+      return 'Gmail sign-in is not set up on this server yet. Whoever runs InReach needs to add its Google OAuth client.';
+    }
+    return error.detail || error.title;
+  }
+  return 'InReach could not be reached. Check your connection and try again.';
+}
 
 function MailboxRow({
   box,
@@ -75,9 +92,9 @@ function MailboxRow({
         <div className="quiet">
           {/* The cap is the one number that decides whether today sends at
               all (§11.7), so it is on the row rather than behind a detail. */}
-          {box.daily_cap} a day
+          Up to {box.daily_cap} a day
           {box.warmup_day > 0 ? `, warm-up day ${box.warmup_day}` : null}
-          {box.holds_grant ? null : ' · no grant stored'}
+          {box.holds_grant ? null : ' · needs reconnecting'}
         </div>
       </div>
       <Pill tone={MAILBOX_TONE[box.status] ?? 'quiet'}>{box.status}</Pill>
@@ -93,37 +110,12 @@ function MailboxRow({
   );
 }
 
-interface Sent {
-  expiresAt: string;
-  delivery: MagicLink['delivery'];
-  link?: string;
-  warning?: string;
-}
-
 export function ConnectScreen(): React.ReactNode {
   const say = useToast();
   const client = useQueryClient();
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState<Sent | null>(null);
 
-  // `retry: false` because a 401 here is the answer, not a failure: it is how
-  // this screen knows to show the sign-in form. Retrying it three times would
-  // make the first paint slow for the signed-out person who is the whole
-  // reason the screen exists.
+  // The shell has already asked; this reads the same cached answer.
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.me(), retry: false });
-
-  const link = useMutation({
-    // The key is the address, so a double-click is one link and not two. A
-    // second *deliberate* request after editing the field is a new key.
-    mutationFn: (address: string) => api.magicLink(address, `link:${address}`),
-    onSuccess: (result) => {
-      const next: Sent = { expiresAt: result.expires_at, delivery: result.delivery };
-      if (result.link !== undefined) next.link = result.link;
-      if (result.warning !== undefined) next.warning = result.warning;
-      setSent(next);
-    },
-    onError: (error) => say(error instanceof ApiError ? error.detail || error.title : String(error)),
-  });
 
   const connect = useMutation({
     mutationFn: (provider: string) => api.connectMailbox(provider, `connect:${provider}`),
@@ -131,7 +123,7 @@ export function ConnectScreen(): React.ReactNode {
       // Leaving the app is the point: the grant is the provider's to give.
       window.location.assign(result.url);
     },
-    onError: (error) => say(error instanceof ApiError ? error.detail || error.title : String(error)),
+    onError: (error) => say(connectError(error)),
   });
 
   const disconnect = useMutation({
@@ -143,119 +135,33 @@ export function ConnectScreen(): React.ReactNode {
     onError: (error) => say(error instanceof ApiError ? error.detail || error.title : String(error)),
   });
 
-  const signOut = useMutation({
-    mutationFn: () => api.logout('logout'),
-    onSuccess: () => {
-      setSent(null);
-      // **Reset, not invalidate.** A query that refetches into an error keeps
-      // its last good `data`, so invalidating `['me']` left "Connected as …"
-      // on screen after the session had ended — and every other cached
-      // answer (the queue, the outbox, the profile) still in memory for the
-      // next person to sign in on this tab. Resetting drops all of it and
-      // refetches what is mounted, which now answers 401.
-      void client.resetQueries();
-    },
-    onError: (error) => say(error instanceof ApiError ? error.detail || error.title : String(error)),
-  });
-
-  // ── signed out ────────────────────────────────────────────────────────
-  if (me.isLoading) {
-    return (
-      <div className="empty">
-        <h2>Checking your session</h2>
-      </div>
-    );
-  }
-
   if (!me.data) {
     return (
-      <div className="connect">
-        <div className="connect__card">
-          <h1>Sign in to InReach</h1>
-          <p className="quiet">
-            No password. You sign in with a link that works once and expires.
-          </p>
-
-          {sent ? (
-            <div className="banner banner--ok" role="status">
-              <div className="grow">
-                <strong>A sign-in link was issued for {email}.</strong>
-                <div className="quiet">
-                  {sent.delivery === 'none'
-                    ? 'This deployment does not email sign-in links yet, so nothing will arrive in your inbox; whoever runs it can give you yours. '
-                    : ''}
-                  It expires {new Date(sent.expiresAt).toLocaleString()}. We cannot say whether
-                  this address already has an account — that is deliberate.
-                </div>
-                {sent.link ? (
-                  <div className="banner banner--danger connect__dev">
-                    <div className="grow">
-                      <strong>Development setting.</strong>{' '}
-                      {sent.warning ??
-                        'AUTH_LINK_IN_RESPONSE is set, which lets any caller sign in as any address.'}
-                      <div>
-                        <a href={sent.link}>Use the link</a>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                onClick={() => setSent(null)}
-              >
-                Use another address
-              </button>
-            </div>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const address = email.trim();
-                if (address) link.mutate(address);
-              }}
-            >
-              <label htmlFor="connect-email">Your email address</label>
-              <input
-                id="connect-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@yourcompany.in"
-              />
-              <button type="submit" className="btn" disabled={link.isPending || !email.trim()}>
-                {link.isPending ? 'Asking…' : 'Get a sign-in link'}
-              </button>
-            </form>
-          )}
-        </div>
+      <div className="empty">
+        <h2>Loading your mailbox</h2>
       </div>
     );
   }
 
-  // ── signed in ─────────────────────────────────────────────────────────
   const { email: who, mailboxes, quota_remaining: quota } = me.data;
   const sendable = mailboxes.filter((b) => b.status === 'connected');
 
   return (
     <div className="connect">
       <div className="connect__card">
-        <h1>Connected as {who}</h1>
+        <h1>Your mailbox</h1>
         <p className="quiet">
           {mailboxes.length === 0
-            ? 'No mailbox yet. Nothing can send until one is connected.'
-            : `${sendable.length} of ${mailboxes.length} can send. ` +
-              `${quota['smtp_sends'] ?? 0} sends left in your own budget today.`}
+            ? `Signed in as ${who}. Connect the mailbox your letters should come from.`
+            : `${sendable.length} of ${mailboxes.length} connected and able to send. ` +
+              `${quota['smtp_sends'] ?? 0} sends left today.`}
         </p>
 
         {mailboxes.length === 0 ? (
           <div className="banner" role="status">
             <span className="grow">
-              A letter leaves from your own address, not from ours — so the drafts you approve
-              stay in the queue until a mailbox is connected.
+              Letters leave from your own address, never from ours. Until a mailbox is connected,
+              the letters you approve wait in the queue and nothing is sent.
             </span>
           </div>
         ) : (
@@ -271,34 +177,24 @@ export function ConnectScreen(): React.ReactNode {
           </ul>
         )}
 
-        <h2>Connect a mailbox</h2>
+        <h2>{mailboxes.length === 0 ? 'Connect a mailbox' : 'Connect another'}</h2>
         <p className="quiet">
-          You will be sent to the provider. The grant is stored encrypted on the server and never
-          reaches this page.
+          You will be taken to Google to allow sending. The permission is stored encrypted on the
+          server, and you can disconnect at any time.
         </p>
         <div className="chips">
           {PROVIDERS.map((provider) => (
             <button
               key={provider.id}
               type="button"
-              className="btn btn--secondary"
+              className="btn btn--primary"
               disabled={connect.isPending}
               onClick={() => connect.mutate(provider.id)}
             >
-              {provider.label}
+              {connect.isPending ? 'Opening Google…' : provider.label}
             </button>
           ))}
         </div>
-
-        <hr />
-        <button
-          type="button"
-          className="btn btn--secondary"
-          disabled={signOut.isPending}
-          onClick={() => signOut.mutate()}
-        >
-          Sign out
-        </button>
       </div>
     </div>
   );

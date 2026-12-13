@@ -60,6 +60,7 @@ def test_the_profile_draws_both_timelines_and_measures_the_overlap(
             "from": "2021-04-01",
             "to": None,
             "current": True,
+            "from_known": True,
         }
     ]
     jodo = next(y for y in body["yours"] if y["employer"] == "Jodo")
@@ -93,6 +94,30 @@ def test_an_ended_affiliation_is_shown_as_ended_not_dropped(
     # The résumé's Jodo starts in 2023; a founder who left in mid-2022 shares
     # no time with it, and the response must not claim they did.
     assert body["overlaps"] == []
+
+
+def test_a_start_that_is_only_the_day_it_was_read_is_not_drawn_as_one(
+    signed_in, session: Session
+) -> None:
+    """A source that names a founder but not when they started leaves the
+    crawl date in `valid_from`, because the column is NOT NULL. Drawn, that is
+    a founder who "started this week"; the response says the start is unknown
+    so the screen can say so instead."""
+    world = build_world(session)
+    body = signed_in.get(f"/person/{world.person_id}").json()
+    read_on = min(f["asserted_at"] for f in body["timeline"] if f["asserted_at"])[:10]
+    session.execute(
+        text("UPDATE affiliation SET valid_from = :d WHERE person_id = CAST(:p AS uuid)"),
+        {"d": date.fromisoformat(read_on), "p": world.person_id},
+    )
+    session.commit()
+
+    [aff] = signed_in.get(f"/person/{world.person_id}").json()["affiliations"]
+
+    assert aff["from"] == read_on
+    assert aff["from_known"] is False
+    # Still current, still listed: only the start is in doubt, not the role.
+    assert aff["current"] is True and aff["role"] == "CTO"
 
 
 def test_employment_pairs_employers_and_periods_the_way_the_warrant_axis_does() -> None:

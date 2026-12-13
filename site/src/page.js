@@ -88,19 +88,10 @@ function swap(from, to) {
   gsap.to(from, { autoAlpha: 0, y: -8, duration: 0.25, ease: 'power2.in', onComplete: () => { gsap.set(from, { clearProps: 'all' }); done(); } });
 }
 
-/* Where sign-in and early-access requests go. Both are build-time settings
-   (vite.config.js); unset, the page says what will not happen rather than
-   pretending it did. */
-const APP_URL = import.meta.env.VITE_APP_URL || '';
+/* Where early-access requests go: a build-time setting (vite.config.js).
+   Unset, the page says what will not happen rather than pretending it did.
+   The links into the app are settled at build time too (`appLinks`). */
 const ACCESS_ENDPOINT = import.meta.env.VITE_ACCESS_ENDPOINT || '';
-
-document.querySelectorAll('a[data-app-link]').forEach((a) => {
-  if (!APP_URL) return;
-  a.href = new URL(a.dataset.appLink, APP_URL).href;
-  a.hidden = false;
-  const closed = a.parentElement.querySelector('[data-app-closed]');
-  if (closed) closed.hidden = true;
-});
 
 document.querySelectorAll('form[data-form]').forEach((form) => {
   const card = form.closest('.auth-card');

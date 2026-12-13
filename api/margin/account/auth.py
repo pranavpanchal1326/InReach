@@ -51,6 +51,7 @@ import secrets
 import zoneinfo
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
+from urllib.parse import urlencode
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -127,6 +128,29 @@ class Link:
     token: str
     email: str
     expires_at: datetime
+
+
+def callback_url(base: str, token: str, timezone: str | None = None) -> str:
+    """Where a sign-in link resolves, carrying the zone a new account starts in.
+
+    `consume_link` has always taken a timezone for the account it creates, and
+    no link this product issued ever carried one, so every account began in
+    UTC: a person in India had a send window five and a half hours from the
+    one they set until they found the setting (§11.6's "whose 9"). The browser
+    that asks for the link knows its zone, and this is how it reaches the
+    callback.
+
+    `tz` is added only when it names a zone. It is a hint about a default, so
+    one that does not resolve leaves the account in UTC, where Settings shows
+    it, rather than minting a link the callback would refuse. It is not signed
+    and needs no signature: it chooses nothing but the starting zone of an
+    account the link's own holder is creating, and an existing account keeps
+    its zone whatever the link says.
+    """
+    query = {"token": token}
+    if timezone and valid_timezone(timezone):
+        query["tz"] = timezone
+    return f"{base.rstrip('/')}/auth/callback?{urlencode(query)}"
 
 
 def request_link(session: Session, email: str, *, now: datetime | None = None) -> Link:

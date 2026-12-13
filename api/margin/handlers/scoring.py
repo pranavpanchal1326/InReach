@@ -91,7 +91,9 @@ def profile_query(profile: dict[str, Any] | None) -> str:
     parse: a confirmed skill appears twice, so it carries twice the lexical
     weight, and the dense arm sees a document whose centroid leans the same
     way. Crude, and it has the property that matters — it needs no query
-    language, so the same string works for both arms of §7.6.
+    language, so the same string works for both arms of §7.6. The lexical arm
+    reads it as *any* of these words rather than all of them: the sweep passes
+    `any_term=True`, because no company matches fifteen skills at once.
     """
     terms: list[str] = []
     for kind in QUERY_KINDS:
@@ -138,7 +140,9 @@ def score(session: Session, lease: Lease) -> dict[str, Any]:
     deadline = time.monotonic() + float(lease.payload.get("seconds") or SCORE_SECONDS)
     k = int(lease.payload.get("k") or RETRIEVE_K)
 
-    report = search_mod.retrieve(session, query, k=k)
+    # `any_term`: this query is a résumé's skills, not a phrase, and as an
+    # AND of fifteen words it matches no company (see `search.retrieve`).
+    report = search_mod.retrieve(session, query, k=k, any_term=True)
     company_ids = [c.company_id for c in report.candidates]
     people = (
         [str(r.person_id) for r in session.execute(_PEOPLE_AT, {"companies": company_ids}).all()]

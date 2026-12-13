@@ -17,7 +17,10 @@
  *    the reason the route was built to take a patch at all.
  * 2. **The window is shown with the timezone beside it.** §11.6: "a send
  *    window of 9-18 is meaningless without knowing whose 9". The timezone is
- *    `app_user.timezone` and it is editable here for the same reason.
+ *    `app_user.timezone` and it is editable here for the same reason. The
+ *    route stores the window as `HH:MM-HH:MM`; the form shows two time
+ *    pickers and a list of zones, and writes that string itself, so nobody
+ *    has to type a format.
  * 3. **`never_mention` is a list of strings, edited as lines.** A textarea of
  *    one-per-line rather than a tag widget: the things a founder does not want
  *    written about are phrases, sometimes long ones, and a chip input
@@ -43,6 +46,22 @@ const DAYS: readonly { n: number; label: string }[] = [
 
 /** The route's own bound on `daily_target`. */
 const TARGET_MAX = 100;
+
+/** The IANA zones this browser knows, or null where it cannot list them. */
+const ZONES: readonly string[] | null = (() => {
+  const list = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf;
+  try {
+    return list ? list('timeZone') : null;
+  } catch {
+    return null;
+  }
+})();
+
+/** `"09:00-18:00"` → `["09:00", "18:00"]`, tolerating a half-typed value. */
+function ends(window: string): [string, string] {
+  const [from = '', to = ''] = window.split('-');
+  return [from, to];
+}
 
 /** What the form holds. Strings, because that is what inputs hold. */
 interface Form {
@@ -116,9 +135,8 @@ export function SettingsScreen(): React.ReactNode {
       // The key is derived from the patch, so a double-submit of the same
       // edit is one write and a genuinely different edit is a new one.
       api.saveSettings(patch, `settings:${JSON.stringify(patch)}`),
-    onSuccess: (_result, patch) => {
-      const fields = Object.keys(patch).length;
-      say(`Saved ${fields} setting${fields === 1 ? '' : 's'}.`);
+    onSuccess: () => {
+      say('Settings saved.');
       if (form) setLoaded(form);
       void client.invalidateQueries({ queryKey: ['me'] });
     },
@@ -152,6 +170,8 @@ export function SettingsScreen(): React.ReactNode {
     targetNumber < 0 ||
     targetNumber > TARGET_MAX;
   const windowBad = !/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(form.window);
+  const [from, to] = ends(form.window);
+  const zones = ZONES && !ZONES.includes(form.timezone) ? [form.timezone, ...ZONES] : ZONES;
   const daysBad = form.days.length === 0;
 
   const set = <K extends keyof Form>(key: K, value: Form[K]): void =>
@@ -162,16 +182,13 @@ export function SettingsScreen(): React.ReactNode {
       <div className="settings__card">
         <h1>Settings</h1>
         <p className="quiet">
-          When this account sends, how much, and what the letters may not say. Changing them
-          takes effect at the next tick — nothing already queued is rewritten.
+          When your letters are sent, how many, and what they must never mention. Changes apply
+          to letters sent from now on; anything already queued is not rewritten.
         </p>
 
         <section>
           <h2>Sending days</h2>
-          <p className="quiet">
-            No day selected means nothing sends at all, which the form will not let you save by
-            accident.
-          </p>
+          <p className="quiet">Letters are only sent on the days you pick.</p>
           <div className="chips">
             {DAYS.map((day) => (
               <button
@@ -200,32 +217,56 @@ export function SettingsScreen(): React.ReactNode {
         </section>
 
         <section>
-          <h2>Sending window</h2>
-          <div className="settings__pair">
+          <h2>Sending hours</h2>
+          <p className="quiet">Letters go out between these times, in your timezone.</p>
+          <div className="settings__pair settings__pair--3">
             <span>
-              <label htmlFor="settings-window">Window (HH:MM-HH:MM)</label>
+              <label htmlFor="settings-from">From</label>
               <input
-                id="settings-window"
-                type="text"
-                inputMode="numeric"
-                value={form.window}
+                id="settings-from"
+                type="time"
+                value={from}
                 aria-invalid={windowBad}
-                onChange={(event) => set('window', event.target.value)}
+                onChange={(event) => set('window', `${event.target.value}-${to}`)}
               />
             </span>
             <span>
-              <label htmlFor="settings-tz">Read in this timezone</label>
+              <label htmlFor="settings-to">Until</label>
               <input
-                id="settings-tz"
-                type="text"
-                value={form.timezone}
-                onChange={(event) => set('timezone', event.target.value)}
+                id="settings-to"
+                type="time"
+                value={to}
+                aria-invalid={windowBad}
+                onChange={(event) => set('window', `${from}-${event.target.value}`)}
               />
+            </span>
+            <span className={zones ? 'select-wrap' : undefined}>
+              <label htmlFor="settings-tz">Timezone</label>
+              {zones ? (
+                <select
+                  id="settings-tz"
+                  value={form.timezone}
+                  onChange={(event) => set('timezone', event.target.value)}
+                >
+                  {zones.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone.replaceAll('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id="settings-tz"
+                  type="text"
+                  value={form.timezone}
+                  onChange={(event) => set('timezone', event.target.value)}
+                />
+              )}
             </span>
           </div>
           {windowBad ? (
             <p className="settings__bad" role="alert">
-              Two times separated by a hyphen, each `HH:MM` — for example `09:00-18:00`.
+              Pick both a start and an end time.
             </p>
           ) : null}
         </section>
@@ -233,10 +274,10 @@ export function SettingsScreen(): React.ReactNode {
         <section>
           <h2>Daily target</h2>
           <p className="quiet">
-            What you are aiming for, not a licence to exceed the mailbox cap: the warm-up
-            ladder is the ceiling, and it wins.
+            How many letters you would like to send a day. A new mailbox starts lower and warms
+            up towards this, so it never sends more than is safe.
           </p>
-          <label htmlFor="settings-target">Letters a day (0–{TARGET_MAX})</label>
+          <label htmlFor="settings-target">Letters a day, up to {TARGET_MAX}</label>
           <input
             id="settings-target"
             type="number"
@@ -255,7 +296,7 @@ export function SettingsScreen(): React.ReactNode {
 
         <section>
           <h2>Signature</h2>
-          <label htmlFor="settings-signature">Appended to every letter</label>
+          <label htmlFor="settings-signature">Added to the end of every letter</label>
           <textarea
             id="settings-signature"
             rows={4}
@@ -268,8 +309,8 @@ export function SettingsScreen(): React.ReactNode {
         <section>
           <h2>Never mention</h2>
           <p className="quiet">
-            One phrase a line. A draft that would say any of these is held rather than quietly
-            reworded, so you see what was going to be said.
+            One per line: an old employer, a project, anything you would rather not bring up. A
+            fact that mentions one is never used, and a draft that says one anyway is refused.
           </p>
           <label htmlFor="settings-never">Phrases to keep out of every letter</label>
           <textarea
@@ -287,7 +328,7 @@ export function SettingsScreen(): React.ReactNode {
             disabled={!dirty || save.isPending || targetBad || windowBad || daysBad}
             onClick={() => save.mutate(patch)}
           >
-            {save.isPending ? 'Saving…' : dirty ? `Save ${Object.keys(patch).length} change(s)` : 'Saved'}
+            {save.isPending ? 'Saving…' : 'Save changes'}
           </button>
           <button
             type="button"

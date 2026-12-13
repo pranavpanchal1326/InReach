@@ -41,8 +41,8 @@
       <li><a href="#questions">Questions</a></li>
     </ul>
     <div class="nav-end">
-      <a class="nav-signin" href="/signin/">Sign in</a>
-      <a class="btn btn-ink btn-sm" href="/access/">Get early access</a>
+      <a class="nav-signin" href="/signin/" data-app-link="/">Sign in</a>
+      <a class="btn btn-ink btn-sm" href="/access/" data-app-link="/intake"><span data-app-closed>Get early access</span><span data-app-open hidden>Get started</span></a>
     </div>
   </nav>
 </div>
@@ -61,7 +61,7 @@
     <div class="hero-side">
       <p class="hero-sub">InReach finds the Indian startup founders who are hiring now, and drafts a short letter where every claim points to a public source. If a line can’t be sourced, it isn’t written.</p>
       <div class="hero-actions">
-        <a class="btn btn-ink btn-halo" href="/access/">Write your first letter
+        <a class="btn btn-ink btn-halo" href="/access/" data-app-link="/intake">Write your first letter
           <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
         <a class="btn btn-glass" href="#film" data-film-play data-sheen>
@@ -80,7 +80,7 @@
           <svg class="mark sm" viewBox="0 0 30 18" aria-hidden="true"><path d="M2 14h13.5c3.4 0 4.6-8.6 8.4-8.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="25.2" cy="5.2" r="3" fill="currentColor"/></svg>
           <span>Review</span><span class="mono dim">2 of 7</span>
         </div>
-        <div class="wb-keys" aria-hidden="true"><kbd>J</kbd> next line <kbd>R</kbd> rewrite <kbd>⏎</kbd> approve</div>
+        <span class="wb-state">Ready for review</span>
       </div>
 
       <div class="window-body">
@@ -166,7 +166,7 @@
         </div>
         <div class="wf-actions" aria-hidden="true">
           <span class="btn btn-quiet btn-sm">Hold</span>
-          <span class="btn btn-ink btn-sm approve is-done"><span class="ap-idle">Approve and send <kbd>⏎</kbd></span><span class="ap-done"><svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4" pathLength="1"/></svg>Queued · Tue 10:42</span></span>
+          <span class="btn btn-ink btn-sm approve is-done"><span class="ap-idle">Approve and send</span><span class="ap-done"><svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4" pathLength="1"/></svg>Queued · Tue 10:42</span></span>
         </div>
       </div>
     </figure>
@@ -336,7 +336,7 @@
             <div class="ml-foot">
               <span class="mono ok">8 of 8 checks passed</span>
               <span class="ml-act">
-                <span class="btn btn-ink btn-sm approve">Approve and send <kbd>⏎</kbd></span>
+                <span class="btn btn-ink btn-sm approve">Approve and send</span>
                 <span class="ml-done mono"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4" pathLength="1"/></svg>Approved · queued</span>
               </span>
             </div>
@@ -440,7 +440,7 @@
       <li><span class="al-n mono">5</span><span class="al-t">Replies sorted. A referral becomes its own letter.</span><span class="al-src mono">replies</span></li>
     </ol>
     <div class="access-foot">
-      <a class="btn btn-ink btn-halo-soft" href="/access/" data-sheen>Request early access
+      <a class="btn btn-ink btn-halo-soft" href="/access/" data-app-link="/intake" data-sheen><span data-app-closed>Request early access</span><span data-app-open hidden>Get started</span>
         <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
       <p class="access-note">Pricing is announced at launch.</p>
@@ -499,7 +499,7 @@
   <div class="close-shade" aria-hidden="true"></div>
   <div class="close-copy container">
     <h2 data-split>Write the letter you can defend.</h2>
-    <a class="btn btn-light btn-halo" href="/access/">Write your first letter
+    <a class="btn btn-light btn-halo" href="/access/" data-app-link="/intake">Write your first letter
       <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
   </div>

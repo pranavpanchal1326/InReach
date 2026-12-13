@@ -29,7 +29,7 @@ const story = STORIES.find((candidate) => candidate.id === wanted);
 createRoot(host).render(
   <StrictMode>
     {story ? (
-      <Story path={story.path} />
+      <Story path={story.path} seed={{ signedOut: 'signedOut' in story }} />
     ) : (
       <nav className="empty">
         <h2>Screen stories</h2>

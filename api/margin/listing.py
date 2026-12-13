@@ -111,7 +111,8 @@ _CANDIDATES = text(
            EXISTS (
              SELECT 1 FROM fact f
               WHERE f.subject_id = c.entity_id
-                AND f.predicate IN ('has_open_role', 'is_hiring')
+                AND (f.predicate = 'has_open_role'
+                     OR (f.predicate = 'is_hiring' AND f.object_json->>'hiring' = 'true'))
                 AND f.valid_to IS NULL AND f.retracted_at IS NULL
            ) AS hiring
       FROM candidate_score cs
@@ -121,14 +122,15 @@ _CANDIDATES = text(
      WHERE cs.user_id = margin_current_user()
        AND cs.profile_version = :version
        AND (CAST(:q AS text) IS NULL
-            OR p.name ILIKE :like OR c.name ILIKE :like)
+            OR p.name ILIKE :like OR c.name ILIKE :like OR c.domain ILIKE :like)
        AND (CAST(:sector AS text) IS NULL
             OR c.sector IS NOT NULL AND c.sector <@ CAST(:sector AS ltree))
        AND (CAST(:city AS text) IS NULL OR lower(c.hq_city) = lower(CAST(:city AS text)))
        AND (NOT :hiring_only OR EXISTS (
              SELECT 1 FROM fact f
               WHERE f.subject_id = c.entity_id
-                AND f.predicate IN ('has_open_role', 'is_hiring')
+                AND (f.predicate = 'has_open_role'
+                     OR (f.predicate = 'is_hiring' AND f.object_json->>'hiring' = 'true'))
                 AND f.valid_to IS NULL AND f.retracted_at IS NULL
            ))
      ORDER BY (cs.fit + cs.warrant + cs.receptivity) DESC, cs.person_id

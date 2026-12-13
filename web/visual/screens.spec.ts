@@ -10,7 +10,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { STORIES } from '../src/stories/stories';
+import { STORIES, readyRole } from '../src/stories/stories';
 
 /** Frozen so "9mo ago" does not drift out of the baseline. See the config. */
 const WHEN = new Date('2026-03-10T12:00:00.000Z');
@@ -28,7 +28,8 @@ for (const story of STORIES) {
     await page.goto(`/stories.html?story=${story.id}&theme=${theme}`);
 
     // The screen itself, not a timer.
-    await page.getByRole('navigation', { name: 'Screens' }).waitFor();
+    const ready = readyRole(story);
+    await page.getByRole(ready.role, { name: ready.name }).waitFor();
     await page.evaluate(() => document.fonts.ready);
 
     await expect(page).toHaveScreenshot(`${story.id}.png`);

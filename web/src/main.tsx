@@ -7,18 +7,30 @@
  * its variables would flash unstyled on a cold load.
  */
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './tokens/tokens.css';
 import './app.css';
 import { ToastProvider } from './components/Toast';
-import { shouldRetry } from './lib/api/client';
+import { ApiError, shouldRetry } from './lib/api/client';
 import { KeymapProvider } from './lib/keyboard/useKeymap';
 import { router } from './router';
 
-const client = new QueryClient({
+const client: QueryClient = new QueryClient({
+  // A session that ends while the app is open (it expired, or was signed out
+  // in another tab) shows up as a 401 on whatever screen asked next. Asking
+  // `/me` again sends the whole app back to the sign-in page, instead of
+  // leaving one screen saying it could not load. `/me` itself is excluded,
+  // or its own 401 would ask for itself forever.
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (error instanceof ApiError && error.status === 401 && query.queryKey[0] !== 'me') {
+        void client.invalidateQueries({ queryKey: ['me'] });
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       // A refetch on every window focus would re-score the candidate set

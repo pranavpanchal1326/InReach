@@ -1,29 +1,13 @@
 /**
- * The small ones: Kbd, Meter, Pill, Signal.
+ * The small ones: Meter, Pill, Signal.
  *
- * One file rather than four directories. §6.2's shape is "components/ C1–C30,
+ * One file rather than three directories. §6.2's shape is "components/ C1–C30,
  * one directory each", and that is right for a component with its own CSS,
  * test and story; it is ceremony for a `<span>` that renders a token. These
- * four have no CSS of their own — every rule they use is in `app.css`,
- * ported from the prototype — so splitting them would create twelve files
+ * three have no CSS of their own — every rule they use is in `app.css`,
+ * ported from the prototype — so splitting them would create nine files
  * holding nothing.
  */
-
-import { keyLabel } from '../lib/format';
-
-/** A key combination, as the status bar and palette draw it. */
-export function Kbd({ combo }: { combo: string }): React.ReactNode {
-  return (
-    <>
-      {keyLabel(combo).map((part, at) => (
-        // eslint-disable-next-line react/no-array-index-key
-        <span className="kbd" key={`${combo}-${at}`}>
-          {part}
-        </span>
-      ))}
-    </>
-  );
-}
 
 /**
  * A 0–1 bar, or nothing at all.

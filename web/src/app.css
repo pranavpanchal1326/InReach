@@ -63,7 +63,7 @@ body {
   height: 100%;
   display: grid;
   grid-template-columns: var(--sidebar-w) 1fr;
-  grid-template-rows: 1fr 30px;
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   /* `min-width` was 1120px, which did not make the layout work at 1120 — it
      made the browser scroll horizontally below it, so on a phone the whole
@@ -114,6 +114,9 @@ body {
   letter-spacing: var(--track-tight);
   cursor: pointer;
   white-space: nowrap;
+  /* A `<Link>` drawn as a button is still an anchor, and the browser's
+     underline would otherwise say "link" on something shaped like a button. */
+  text-decoration: none;
   transition:
     background var(--t-state) var(--ease),
     color var(--t-state) var(--ease),
@@ -159,20 +162,6 @@ body {
   box-shadow:
     0 0 0 2px var(--bg),
     0 0 0 4px var(--accent);
-}
-
-.kbd {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: 1;
-  color: var(--text-3);
-  background: var(--surface-2);
-  box-shadow: var(--ring);
-  border-radius: var(--r-sm);
-  padding: var(--s-1) var(--s-3);
-  min-width: 18px;
-  text-align: center;
-  display: inline-block;
 }
 
 .pill {
@@ -271,7 +260,8 @@ body {
   gap: var(--s-4);
   height: var(--control-h);
 }
-.ws .glyph {
+.ws .glyph,
+.auth__brand .glyph {
   width: 22px;
   height: 22px;
   border-radius: var(--r);
@@ -338,15 +328,58 @@ body {
   color: var(--text-3);
   font-size: var(--text-sm);
 }
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--s-4);
+  row-gap: var(--s-2);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
+.account__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.account__out {
+  grid-column: 2;
+  justify-self: start;
+  height: 24px;
+  margin-left: calc(var(--s-4) * -1);
+  font-size: var(--text-sm);
+}
+.avatar--sm {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-xs);
+}
+/* "No mailbox connected", as a dot where a count would be. */
+.nav a .n--warn {
+  display: inline-flex;
+}
+.nav a .n--warn i {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--warn);
+}
 
 /* ══ main ═════════════════════════════════════════════════════════ */
-/* The work panel floats on the sky: a gap above and to the right, the
-   status bar below, and the sidebar standing on the sky to its left. */
+/* The work panel floats on the sky: a gap on three sides, and the sidebar
+   standing on the sky to its left. */
 .main {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
-  margin: var(--s-4) var(--s-4) 0 0;
+  margin: var(--s-4) var(--s-4) var(--s-4) 0;
   border-radius: var(--r-lg);
 }
 .topbar {
@@ -391,9 +424,42 @@ body {
   grid-template-columns: var(--inspector-w) 1fr;
 }
 .list {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
+}
+.list .rows {
+  flex: 1;
+  min-height: 0;
+}
+.list .rows[data-stale='1'] {
+  opacity: 0.55;
+  transition: opacity var(--t-state) var(--ease);
+}
+
+.list .rows[hidden] {
+  display: none;
+}
+
+.list-empty {
+  flex: 1;
+}
+
+.list-banner {
+  flex-wrap: wrap;
+  margin: var(--s-5) var(--s-8) var(--s-3);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.list-banner .grow {
+  min-width: 260px;
+}
+.rail-note {
+  margin-top: auto;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 1.55;
 }
 .rail {
   border-right: 1px solid var(--border);
@@ -477,6 +543,10 @@ body {
   border-radius: var(--r);
   background: var(--surface-2);
   box-shadow: var(--ring);
+}
+.filterbox svg {
+  flex: none;
+  color: var(--text-3);
 }
 .filterbox input {
   flex: 1;
@@ -814,9 +884,14 @@ body {
 .edit-cites li[data-kept='0'] {
   color: var(--danger);
 }
-.edit-cites .edit-keys {
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.edit-note {
   color: var(--text-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .sign {
@@ -826,6 +901,57 @@ body {
   padding: var(--s-5) 0 0 calc(var(--s-7) + var(--s-5));
 }
 
+.sheet-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: calc(var(--s-4) * -1) calc(var(--s-4) * -1) var(--s-6);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--ring);
+}
+.sheet-tools .grow {
+  flex: 1;
+}
+.sheet-tools-at {
+  padding: 0 var(--s-3);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sheet-tools .btn[aria-pressed='true'] {
+  background: var(--accent-quiet);
+  color: var(--accent);
+}
+.refused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: var(--measure);
+}
+.refused h2 {
+  color: var(--text-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+.refused p {
+  color: var(--text-2);
+  line-height: var(--leading-prose);
+}
+.refused .quiet {
+  color: var(--text-3);
+}
+.refused-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
 .sheet-foot {
   margin-top: var(--s-10);
   padding-top: var(--s-5);
@@ -1018,16 +1144,32 @@ body {
    the same way `.meter` takes `--meter-fill`, so no length here is literal. */
 .profile {
   overflow-y: auto;
-  padding: var(--s-7) var(--s-8);
+  /* The scroller is the whole pane, so the scrollbar sits at its edge; the
+     column is centred inside it rather than capped and left-aligned. */
+  padding: var(--s-6) max(var(--s-8), calc((100% - var(--measure) * 1.6) / 2)) var(--s-9);
   display: flex;
   flex-direction: column;
   gap: var(--s-6);
-  max-width: calc(var(--measure) * 1.6);
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  align-self: flex-start;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.back-link:hover {
+  color: var(--text-1);
 }
 .profile-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--s-5);
+}
+.profile-head .btn {
+  flex: none;
 }
 .profile-head .grow {
   flex: 1;
@@ -1050,8 +1192,10 @@ body {
 }
 .profile-addr {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s-4);
+  margin-top: var(--s-3);
   color: var(--text-2);
   font-size: var(--text-sm);
 }
@@ -1075,7 +1219,7 @@ body {
 .tl-axis {
   position: relative;
   height: var(--s-6);
-  margin-left: calc(var(--s-9) + var(--s-4));
+  margin-left: calc(var(--s-12) + var(--s-4));
   border-bottom: 1px solid var(--border);
   color: var(--text-3);
   font-family: var(--font-mono);
@@ -1096,7 +1240,7 @@ body {
 }
 .tl-row {
   display: grid;
-  grid-template-columns: var(--s-9) 1fr;
+  grid-template-columns: var(--s-12) 1fr;
   gap: var(--s-4);
   align-items: start;
 }
@@ -1163,6 +1307,12 @@ body {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s-6);
 }
+.why-label {
+  margin-bottom: var(--s-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
 .why-list {
   list-style: none;
   margin-top: var(--s-4);
@@ -1182,13 +1332,11 @@ body {
 .profile .table a {
   color: var(--text-2);
 }
-.profile-actions {
-  display: flex;
-  gap: var(--s-4);
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--border);
+.table td.date {
+  white-space: nowrap;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
 }
-
 @media (max-width: 760px) {
   .profile {
     padding: var(--s-6) var(--s-5);
@@ -1198,6 +1346,12 @@ body {
   }
   .profile-head {
     flex-wrap: wrap;
+  }
+  /* A fact that quotes a URL ("named as a founder on https://…") held the
+     column at the URL's width, so at 375px the table ran 150px past the pane
+     and the whole profile panned sideways. Long strings break here instead. */
+  .profile .table td {
+    overflow-wrap: anywhere;
   }
 }
 
@@ -1229,6 +1383,92 @@ body {
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--text-1);
+}
+.outbox-h .n {
+  margin-left: var(--s-3);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+}
+
+/* ══ the review queue ═════════════════════════════════════════════ */
+.queue-lead {
+  color: var(--text-2);
+  font-size: var(--text-base);
+}
+.queue-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.qlist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md);
+  box-shadow: var(--ring);
+  background: var(--surface);
+  overflow: hidden;
+}
+.qlist li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.qrow {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-4) var(--s-5);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: background var(--t-state) var(--ease);
+}
+a.qrow:hover {
+  background: var(--surface-2);
+}
+.qrow-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.qrow-who b {
+  color: var(--text-1);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qrow-who span {
+  color: var(--text-3);
+}
+.qrow-what {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
+  color: var(--text-1);
+}
+.qrow[data-group='refused'] .qrow-what {
+  color: var(--text-2);
+}
+.qrow-meta {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.qrow-when {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+a.qrow[data-group='refused'] .qrow-when {
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .qrow {
+    grid-template-columns: 1fr;
+    gap: var(--s-2);
+  }
 }
 .replies {
   display: flex;
@@ -1301,46 +1541,176 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ══ status bar, palette, toast ═══════════════════════════════════ */
-.statusbar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: var(--s-7);
-  padding: 0 var(--s-6);
-  color: var(--text-3);
-  font-size: var(--text-sm);
-  background: transparent;
-  overflow: hidden;
-}
-/* A binding that does not fit wraps onto a second line, which the bar's own
-   height hides: hints drop out whole, never cut mid-word. */
-.statusbar .keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-self: stretch;
-  align-content: flex-start;
-  column-gap: var(--s-7);
-  min-width: 0;
-  overflow: hidden;
-}
-.statusbar .keys .g {
+/* ══ the way in ══════════════════════════════════════════════════
+   A page of its own, on the same sky as the site's sign-in: the brand top
+   left, one glass card in the middle, the legal links underneath. */
+.boot {
   height: 100%;
 }
-.statusbar .g {
+.auth {
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-8) var(--s-6) var(--s-7);
+}
+.auth__top {
+  width: 100%;
+  max-width: 1120px;
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  white-space: nowrap;
 }
-.statusbar .right {
-  flex-shrink: 0;
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  white-space: nowrap;
+.auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-4);
+  color: var(--text-1);
+  text-decoration: none;
+}
+.auth__brand b {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+.auth__main {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--s-10) 0;
+}
+.auth__card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  padding: var(--s-9) var(--s-8);
+  border-radius: var(--r-lg);
+}
+.auth__card h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--track-tight);
+}
+.auth__lede {
+  color: var(--text-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-prose);
+}
+.auth__card .quiet {
+  color: var(--text-3);
+  line-height: var(--leading-prose);
+}
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.auth__form label {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+.auth__form input {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--s-5);
+  margin-bottom: var(--s-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--r);
+  background: var(--elevated);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--text-md);
+}
+.auth__form input::placeholder {
+  color: var(--text-3);
+}
+.auth__form input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-quiet);
+}
+.auth__card .btn--lg {
+  height: 40px;
+}
+.auth__fine {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+.auth__sent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+.auth__dev {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-6);
+  border-radius: var(--r-md);
+  background: var(--warn-quiet);
+  color: var(--text-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+/* Where a refused sign-in link lands (`?link=invalid`). The development
+   note's panel, in the danger tint, because it reports a failure. */
+.auth__notice {
+  padding: var(--s-5) var(--s-6);
+  border-radius: var(--r-md);
+  background: var(--danger-quiet);
+  color: var(--text-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+.auth__again {
+  align-self: center;
+}
+.auth__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-7);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+.auth__foot a {
+  color: inherit;
+  text-decoration: none;
+}
+.auth__foot a:hover {
+  color: var(--text-1);
+  text-decoration: underline;
 }
 
+/* A pill that goes somewhere. */
+.pill--link {
+  text-decoration: none;
+}
+.pill--link:hover {
+  text-decoration: underline;
+}
+
+/* Work in progress, as a small turning ring rather than a percentage the
+   API does not have. */
+.spin {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: var(--r-full);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* ══ search, toast ═══════════════════════════════════════════════ */
 .scrim {
   position: fixed;
   inset: 0;
@@ -1398,9 +1768,6 @@ body {
 .palette [cmdk-item][data-selected='true'] {
   background: var(--surface-2);
   color: var(--text-1);
-}
-.palette [cmdk-item] .kbd {
-  margin-left: auto;
 }
 .palette [cmdk-empty] {
   padding: var(--s-6) var(--s-4);
@@ -1658,6 +2025,8 @@ body {
 
 .settings__card input[type="text"],
 .settings__card input[type="number"],
+.settings__card input[type="time"],
+.settings__card select,
 .settings__card textarea {
   width: 100%;
   padding: var(--s-4) var(--s-5);
@@ -1671,9 +2040,36 @@ body {
 }
 
 .settings__card input[type="text"],
-.settings__card input[type="number"] {
+.settings__card input[type="number"],
+.settings__card input[type="time"],
+.settings__card select {
   height: var(--control-h-lg);
   padding-block: 0;
+}
+
+/* The dropdown is drawn here rather than by the platform, so it matches the
+   fields beside it and renders the same on every machine. */
+.settings__card select {
+  appearance: none;
+  padding-inline-end: calc(var(--s-5) * 2 + var(--s-4));
+  cursor: pointer;
+}
+
+.select-wrap {
+  position: relative;
+}
+
+.select-wrap::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--s-5) + var(--s-1));
+  bottom: calc(var(--control-h-lg) / 2);
+  width: var(--s-3);
+  height: var(--s-3);
+  border-right: 1px solid var(--text-3);
+  border-bottom: 1px solid var(--text-3);
+  transform: translateY(35%) rotate(45deg);
+  pointer-events: none;
 }
 
 .settings__card textarea {
@@ -1701,6 +2097,15 @@ body {
   width: 100%;
 }
 
+/* Two times and a timezone: the times need room for "09:00 AM" and the
+   picker's clock, so the zone takes only a little more than either. */
+.settings__pair--3 > span:last-child {
+  flex: 1.4;
+}
+
+.settings__card input[type="time"] {
+  padding-inline: var(--s-4);
+}
 .settings__pair > span {
   flex: 1;
   min-width: 0;
@@ -1793,29 +2198,11 @@ body {
 
 .intake__file {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s-4);
   color: var(--text-3);
-}
-/* The browser's own button was the one control on any screen drawn outside the
-   system — grey and square in both themes. It is a secondary button now. */
-.intake__file input::file-selector-button {
-  height: var(--control-h);
-  margin-right: var(--s-4);
-  padding: 0 var(--s-5);
-  border: 0;
-  border-radius: var(--r);
-  background: var(--surface-2);
-  color: var(--text-1);
-  box-shadow: inset 0 0 0 1px var(--border-control);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition: background var(--t-state) var(--ease);
-}
-.intake__file input::file-selector-button:hover {
-  background: var(--elevated);
+  font-size: var(--text-sm);
 }
 
 .intake__foot {
@@ -1901,8 +2288,8 @@ body {
    - **The two-pane screens stack.** S2's rail above its rows, S4's
      inspector below the letter. Side-by-side at 375px means two columns of
      nothing.
-   - **The keymap and the palette stay.** They cost nothing on a touch
-     device and a Bluetooth keyboard on a tablet is a real case.
+   - **Search stays.** It is a button in the topbar, so it works the same
+     with a finger as with a mouse.
    - **S4 is still honestly worse on a phone.** The letter wants
      `--measure`, and a screen narrower than that is a narrower letter. The
      layout does not pretend otherwise.
@@ -1913,8 +2300,16 @@ body {
   .work,
   .work--list {
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
-    overflow-y: auto;
+  }
+
+  /* S4 stacked: the letter above, the evidence below. `1fr auto` gave the
+     inspector its whole height first and the letter what was left — 72px of
+     a 708px screen, the letter scrolling inside a slot. The letter now has
+     the room and the inspector is capped: its facts scroll inside it, and
+     its foot — Hold, Approve & send — never leaves the screen. */
+  .work {
+    grid-template-rows: minmax(0, 1fr) fit-content(45%);
+    overflow: hidden;
   }
 
   .inspector {
@@ -1925,6 +2320,54 @@ body {
   .rail {
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  /* S2 puts its rail *first*, so the `1fr auto` above — content, then the
+     inspector under it — handed the rail whatever the list left over: a
+     25px sliver that clipped the search box in half and hid every filter.
+     Here the rail is a toolbar at its own height, and the list takes the
+     rest and scrolls inside itself. */
+  .work--list {
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .work--list .rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4) var(--s-8);
+    padding: var(--s-4) var(--s-6);
+    overflow: visible;
+  }
+
+  .work--list .rail .filterbox {
+    flex: 1 1 100%;
+  }
+
+  /* Baseline, not centre: when the tiers wrap to a second row, "Match"
+     stays level with the first instead of floating between the two. */
+  .work--list .rail > div {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-4);
+  }
+
+  .work--list .tierlist {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
+  /* A label broken over two lines ("Strong / match") inside a 28px button
+     overflowed it. The buttons wrap as wholes instead. */
+  .work--list .tierlist button {
+    white-space: nowrap;
+  }
+
+  .work--list .rail-note {
+    flex: 1 1 100%;
+    margin-top: 0;
   }
 
   /* The list keeps its own scroller; the page must not grow a second one. */
@@ -1940,13 +2383,15 @@ body {
        the side: 228px of sidebar on a 375px screen is 60% of the width
        spent on navigation. */
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr 30px;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .sidebar {
     flex-direction: row;
     align-items: center;
-    gap: var(--s-5);
+    /* 8px, not 12: with the address gone the strip is ten pixels from
+       fitting 375px whole, and two gaps are where they come from. */
+    gap: var(--s-4);
     padding: var(--s-4) var(--s-5);
     overflow-x: auto;
     /* Still scrolls; the bar itself was a grey rule drawn across the sky. */
@@ -1966,7 +2411,6 @@ body {
     margin-top: 0;
     margin-left: auto;
     flex: none;
-    min-width: 96px;
   }
 
   .nav {
@@ -2011,6 +2455,30 @@ body {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* And the address, for the same reason: 130px of "qa.tester@…" pushed
+     Sign out past the edge of a 375px strip, so the bar had to be swiped to
+     reach it. The avatar's initial stays as the mark, the address stays for
+     a screen reader, and the whole strip fits without scrolling. */
+  .account__who {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The rule above the account divides it from the nav in a column. In a
+     row it was a stray line floating over "Sign out". */
+  .account {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .account__out {
+    padding-inline: var(--s-3);
   }
 
   .topbar {
@@ -2094,17 +2562,5 @@ body {
 
   .mailbox {
     flex-wrap: wrap;
-  }
-
-  /* The status bar's groups are a row of six on a desk and a scroll on a
-     phone, which is better than six truncated ones. */
-  .statusbar {
-    gap: var(--s-5);
-    overflow-x: auto;
-  }
-  .statusbar .keys {
-    flex-wrap: nowrap;
-    column-gap: var(--s-5);
-    overflow: visible;
   }
 }

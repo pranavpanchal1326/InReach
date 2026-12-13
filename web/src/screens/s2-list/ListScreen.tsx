@@ -2,43 +2,37 @@
  * S2 — the list. Tiers, not ranks; reason-first rows; the declined tier
  * visible and collapsed.
  *
- * Three things here are not obvious from docs/16.
- *
- * **`Enter` does not open a profile.** docs/16 maps `enter` to the profile
- * screen, which is S3, which M7 does not ship (docs/16's own "what gets built,
- * honestly" puts S3 after S2 and S4). A key bound to a screen that does not
- * exist is worse than a key bound to the next real step, so `Enter` opens the
- * row's draft when it has one and says `d` otherwise.
- *
- * **`x` is not bound.** docs/16's `x` is "dismiss (which is a training label,
- * not a hide)" — a label the ranker learns from. There is no route that
- * records one, and a key that threw the label away while looking like it
- * stored it would be the worst of the three options. It is in
- * `docs/00-open-gaps.md` instead.
+ * **A row opens the person.** Clicking a row, or pressing Enter on it, goes to
+ * S3, where the draft is written. The arrow keys move between rows the way
+ * they move through any list, and focus follows them, so Enter is the
+ * button's own and nothing here invents a key.
  *
  * **The declined tier is collapsed by default and the others are not**, which
  * is the one piece of state this screen keeps outside the URL. §6.1 puts
  * filter state in the URL; whether a tier is folded is not a filter — a
  * shared link should show the same candidates, and it does.
+ *
+ * **When nobody clears the bar, the screen says so.** A list whose only tier
+ * is the folded one looks empty, and an empty list reads as broken. The
+ * banner says why, offers the folded people anyway, and points at the résumé,
+ * which is the input that changes the answer.
  */
 
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Meter, Pill, Signal } from '../../components/atoms';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Meter, Signal } from '../../components/atoms';
 import { Refusal } from '../../components/Refusal';
 import { api } from '../../lib/api/client';
 import type { ListSearch } from '../../router';
 import type { ListResponse, Tier } from '../../lib/api/schema';
 import { useKeymap } from '../../lib/keyboard/useKeymap';
-import { useToast } from '../../components/Toast';
 import {
   flatten,
   reasonLine,
   selectable,
   sizeOf,
-  tierJump,
   TIER_LABEL,
   TIER_NOTE,
   type Item,
@@ -49,14 +43,16 @@ const PAGE = 200;
 export function ListScreen(): React.ReactNode {
   const search = useSearch({ from: '/' });
   const navigate = useNavigate();
-  const say = useToast();
   const scroller = useRef<HTMLDivElement | null>(null);
-  const filter = useRef<HTMLInputElement | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<Tier>>(new Set<Tier>(['thin']));
   const [at, setAt] = useState(0);
 
   const query = useInfiniteQuery({
     queryKey: ['list', search],
+    // While a new search or filter loads, the last answer stays on screen
+    // (dimmed) rather than the whole screen falling back to "Finding people",
+    // which would unmount the search field mid-word.
+    placeholderData: keepPreviousData,
     initialPageParam: 0,
     queryFn: ({ pageParam }) => api.list({ ...search, limit: PAGE, offset: pageParam }),
     getNextPageParam: (last: ListResponse, pages: ListResponse[]) => {
@@ -92,6 +88,12 @@ export function ListScreen(): React.ReactNode {
       if (next === undefined) return;
       setAt(next);
       virtual.scrollToIndex(next, { align: 'auto' });
+      const target = items[next];
+      if (target?.kind === 'row') {
+        // After the virtualiser has drawn the row, not before: a row scrolled
+        // in from off-screen does not exist until the next frame.
+        requestAnimationFrame(() => document.getElementById(`row-${target.row.person_id}`)?.focus());
+      }
       // The last page is fetched when selection reaches the end, not when a
       // scrollbar nears it: a keyboard user never scrolls.
       if (next >= indices.length - 4 && query.hasNextPage && !query.isFetchingNextPage) {
@@ -101,59 +103,12 @@ export function ListScreen(): React.ReactNode {
     [items, at, virtual, query],
   );
 
-  const jump = useCallback(
-    (direction: 1 | -1) => {
-      const next = tierJump(items, at, direction);
-      setAt(next);
-      virtual.scrollToIndex(next, { align: 'center' });
+  const openProfile = useCallback(
+    (personId: string) => {
+      void navigate({ to: '/person/$personId', params: { personId } });
     },
-    [items, at, virtual],
+    [navigate],
   );
-
-  const current = items[at];
-  const currentRow = current?.kind === 'row' ? current.row : undefined;
-
-  /**
-   * What a screen reader hears when `j` moves.
-   *
-   * S2's rows are `<button>`s in a plain container, not a `listbox` of
-   * `option`s, so there is no `aria-activedescendant` to follow — and that is
-   * deliberate: the tier headers carry a fold control, and a `listbox` whose
-   * children include a button fails `aria-required-children`. §6.5 asks for
-   * `aria-activedescendant` on *the letter*, where every child is a line and
-   * the role fits; here the same obligation is met by announcing the move.
-   */
-  const announcement = currentRow
-    ? `${selectable(items).indexOf(at) + 1} of ${selectable(items).length}. ` +
-      `${TIER_LABEL[currentRow.tier]}. ${currentRow.name}. ${reasonLine(currentRow, 2)}`
-    : '';
-
-  const open = useCallback(() => {
-    if (!currentRow) return;
-    if (currentRow.draft) {
-      void navigate({ to: '/draft/$draftId', params: { draftId: currentRow.draft.draft_id } });
-      return;
-    }
-    say(`No draft for ${currentRow.name} yet — press d to write one`);
-  }, [currentRow, navigate, say]);
-
-  const draft = useCallback(async () => {
-    if (!currentRow) return;
-    if (!currentRow.has_address) {
-      say(`No address found for ${currentRow.name}, so there is nobody to write to yet`);
-      return;
-    }
-    try {
-      await api.fill(
-        { count: 1, person_ids: [currentRow.person_id] },
-        `fill:${currentRow.person_id}`,
-      );
-      say(`Queued a draft for ${currentRow.name}`);
-      await query.refetch();
-    } catch (error) {
-      say(error instanceof Error ? error.message : 'Could not queue a draft');
-    }
-  }, [currentRow, say, query]);
 
   const toggle = useCallback((tier: Tier) => {
     setCollapsed((was) => {
@@ -165,27 +120,8 @@ export function ListScreen(): React.ReactNode {
   }, []);
 
   useKeymap('s2-list', {
-    j: { label: 'Next', run: () => move(1) },
-    k: { label: 'Previous', run: () => move(-1) },
-    ArrowDown: { label: 'Next', run: () => move(1), quiet: true },
-    ArrowUp: { label: 'Previous', run: () => move(-1), quiet: true },
-    'Shift+j': { label: 'Next tier', run: () => jump(1) },
-    'Shift+k': { label: 'Previous tier', run: () => jump(-1) },
-    Enter: { label: 'Open draft', run: open },
-    p: {
-      label: 'Open profile',
-      run: () => {
-        if (currentRow) {
-          void navigate({ to: '/person/$personId', params: { personId: currentRow.person_id } });
-        }
-      },
-    },
-    d: { label: 'Write a draft', run: () => void draft() },
-    '/': { label: 'Filter', run: () => filter.current?.focus() },
-    t: {
-      label: 'Fold declined tier',
-      run: () => toggle('thin'),
-    },
+    ArrowDown: { label: 'Next person', run: () => move(1), quiet: true },
+    ArrowUp: { label: 'Previous person', run: () => move(-1), quiet: true },
   });
 
   /**
@@ -214,64 +150,38 @@ export function ListScreen(): React.ReactNode {
   // Two of the three answers here are onboarding, not failure: a 401 is
   // "sign in" and the route's 409 is "no profile yet". `Refusal` is where
   // that distinction lives, for all four screens that make it.
-  if (query.isError) return <Refusal error={query.error} noun="list" />;
+  if (query.isError && !query.data) return <Refusal error={query.error} noun="list" />;
 
   if (!head) {
     return (
       <div className="empty">
-        <h2>Scoring</h2>
-        <p>Reading your profile against the candidate set.</p>
+        <h2>Finding people</h2>
+        <p>Reading your résumé against everyone InReach knows about.</p>
       </div>
     );
   }
 
-  if (head.scored === 0) {
-    // docs/16's empty state: "no candidates — which filter excluded them,
-    // with a one-key undo".
-    const active = Object.entries(search).filter(([, v]) => v !== undefined && v !== '');
+  const filtered = Object.values(search).some((v) => v !== undefined && v !== '');
+  if (head.scored === 0 && !filtered) {
     return (
       <div className="empty">
-        <h2>No candidates</h2>
-        <p>
-          {active.length === 0
-            ? 'Nothing is scored yet. The retrieve and score stages run on a tick.'
-            : `Excluded by ${active.map(([k, v]) => `${k} = ${String(v)}`).join(', ')}.`}
-        </p>
-        {active.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn--secondary"
-            onClick={() => void navigate({ to: '/', search: {} })}
-          >
-            Clear filters
-          </button>
-        ) : null}
+        <h2>Still looking</h2>
+        <p>People appear here a minute or two after your résumé is read.</p>
       </div>
     );
   }
+
+  const recommended = (head.tiers.strong ?? 0) + (head.tiers.worth ?? 0);
+  const declined = head.tiers.thin ?? 0;
+  const nobodyClears = recommended === 0 && declined > 0 && !search.tier;
 
   return (
     <div className="work work--list">
-      <aside className="rail" aria-label="Tiers and filters">
-        <div className="filterbox">
-          <span aria-hidden="true" className="mono">
-            /
-          </span>
-          <input
-            ref={filter}
-            type="search"
-            aria-label="Filter candidates"
-            placeholder="Name, company, domain"
-            defaultValue={search.q ?? ''}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') setSearch({ q: event.currentTarget.value });
-              if (event.key === 'Escape') event.currentTarget.blur();
-            }}
-          />
-        </div>
+      <aside className="rail" aria-label="Search and filters">
+        <SearchBox initial={search.q ?? ''} onSearch={(q) => setSearch({ q })} />
 
         <div>
-          <h2>Tiers</h2>
+          <h2>Match</h2>
           <div className="tierlist">
             {(['strong', 'worth', 'thin'] as Tier[]).map((tier) => (
               <button
@@ -288,7 +198,7 @@ export function ListScreen(): React.ReactNode {
         </div>
 
         <div>
-          <h2>Filters</h2>
+          <h2>Show only</h2>
           <div className="chips">
             <button
               type="button"
@@ -296,48 +206,67 @@ export function ListScreen(): React.ReactNode {
               aria-pressed={search.hiring === true}
               onClick={() => setSearch({ hiring: search.hiring ? undefined : true })}
             >
-              hiring
+              Hiring now
             </button>
-            {head.capped ? <Pill tone="warn">top {head.cap} scored</Pill> : null}
           </div>
           {/* docs/16's stage chip is absent on purpose; `margin/listing.py`
               says why — there is no stage column, and a filter that quietly
               meant something else would be worse than one that is missing. */}
         </div>
 
-        <div>
-          <h2>Weights</h2>
-          {/* §7.7: "the weights are equal and the product says so in S2's
-              tooltip". This is that, written out rather than hidden in a
-              hover — a tooltip nobody opens is not a disclosure. */}
-          <div className="check">
-            <span className="k">fit · warrant · receptivity</span>
-            <span className="v">
-              {['fit', 'warrant', 'receptivity']
-                .map((axis) => (head.weights[axis] ?? 0).toFixed(2))
-                .join(' · ')}
-            </span>
-          </div>
-          <div className="check">
-            <span className="k">Fitted to outcomes</span>
-            <span className="v">{head.fitted ? 'yes' : 'no'}</span>
-          </div>
-          <div className="check">
-            <span className="k">Reasons to recommend</span>
-            <span className="v">{head.tier_floors.min_reasons}</span>
-          </div>
-        </div>
+        {/* §7.7: "the weights are equal and the product says so". Written as
+            the sentence it is, rather than three decimals and a yes/no. */}
+        <p className="rail-note">
+          {head.fitted
+            ? 'Ranked by how well each person fits your résumé, what there is to write about, and how recently they have been active, weighted by the replies you have had so far.'
+            : 'Ranked equally on how well each person fits your résumé, what there is to write about, and how recently they have been active.'}{' '}
+          {`Someone needs at least ${head.tier_floors.min_reasons} good reasons before InReach suggests writing to them.`}
+          {head.capped ? ` Showing the best ${head.cap}.` : ''}
+        </p>
       </aside>
       <div className="list">
-        <p className="visually-hidden" role="status" aria-live="polite">
-          {announcement}
-        </p>
+        {nobodyClears ? (
+          <div className="banner list-banner" role="status">
+            <span className="grow">
+              {declined === 1
+                ? 'The one person found is not a strong enough match to write to yet.'
+                : `None of the ${declined} people found is a strong enough match to write to yet.`}{' '}
+              Adding the skills and the kind of work you want to your résumé usually changes that.
+            </span>
+            {collapsed.has('thin') ? (
+              <button type="button" className="btn btn--secondary" onClick={() => toggle('thin')}>
+                Show them anyway
+              </button>
+            ) : null}
+            <Link to="/intake" className="btn btn--primary">
+              Edit your résumé
+            </Link>
+          </div>
+        ) : null}
+        {head.scored === 0 ? (
+          // The rail stays, so the search that found nobody can be edited
+          // rather than only thrown away.
+          <div className="empty list-empty" role="status">
+            <h2>Nobody matches these filters</h2>
+            <p>Try a shorter search, or clear the filters to see everyone again.</p>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => void navigate({ to: '/', search: {} })}
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : null}
         <div
           className="rows"
           ref={scroller}
           data-testid="rows"
           role="group"
-          aria-label="Candidates, strongest tier first"
+          aria-label="People, strongest match first"
+          aria-busy={query.isPlaceholderData}
+          data-stale={query.isPlaceholderData ? '1' : '0'}
+          hidden={head.scored === 0}
         >
           <div
             className="rows-inner"
@@ -361,8 +290,8 @@ export function ListScreen(): React.ReactNode {
                       item={item}
                       days={head.signal_days}
                       selected={v.index === at}
-                      onSelect={() => setAt(v.index)}
-                      onOpen={open}
+                      onFocus={() => setAt(v.index)}
+                      onOpen={() => openProfile(item.row.person_id)}
                     />
                   )}
                 </div>
@@ -371,7 +300,55 @@ export function ListScreen(): React.ReactNode {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
 
+/**
+ * The search field. It applies itself a moment after typing stops, and at
+ * once on Enter, so there is no key to learn and no button to find.
+ */
+function SearchBox({
+  initial,
+  onSearch,
+}: {
+  initial: string;
+  onSearch: (q: string) => void;
+}): React.ReactNode {
+  const [value, setValue] = useState(initial);
+  const latest = useRef(onSearch);
+  latest.current = onSearch;
+  const applied = useRef(initial);
+
+  useEffect(() => {
+    if (value.trim() === applied.current) return;
+    const timer = window.setTimeout(() => {
+      applied.current = value.trim();
+      latest.current(value.trim());
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [value]);
+
+  return (
+    <div className="filterbox">
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
+        <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <input
+        type="search"
+        aria-label="Search people"
+        placeholder="Search name, company or domain"
+        value={value}
+        onChange={(event) => setValue(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            applied.current = value.trim();
+            latest.current(value.trim());
+          }
+          if (event.key === 'Escape') event.currentTarget.blur();
+        }}
+      />
     </div>
   );
 }
@@ -390,27 +367,40 @@ function TierHead({
       <span className="n">{item.count}</span>
       {note ? <span className="note">{note}</span> : null}
       <button type="button" onClick={onToggle} aria-expanded={!item.collapsed}>
-        {item.collapsed ? 'show' : 'hide'}
+        {item.collapsed ? 'Show' : 'Hide'}
       </button>
     </div>
   );
 }
 
+/** How sure the address is, in words a person would use. */
+const ADDRESS_LABEL: Record<string, string> = {
+  confirmed: 'Address confirmed',
+  inferred: 'Address likely',
+  guessed: 'Address guessed',
+  unverifiable: 'Address unverified',
+  suppressed: 'Opted out',
+  bounced: 'Address bounced',
+};
+
 function Row({
   item,
   days,
   selected,
-  onSelect,
+  onFocus,
   onOpen,
 }: {
   item: Extract<Item, { kind: 'row' }>;
   days: number;
   selected: boolean;
-  onSelect: () => void;
+  onFocus: () => void;
   onOpen: () => void;
 }): React.ReactNode {
   const row = item.row;
   const place = [row.company.name, row.company.city].filter(Boolean).join(' · ');
+  const address = row.has_address
+    ? (ADDRESS_LABEL[row.address_status ?? ''] ?? 'Address found')
+    : 'No address';
   return (
     <button
       type="button"
@@ -418,8 +408,8 @@ function Row({
       id={`row-${row.person_id}`}
       data-on={selected ? '1' : '0'}
       data-tier={row.tier}
-      onClick={onSelect}
-      onDoubleClick={onOpen}
+      onFocus={onFocus}
+      onClick={onOpen}
     >
       <span>
         <span className="why">{reasonLine(row)}</span>
@@ -431,13 +421,13 @@ function Row({
       <span className="trail">
         <span className="axes">
           <span className="axis">
-            <Meter value={row.axes.fit.value} label="fit" />
+            <Meter value={row.axes.fit.value} label="Fit with your résumé" />
           </span>
           <span className="axis">
-            <Meter value={row.axes.warrant.value} label="warrant" />
+            <Meter value={row.axes.warrant.value} label="Something to write about" />
           </span>
           <span className="axis">
-            <Meter value={row.axes.receptivity.value} label="receptivity" />
+            <Meter value={row.axes.receptivity.value} label="Recently active" />
           </span>
         </span>
         <Signal series={row.signal} days={days} label={`${row.name} activity`} />
@@ -449,7 +439,7 @@ function Row({
               : undefined
           }
         >
-          {row.has_address ? (row.address_status ?? 'found') : 'no address'}
+          {address}
         </span>
       </span>
     </button>

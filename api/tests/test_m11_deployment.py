@@ -298,7 +298,7 @@ def test_the_template_covers_what_compose_requires() -> None:
         for seg in body.split("${")[1:]
     }
     # The port overrides have defaults and need no entry.
-    required -= {"DB_PORT", "API_PORT", "WEB_PORT"}
+    required -= {"DB_PORT", "API_PORT", "WEB_PORT", "SITE_PORT"}
     template = ENV_EXAMPLE.read_text(encoding="utf-8")
     missing = sorted(
         var for var in required

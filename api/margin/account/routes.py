@@ -74,6 +74,9 @@ STATE_TTL_SECONDS = 600
 
 class MagicLinkRequest(BaseModel):
     email: str = Field(min_length=3, max_length=320)
+    # The asking browser's IANA zone, for the account the link creates. Never
+    # refused here: `auth.callback_url` drops one that does not resolve.
+    timezone: str | None = Field(default=None, max_length=64)
 
 
 class SettingsPatch(BaseModel):
@@ -247,7 +250,7 @@ async def magic_link(request: Request, body: MagicLinkRequest) -> JSONResponse:
         "trace_id": request.state.trace_id,
     }
     if settings().auth_link_in_response:
-        body_out["link"] = f"{settings().public_base_url.rstrip('/')}/auth/callback?token={link.token}"
+        body_out["link"] = auth.callback_url(settings().public_base_url, link.token, body.timezone)
         body_out["warning"] = (
             "AUTH_LINK_IN_RESPONSE is set. This is a development setting: it "
             "lets any caller sign in as any address."
@@ -270,11 +273,23 @@ async def auth_callback(request: Request, token: str, tz: str = "UTC") -> Respon
     signs the person in and puts them in the product. See
     `web.redirect_target` for why the destination cannot come from the
     request.
+
+    A refused link sends a browser to `/?link=invalid`, where the sign-in
+    screen says the link cannot be used and asks for a new one. It used to
+    stay a `401` document, for fear of bouncing someone to a screen that could
+    not say why — which left them on raw JSON instead. Every other caller
+    still gets the `401`.
     """
     try:
         with db_session() as s:
             signed = auth.consume_link(s, token, timezone=tz)
     except PermissionError:
+        # A browser goes back to sign-in, which says the link cannot be used
+        # and offers a new one — the same dead end as success had, closed the
+        # same way. One literal destination for expired, spent and
+        # never-issued, so the redirect says no more than the document does.
+        if refused := web.redirect_target(request, "/?link=invalid"):
+            return RedirectResponse(refused, status_code=status.HTTP_303_SEE_OTHER)
         return problem(
             request,
             code=status.HTTP_401_UNAUTHORIZED,

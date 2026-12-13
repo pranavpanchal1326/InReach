@@ -246,7 +246,11 @@ _NOT_SUPPRESSED: Final = f"""
 _HYBRID = text(
     f"""
 WITH q AS (
-  SELECT websearch_to_tsquery('english', :query) AS tsq
+  SELECT CASE WHEN CAST(:any_term AS boolean)
+              THEN CAST(replace(CAST(websearch_to_tsquery('english', :query) AS text),
+                                ' & ', ' | ') AS tsquery)
+              ELSE websearch_to_tsquery('english', :query)
+         END AS tsq
 ),
 lex AS (
   SELECT c.company_id,
@@ -339,6 +343,7 @@ def retrieve(
     rerank_depth: int = RERANK_DEPTH,
     w_lex: float | None = None,
     ef_search: int | None = None,
+    any_term: bool = False,
 ) -> RetrievalReport:
     """Run §7.6's four stages for one query.
 
@@ -349,6 +354,23 @@ def retrieve(
     the reranker sees `candidates` documents, MMR sees the best `rerank_depth`
     of those, and the caller gets `k`. A reranker that is not configured leaves
     the fusion order in place and says so in `reranked`.
+
+    **The caller gets `k`, even past `rerank_depth`.** MMR cannot pick more
+    than it is shown, so a `k` above the depth used to come back cut to the
+    depth without a word: `handlers.scoring` asked for 60 companies and was
+    handed 20, and every founder ranked 21st or lower by similarity was never
+    scored at all. The depth is raised to `k` when `k` is larger.
+
+    **`any_term`** is for a query nobody typed. `websearch_to_tsquery` joins
+    its words with AND, which is what a person searching "webhook replay"
+    means. A query assembled from a résumé's fifteen skills is not a phrase
+    to find in full, and as an AND it matches no company at all, which leaves
+    the lexical arm silent and, before the corpus is embedded, the whole
+    retrieval empty. With `any_term` the same words are joined with OR, and
+    `ts_rank_cd` still ranks a company that covers more of them higher. A
+    leading hyphen is dropped first: to `websearch_to_tsquery` it means *not*,
+    which in a search box is an exclusion and in an OR of skills is a clause
+    that matches every company lacking the word — nearly the whole corpus.
     """
     from margin.config import settings
 
@@ -379,16 +401,19 @@ def retrieve(
     )
 
     # ── stages 1a + 2 ────────────────────────────────────────────────────
+    # `:query` feeds only the lexical arm; the dense arm has `qvec` already.
+    lexical_query = " ".join(w.lstrip("-") for w in query.split()) if any_term else query
     started = time.monotonic()
     rows = session.execute(
         _HYBRID,
         {
-            "query": query,
+            "query": lexical_query,
             "vec": format_vector(qvec),
             "w_lex": float(weight),
             "rrf_k": RRF_K,
             "depth": int(depth),
             "candidates": int(candidates),
+            "any_term": bool(any_term),
         },
     ).all()
     timings["fuse"] = round((time.monotonic() - started) * 1000, 1)
@@ -431,7 +456,7 @@ def retrieve(
     order = sorted(
         range(len(ids)),
         key=lambda i: (-(scores[i] if reranker.active else 0.0), -float(rows[i].rrf), ids[i]),
-    )[:rerank_depth]
+    )[: max(rerank_depth, k)]
 
     # ── stage 4 ──────────────────────────────────────────────────────────
     started = time.monotonic()

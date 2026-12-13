@@ -31,7 +31,7 @@ export const TIER_LABEL: Record<Tier, string> = {
 export const TIER_NOTE: Record<Tier, string | null> = {
   strong: null,
   worth: null,
-  thin: 'we don’t recommend writing',
+  thin: 'not enough to write about yet',
 };
 
 export type Item =
@@ -105,8 +105,8 @@ export function reasonLine(row: ListRow, limit = 3): string {
     // `MIN_REASONS_TO_RECOMMEND`, and saying so is the diagnosis docs/16's
     // declined tier exists to show.
     return row.abstentions.length > 0
-      ? `no reason on ${row.abstentions.join(', ')} — nothing to say yet`
-      : 'no reason strong enough to write about';
+      ? 'Not enough known about them yet to say why'
+      : 'Nothing strong enough to write about yet';
   }
   return texts.slice(0, limit).join(' · ');
 }

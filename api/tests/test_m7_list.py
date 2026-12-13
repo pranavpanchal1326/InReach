@@ -304,6 +304,31 @@ def test_free_text_matches_a_person_or_a_company(signed_in, session: Session) ->
     assert client.get("/list", params={"q": "nobody here"}).json()["scored"] == 0
 
 
+def test_free_text_matches_a_company_domain(signed_in, session: Session) -> None:
+    """S2's search box says "Search name, company or domain" (`ListScreen.tsx`).
+
+    The query read the name columns only, so a domain pasted from a founder's
+    site found nobody while the company's name found them. The company here is
+    one whose domain is not its name, so only the domain can match.
+    """
+    client, user_id = signed_in
+    _profile(client)
+    _scored(
+        session,
+        user_id,
+        fit=0.5,
+        warrant=0.5,
+        receptivity=0.5,
+        company="Weekday",
+        domain="weekday.works",
+        founder="Chetan D",
+        address="founder@weekday.works",
+    )
+
+    assert client.get("/list", params={"q": "weekday.works"}).json()["scored"] == 1
+    assert client.get("/list", params={"q": ".works"}).json()["scored"] == 1
+
+
 def test_city_and_hiring_filter_independently(signed_in, session: Session) -> None:
     client, user_id = signed_in
     _profile(client)

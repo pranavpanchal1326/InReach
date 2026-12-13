@@ -13,9 +13,10 @@
   <canvas class="sky-gl" aria-hidden="true"></canvas>
   <div class="auth-wrap container">
     <div class="ax-copy">
-      <p class="pg-kicker mono rise">Early access</p>
+      <p class="pg-kicker mono rise"><span data-app-closed>Early access</span><span data-app-open hidden>Get started</span></p>
       <h1 class="pg-title rise">A few careful letters, from the first&nbsp;day.</h1>
-      <p class="ax-sub rise">We are opening InReach a few people at a time, so every letter it writes can be read closely, including by us.</p>
+      <p class="ax-sub rise" data-app-closed>We are opening InReach a few people at a time, so every letter it writes can be read closely, including by us.</p>
+      <p class="ax-sub rise" data-app-open hidden>Start with your résumé. InReach reads it once, ranks the founders worth writing to, and drafts nothing it cannot source.</p>
       <ul class="ax-points rise">
         <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg><span>Your résumé, read once. You correct what we got wrong.</span></li>
         <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg><span>Founders ranked from four public sources, each with a reason.</span></li>
@@ -23,8 +24,14 @@
       </ul>
     </div>
 
-    <section class="auth-card glass rise" aria-labelledby="ax-title" data-sheen>
-      <div class="auth-step" data-step="ask">
+    <section class="auth-card glass rise" aria-labelledby="ax-title" data-sheen data-app-labelledby="ax-title-open">
+      <div class="auth-step" data-app-open hidden>
+        <h2 class="auth-title sm" id="ax-title-open">InReach is open.</h2>
+        <p class="auth-sub">No invitation needed. Sign in with your email, add your résumé, and your first list of founders is ready within minutes.</p>
+        <a class="btn btn-ink btn-block" href="/access/" data-app-link="/intake">Get started <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="fm-hint">Every letter waits for you to read and approve it. Nothing is sent on its own.</p>
+      </div>
+      <div class="auth-step" data-step="ask" data-app-closed>
         <h2 class="auth-title sm" id="ax-title">Request a place.</h2>
         <form class="fm" data-form="access" novalidate>
           <div class="fm-row">

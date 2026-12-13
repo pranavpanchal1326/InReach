@@ -183,6 +183,19 @@ export function headerSafeKey(key: string): string {
   return `${prefix}.${digest}`;
 }
 
+/**
+ * The browser's IANA zone, or nothing. A guess about a default, so a runtime
+ * that cannot say is not a reason for sign-in to fail; the API also drops a
+ * zone it cannot resolve, and the account then starts in UTC.
+ */
+function browserZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function call(
   method: Method,
   path: string,
@@ -300,12 +313,20 @@ export const api = {
    * S0's first call. Answers `202` with the same body for an address that has
    * an account and one that does not, so the screen says "check your inbox"
    * either way — see `MagicLink`.
+   *
+   * It carries the browser's timezone, which the link takes to the account it
+   * creates; without it every account began in UTC and a send window was hours
+   * from the one the person set. An existing account keeps its own zone.
    */
   async magicLink(email: string, key: string): Promise<MagicLink> {
+    const timezone = browserZone();
     return expect<MagicLink>(
       'POST /auth/magic-link',
       'POST /auth/magic-link',
-      await call('POST', '/auth/magic-link', { body: { email }, key }),
+      await call('POST', '/auth/magic-link', {
+        body: timezone ? { email, timezone } : { email },
+        key,
+      }),
     );
   },
 

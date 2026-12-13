@@ -565,3 +565,15 @@ def test_status_reports_every_source_including_the_quiet_ones(session: Session) 
     assert "probe" in rows and "broken" in rows
     assert rows["broken"]["consecutive_failures"] >= 1
     assert rows["probe"]["stale"] is False
+
+
+def test_yc_locations_drop_the_region_that_repeats_the_city() -> None:
+    """`"Gurugram, HR, India; HR, India"` is one place, said once."""
+    from margin.ingest.sources.yc import _places
+
+    assert _places("Gurugram, HR, India; HR, India") == "Gurugram, HR, India"
+    assert (
+        _places("San Francisco, CA, USA; Bengaluru, KA, India; KA, India")
+        == "San Francisco, CA, USA; Bengaluru, KA, India"
+    )
+    assert _places("  ") == ""

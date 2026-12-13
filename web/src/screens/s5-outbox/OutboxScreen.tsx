@@ -32,7 +32,18 @@ import { useToast } from '../../components/Toast';
 import { api } from '../../lib/api/client';
 import type { OutboxRow, ThreadsResponse } from '../../lib/api/schema';
 import { ago, percent, shortDate } from '../../lib/format';
-import { useKeymap } from '../../lib/keyboard/useKeymap';
+
+/** A letter's state, as a person would say it. */
+const STATE: Record<string, string> = {
+  queued: 'Queued',
+  leased: 'Sending',
+  sent: 'Sent',
+  bounced: 'Bounced',
+  failed: 'Failed',
+  suppressed: 'Blocked',
+  uncertain: 'Not sure it arrived',
+  withdrawn: 'Taken back',
+};
 
 const TONE: Record<string, 'ok' | 'warn' | 'danger' | 'quiet'> = {
   sent: 'ok',
@@ -79,7 +90,7 @@ export function OutboxScreen(): React.ReactNode {
   const withdraw = useMutation({
     mutationFn: (outboxId: string) => api.withdraw(outboxId),
     onSuccess: (result) => {
-      say(`Withdrawn. The letter to ${result.recipient} will not send; its draft is back in review.`);
+      say(`Taken back. The letter to ${result.recipient} will not be sent, and its draft is back in Review.`);
       void client.invalidateQueries({ queryKey: ['outbox'] });
       void client.invalidateQueries({ queryKey: ['queue'] });
     },
@@ -96,43 +107,46 @@ export function OutboxScreen(): React.ReactNode {
     onError: (error: Error) => say(error.message),
   });
 
-  useKeymap('s5-outbox', {
-    u: {
-      label: 'Only the uncertain',
-      run: () => setOnly((was) => (was === 'uncertain' ? undefined : 'uncertain')),
-    },
-    a: {
-      label: 'All states',
-      run: () => setOnly(undefined),
-    },
-  });
 
-  if (query.isError) return <Refusal error={query.error} noun="outbox" />;
+  if (query.isError && !query.data) return <Refusal error={query.error} noun="outbox" />;
   if (!query.data) {
     return (
       <div className="empty">
-        <h2>Reading the outbox</h2>
+        <h2>Opening your letters</h2>
       </div>
     );
   }
 
   const { messages, counts, needs_adjudication: needs } = query.data;
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+  if (total === 0 && only === undefined) {
+    return (
+      <div className="empty">
+        <h2>Nothing sent yet</h2>
+        <p>Letters you approve appear here, with what happened to each and any replies.</p>
+        <Link to="/review" className="btn btn--secondary">
+          Go to Review
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="outbox">
-      <div className={needs > 0 ? 'banner' : 'banner banner--ok'} role="status">
-        <span className="grow">
-          {needs > 0
-            ? `${needs} message${needs === 1 ? '' : 's'} with no determinable outcome. ` +
-              'Nothing retries them on its own; only you can say whether they arrived.'
-            : 'Nothing uncertain. Every row has an outcome.'}
-        </span>
-        {needs > 0 ? (
+      {needs > 0 ? (
+        <div className="banner" role="status">
+          <span className="grow">
+            {needs === 1
+              ? 'InReach could not tell whether one letter arrived. '
+              : `InReach could not tell whether ${needs} letters arrived. `}
+            They are never retried on their own; tell it what happened.
+          </span>
           <button type="button" className="btn btn--secondary" onClick={() => setOnly('uncertain')}>
-            Show them
+            Show {needs === 1 ? 'it' : 'them'}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <Replies data={threads.data} failed={threads.isError} />
 
@@ -144,7 +158,7 @@ export function OutboxScreen(): React.ReactNode {
           aria-pressed={only === undefined}
           onClick={() => setOnly(undefined)}
         >
-          all
+          All · {total}
         </button>
         {Object.entries(counts)
           .sort(([a], [b]) => a.localeCompare(b))
@@ -156,7 +170,7 @@ export function OutboxScreen(): React.ReactNode {
               aria-pressed={only === state}
               onClick={() => setOnly(only === state ? undefined : state)}
             >
-              {state} {n}
+              {STATE[state] ?? state} · {n}
             </button>
           ))}
       </div>
@@ -184,11 +198,11 @@ export function OutboxScreen(): React.ReactNode {
               </td>
               <td>{row.subject ?? '—'}</td>
               <td>
-                <Pill tone={TONE[row.state] ?? 'quiet'}>{row.state}</Pill>
+                <Pill tone={TONE[row.state] ?? 'quiet'}>{STATE[row.state] ?? row.state}</Pill>
               </td>
               <td className="num">{row.attempts}</td>
               <td className="num">
-                {row.sent_at ? ago(row.sent_at) : `queued ${shortDate(row.created_at)}`}
+                {row.sent_at ? ago(row.sent_at) : `Queued ${shortDate(row.created_at)}`}
               </td>
               <td>
                 {row.state === 'queued' ? (
@@ -198,7 +212,7 @@ export function OutboxScreen(): React.ReactNode {
                     disabled={withdraw.isPending}
                     onClick={() => withdraw.mutate(row.outbox_id)}
                   >
-                    Withdraw
+                    Take back
                   </button>
                 ) : (
                   outcome(row, adjudicate.mutate, adjudicate.isPending)
@@ -208,7 +222,7 @@ export function OutboxScreen(): React.ReactNode {
           ))}
           {messages.length === 0 ? (
             <tr>
-              <td colSpan={6}>Nothing in this state.</td>
+              <td colSpan={6}>No letters in this state.</td>
             </tr>
           ) : null}
         </tbody>
@@ -248,7 +262,7 @@ function Replies({
         ) : null}
       </p>
       {threads.length === 0 ? (
-        <p className="replies-rate">No conversations yet. A reply lands here the tick after it arrives.</p>
+        <p className="replies-rate">No replies yet. They appear here a few minutes after they arrive.</p>
       ) : (
         <ul className="threads">
           {threads.map((thread) => {
@@ -315,6 +329,6 @@ function outcome(
     );
   }
   if (row.last_error) return <span>{row.last_error}</span>;
-  if (row.not_before) return <span>not before {shortDate(row.not_before)}</span>;
+  if (row.not_before) return <span>Not before {shortDate(row.not_before)}</span>;
   return <span>—</span>;
 }

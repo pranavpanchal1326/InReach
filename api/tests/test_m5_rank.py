@@ -298,3 +298,29 @@ def test_persist_writes_one_row_per_profile_version(session: Session, make_user)
     assert len(rows) == 1, "the second persist is an upsert, not a duplicate"
     assert rows[0].profile_version == int(profile["version"])
     assert float(rows[0].fit) == pytest.approx(float(scored.fit.value or 0.0), abs=1e-4)
+
+
+def test_one_tag_list_is_one_reason_however_many_skills_it_shares(
+    session: Session, make_user
+) -> None:
+    """A fact that shares three skills is one reason, not three.
+
+    It was three: "They name go in Go, Postgres, Rust… · They name postgres in
+    Go, Postgres, Rust…". That read badly, and one tag list on its own then
+    cleared the two-reason floor S2 uses to recommend writing at all.
+    """
+    user = make_user("onefact@example.invalid")
+    profile = _profile(session, user)
+    tags = {
+        "fact_id": "00000000-0000-4000-8000-0000000000f1",
+        "predicate": "uses_technology",
+        "object_json": {"tags": ["Go", "Postgres", "Rust"]},
+    }
+    score = rank.capability_fit(profile, {}, [tags])
+    assert score.value == pytest.approx(2 / 3)
+    assert len(score.reasons) == 1
+    (reason,) = score.reasons
+    assert reason.fact_id == tags["fact_id"]
+    # Named as the company wrote them, joined as a sentence.
+    assert "Go and Postgres" in reason.text
+    assert reason.weight == pytest.approx(2 / 3, abs=1e-3)

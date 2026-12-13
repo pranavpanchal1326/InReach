@@ -13,9 +13,13 @@
  *   the ranking did not count.
  * - **An ended affiliation is drawn as ended.** That is the letter docs/16
  *   says this screen prevents: congratulating someone on a company they left.
- * - **An abstention is shown as `⊘`, not omitted.** "No careers page" is why
+ * - **An abstention is said, not omitted.** "Nothing dated on record" is why
  *   an axis is missing, and that is the difference between a thin profile and
  *   a bad one.
+ * - **A start date nobody published is not drawn.** When the source named the
+ *   role but not when it began, the API says so (`from_known: false`) and the
+ *   row reads "start date not known" instead of a bar that starts the day the
+ *   page was read.
  *
  * The bars are drawn against the response's `as_of`, the server's date, not
  * the browser's clock: the reading is the server's, and a story drawn against
@@ -23,21 +27,44 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import { useCallback } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useCallback, useState } from 'react';
 import { Meter, Pill } from '../../components/atoms';
 import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { api } from '../../lib/api/client';
 import type { Axis, PersonResponse, TimelineFact } from '../../lib/api/schema';
-import { initials } from '../../lib/format';
-import { useKeymap } from '../../lib/keyboard/useKeymap';
+import { initials, longDate } from '../../lib/format';
 
-const AXES: { key: 'fit' | 'warrant' | 'receptivity'; label: string }[] = [
-  { key: 'fit', label: 'Fit' },
-  { key: 'warrant', label: 'Warrant' },
-  { key: 'receptivity', label: 'Receptivity' },
+const AXES: { key: 'fit' | 'warrant' | 'receptivity'; label: string; none: string }[] = [
+  { key: 'fit', label: 'Fit with your résumé', none: 'Nothing in common found yet' },
+  { key: 'warrant', label: 'Something to write about', none: 'No shared history found' },
+  { key: 'receptivity', label: 'A good moment to write', none: 'Nothing dated on record yet' },
 ];
+
+/** What the header button does once a draft exists, by the draft's state. */
+const DRAFT_ACTION: Record<string, string> = {
+  generating: 'Writing…',
+  gating: 'Writing…',
+  review: 'Open draft',
+  held: 'Open draft',
+  approved: 'Open letter',
+  sent: 'Open letter',
+  rejected: 'Why no letter?',
+};
+
+/** How sure the address is, as a person would say it. */
+const ADDRESS_STATUS: Record<string, string> = {
+  confirmed: 'Confirmed',
+  inferred: 'Likely',
+  guessed: 'Guessed',
+};
+
+/** The axis notes arrive as lower-case clauses; a list item is a sentence. */
+function sentence(text: string): string {
+  const trimmed = text.trim();
+  return trimmed ? trimmed[0]!.toUpperCase() + trimmed.slice(1) : trimmed;
+}
 
 function year(iso: string | null): number | null {
   if (!iso) return null;
@@ -74,15 +101,24 @@ interface Bar {
 function Timeline({ person }: { person: PersonResponse }): React.ReactNode {
   const firstName = person.person.name.split(' ')[0] ?? person.person.name;
   const bars: Bar[] = [
-    ...person.affiliations.map((a, i) => ({
-      id: `them-${i}`,
-      who: 'them' as const,
-      label: [a.company, a.role].filter(Boolean).join(' · '),
-      detail: a.current ? span(a.from, null) : `${span(a.from, a.to)} · ended`,
-      from: a.from,
-      to: a.to,
-      ended: !a.current,
-    })),
+    ...person.affiliations.map((a, i) => {
+      const known = a.from_known !== false;
+      return {
+        id: `them-${i}`,
+        who: 'them' as const,
+        label: [a.company, a.role].filter(Boolean).join(' · '),
+        detail: known
+          ? a.current
+            ? span(a.from, null)
+            : `${span(a.from, a.to)} · ended`
+          : a.current
+            ? 'start date not known'
+            : 'start date not known · ended',
+        from: known ? a.from : null,
+        to: a.to,
+        ended: !a.current,
+      };
+    }),
     ...person.yours.map((y, i) => ({
       id: `you-${i}`,
       who: 'you' as const,
@@ -156,20 +192,28 @@ function Timeline({ person }: { person: PersonResponse }): React.ReactNode {
   );
 }
 
-function AxisBlock({ label, axis }: { label: string; axis: Axis }): React.ReactNode {
+function AxisBlock({
+  label,
+  none,
+  axis,
+}: {
+  label: string;
+  none: string;
+  axis: Axis;
+}): React.ReactNode {
+  const empty = axis.abstained || axis.reasons.length === 0;
   return (
     <div className="why-axis">
-      <div className="check">
-        <span className="k">{label}</span>
-        <span className="v">{axis.abstained ? '⊘' : (axis.value ?? 0).toFixed(2)}</span>
-      </div>
+      <div className="why-label">{label}</div>
       <Meter value={axis.value} label={label} />
       <ul className="why-list">
         {axis.reasons.map((r) => (
-          <li key={`${r.fact_id}-${r.text}`}>▸ {r.text}</li>
+          <li key={`${r.fact_id}-${r.text}`}>{r.text}</li>
         ))}
-        {axis.abstained || (axis.reasons.length === 0 && axis.note) ? (
-          <li className="why-none">⊘ {axis.note ?? 'nothing to go on'}</li>
+        {empty ? (
+          <li className="why-none">
+            {axis.abstained || !axis.note ? none : sentence(axis.note)}
+          </li>
         ) : null}
       </ul>
     </div>
@@ -179,7 +223,7 @@ function AxisBlock({ label, axis }: { label: string; axis: Axis }): React.ReactN
 function factText(fact: TimelineFact): string {
   if (fact.text) return fact.text;
   const value = (fact.object as { value?: unknown } | null)?.value;
-  return `${fact.predicate.replaceAll('_', ' ')}${value === undefined ? '' : `: ${String(value)}`}`;
+  return sentence(`${fact.predicate.replaceAll('_', ' ')}${value === undefined ? '' : `: ${String(value)}`}`);
 }
 
 function host(url: string | null): string {
@@ -195,7 +239,14 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
   const say = useToast();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const query = useQuery({ queryKey: ['person', personId], queryFn: () => api.person(personId) });
+  const [asked, setAsked] = useState(false);
+  const query = useQuery({
+    queryKey: ['person', personId],
+    queryFn: () => api.person(personId),
+    // Once a draft has been asked for, look again until it exists, so the
+    // button turns into "Open draft" without a reload.
+    refetchInterval: (q) => (asked && !q.state.data?.draft ? 4000 : false),
+  });
   const person = query.data;
 
   const draft = useCallback(async () => {
@@ -204,25 +255,19 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
       void navigate({ to: '/draft/$draftId', params: { draftId: person.draft.draft_id } });
       return;
     }
-    if (!person.address) {
-      say(`No address found for ${person.person.name}, so there is nobody to write to yet`);
-      return;
-    }
     try {
+      setAsked(true);
       await api.fill({ count: 1, person_ids: [personId] }, `fill:${personId}`);
-      say(`Queued a draft for ${person.person.name}`);
+      say(`Writing a letter to ${person.person.name}. It will be ready to review in a moment.`);
+      void client.invalidateQueries({ queryKey: ['queue'] });
       void client.invalidateQueries({ queryKey: ['person', personId] });
     } catch (error) {
-      say(error instanceof Error ? error.message : 'Could not queue a draft');
+      setAsked(false);
+      say(error instanceof Error ? error.message : 'The draft could not be started');
     }
   }, [person, personId, navigate, say, client]);
 
-  useKeymap('s3-profile', {
-    d: { label: person?.draft ? 'Open draft' : 'Write a draft', run: () => void draft() },
-    b: { label: 'Back to the list', run: () => void navigate({ to: '/' }) },
-  });
-
-  if (query.isError) return <Refusal error={query.error} noun="profile" />;
+  if (query.isError && !query.data) return <Refusal error={query.error} noun="founder" />;
   if (!person) {
     return (
       <div className="empty">
@@ -233,9 +278,23 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
 
   const { company, address, score } = person;
   const facts = person.timeline.slice(0, 40);
+  const writing = asked && !person.draft;
 
   return (
     <div className="profile">
+      <Link to="/" className="back-link">
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
+          <path
+            d="M10 3.5 5.5 8l4.5 4.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        People
+      </Link>
       <div className="profile-head">
         <div className="avatar avatar--lg" aria-hidden="true">
           {initials(person.person.name)}
@@ -245,14 +304,63 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
           <div className="rl">
             {[person.person.role, company?.name, company?.hq_city].filter(Boolean).join(' · ')}
           </div>
+          <div className="profile-addr">
+            {address ? (
+              <>
+                <span className="mono">{address.address}</span>
+                <span
+                  title={
+                    address.sendable
+                      ? undefined
+                      : 'A guess from the company’s address pattern. A letter can be written now and is only sent once the address is confirmed.'
+                  }
+                >
+                  <Pill tone={address.sendable ? 'ok' : 'warn'}>
+                    {ADDRESS_STATUS[address.status] ?? address.status} address
+                  </Pill>
+                </span>
+              </>
+            ) : (
+              <span>No email address found yet</span>
+            )}
+          </div>
         </div>
-        <div className="profile-addr">
-          <span className="mono">{address?.address ?? 'No address found'}</span>
-          {address ? <Pill tone={address.sendable ? 'ok' : 'warn'}>{address.status}</Pill> : null}
-        </div>
+        <button
+          type="button"
+          className={`btn btn--lg ${
+            person.draft?.state === 'rejected' ? 'btn--secondary' : 'btn--primary'
+          }`}
+          onClick={() => void draft()}
+          disabled={writing || (!person.draft && !address)}
+          title={!person.draft && !address ? 'There is no address to write to yet' : undefined}
+        >
+          {person.draft
+            ? (DRAFT_ACTION[person.draft.state] ?? 'Open draft')
+            : writing
+              ? 'Writing…'
+              : 'Write a draft'}
+        </button>
       </div>
 
       {company?.description ? <p className="profile-about">{company.description}</p> : null}
+
+      <section className="block" aria-labelledby="s3-why">
+        <div className="block-head">
+          <h2 id="s3-why">Why this person</h2>
+        </div>
+        {score ? (
+          <div className="why">
+            {AXES.map(({ key, label, none }) => (
+              <AxisBlock key={key} label={label} none={none} axis={score[key]} />
+            ))}
+          </div>
+        ) : (
+          <p className="quiet">
+            <Link to="/intake">Add your résumé</Link> to see how {person.person.name} fits with
+            you.
+          </p>
+        )}
+      </section>
 
       <section className="block" aria-labelledby="s3-timeline">
         <div className="block-head">
@@ -262,36 +370,19 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
         <Timeline person={person} />
       </section>
 
-      <section className="block" aria-labelledby="s3-why">
-        <div className="block-head">
-          <h2 id="s3-why">Why this person</h2>
-          {score ? <span className="n mono">{score.blended.toFixed(2)} blended</span> : null}
-        </div>
-        {score ? (
-          <div className="why">
-            {AXES.map(({ key, label }) => (
-              <AxisBlock key={key} label={label} axis={score[key]} />
-            ))}
-          </div>
-        ) : (
-          <p className="check">
-            <span className="k">Paste a résumé first — there is nobody to score them against.</span>
-          </p>
-        )}
-      </section>
-
       <section className="block" aria-labelledby="s3-facts">
         <div className="block-head">
-          <h2 id="s3-facts">What the ledger holds</h2>
+          <h2 id="s3-facts">What InReach knows</h2>
           <span className="n">
-            {person.timeline.length} fact{person.timeline.length === 1 ? '' : 's'}
+            {person.timeline.length} fact{person.timeline.length === 1 ? '' : 's'}, each with its
+            source
           </span>
         </div>
         <table className="table">
           <thead>
             <tr>
               <th scope="col">Since</th>
-              <th scope="col">Fact</th>
+              <th scope="col">What</th>
               <th scope="col">Source</th>
             </tr>
           </thead>
@@ -301,7 +392,7 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
                 key={fact.fact_id}
                 data-state={fact.retracted ? 'retracted' : fact.live ? 'live' : 'ended'}
               >
-                <td className="num">{fact.valid_from?.slice(0, 10) ?? '—'}</td>
+                <td className="date">{longDate(fact.valid_from)}</td>
                 <td>
                   {fact.retracted ? <s>{factText(fact)}</s> : factText(fact)}
                   {fact.retracted ? ' · retracted' : fact.live ? '' : ' · no longer true'}
@@ -320,19 +411,6 @@ export function ProfileScreen({ personId }: { personId: string }): React.ReactNo
           </tbody>
         </table>
       </section>
-
-      <div className="profile-actions">
-        <button
-          type="button"
-          className="btn btn--secondary btn--lg"
-          onClick={() => void navigate({ to: '/' })}
-        >
-          Back to the list
-        </button>
-        <button type="button" className="btn btn--primary btn--lg" onClick={() => void draft()}>
-          {person.draft ? 'Open draft' : 'Write a draft'}
-        </button>
-      </div>
     </div>
   );
 }

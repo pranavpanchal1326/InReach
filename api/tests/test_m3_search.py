@@ -319,6 +319,49 @@ def test_an_item_with_no_vector_is_ranked_not_dropped():
     assert picked == [0, 1]
 
 
+
+def _mmr_by_definition(relevance, vectors, k, lambda_=0.7):
+    """MMR as the paper writes it: every pick re-scores every candidate
+    against the whole chosen set. Slow on purpose: it is the reference."""
+    k = min(max(k, 0), len(relevance))
+    remaining, chosen = list(range(len(relevance))), []
+    while remaining and len(chosen) < k:
+        best, best_score = remaining[0], float("-inf")
+        for i in remaining:
+            vec = vectors[i] if i < len(vectors) else None
+            others = [vectors[j] for j in chosen if j < len(vectors) and vectors[j] is not None]
+            penalty = max((cosine(vec, o) for o in others), default=0.0) if vec is not None else 0.0
+            score = lambda_ * relevance[i] - (1.0 - lambda_) * penalty
+            if score > best_score:
+                best, best_score = i, score
+        chosen.append(best)
+        remaining.remove(best)
+    return chosen
+
+
+def test_mmr_picks_exactly_what_the_definition_picks():
+    """`mmr_select` keeps each candidate's nearest chosen similarity instead of
+    recomputing it every pick, which is what makes k = 60 cheap. It must not
+    change a single pick: missing, empty, zero and negative vectors, ties, and
+    a vector list shorter than the relevance list included."""
+    import random
+
+    rng = random.Random(7)
+    for _ in range(400):
+        n, dim = rng.randint(0, 18), rng.choice([1, 2, 3, 8])
+        relevance = [rng.choice([rng.random(), rng.randint(0, 3) / 3, -rng.random()]) for _ in range(n)]
+        vectors = [
+            None if r < 0.15 else [] if r < 0.2 else [0.0] * dim if r < 0.25
+            else [rng.uniform(-1, 1) for _ in range(dim)]
+            for r in (rng.random() for _ in range(n))
+        ]
+        if rng.random() < 0.1:
+            vectors = vectors[: rng.randint(0, n)]
+        k, lam = rng.randint(-1, n + 2), rng.choice([0.0, 0.5, 0.7, 1.0])
+        assert mmr_select(relevance=relevance, vectors=vectors, k=k, lambda_=lam) == (
+            _mmr_by_definition(relevance, vectors, k, lam)
+        )
+
 def test_cosine_survives_a_zero_vector():
     assert cosine([0.0, 0.0], [1.0, 0.0]) == 0.0
     assert cosine([], [1.0]) == 0.0
@@ -391,3 +434,108 @@ def test_coverage_separates_the_embed_queue_from_the_retriever(session):
         "embed_stale": 0,
         "embed_models": 1,
     }
+
+
+# ── a query nobody typed ────────────────────────────────────────────────
+
+
+def test_the_caller_gets_k_even_past_the_rerank_depth(session):
+    """MMR cannot pick more than it is shown. `handlers.scoring` asks for 60
+    companies; when the depth cut the list to 20 first, it got 20, and every
+    founder past the 20th by similarity was never scored."""
+    want = search_mod.RERANK_DEPTH + 5
+    for n in range(want):
+        _company(session, f"Ledger {n}", description=PAYMENTS)
+    _embed_all(session)
+
+    report = search_mod.retrieve(session, PAYMENTS, k=want)
+
+    assert len(report.candidates) == want
+    assert [c.position for c in report.candidates] == list(range(1, want + 1))
+
+
+def test_a_query_nobody_typed_matches_any_of_its_words(session):
+    """A résumé's skills are not a phrase. As an AND of every word they match
+    no company, and before the corpus is embedded that is no retrieval at all;
+    `any_term` joins them with OR instead."""
+    _company(session, "Paylark", description="payments webhook replay for merchants")
+    _company(session, "Tracewell", description=OBSERVABILITY)
+    skills = "payments kubernetes lending insurance"
+
+    every = search_mod.retrieve(session, skills)
+    some = search_mod.retrieve(session, skills, any_term=True)
+
+    assert every.lexical_hits == 0 and every.candidates == []
+    assert {c.name for c in some.candidates} == {"Paylark", "Tracewell"}
+    assert some.dense_arm_empty, "nothing is embedded; the lexical arm answered alone"
+
+
+
+def test_any_term_reads_a_leading_hyphen_as_part_of_the_skill_not_as_not(session):
+    """`websearch_to_tsquery` reads "-kubernetes" as *not kubernetes*. In an OR
+    of skills that clause matches every company without the word, which is
+    nearly all of them; a résumé's skill is something to look for."""
+    _company(session, "Paylark", description="payments webhook replay for merchants")
+    _company(session, "Tracewell", description=OBSERVABILITY)
+
+    report = search_mod.retrieve(session, "-kubernetes", any_term=True)
+
+    assert [c.name for c in report.candidates] == ["Tracewell"]
+    # A typed search keeps the operator: there, "-kubernetes" is an exclusion.
+    typed = search_mod.retrieve(session, "payments -kubernetes")
+    assert [c.name for c in typed.candidates] == ["Paylark"]
+
+def test_any_term_still_ranks_the_company_that_covers_more_of_them(session):
+    _company(session, "Paylark", description="payments webhook replay for merchants")
+    _company(session, "Ledgerly", description="payments for small shops")
+
+    report = search_mod.retrieve(session, "payments webhook kubernetes", any_term=True)
+
+    assert [c.name for c in report.candidates] == ["Paylark", "Ledgerly"]
+    assert [c.lexical_rank for c in report.candidates] == [1, 2]
+
+
+def test_a_typed_query_still_needs_every_word(session):
+    """The search box is unchanged: "payments webhook" means both."""
+    _company(session, "Paylark", description="payments webhook replay for merchants")
+    _company(session, "Ledgerly", description="payments for small shops")
+
+    report = search_mod.retrieve(session, "payments webhook")
+
+    assert [c.name for c in report.candidates] == ["Paylark"]
+
+
+def test_the_scoring_sweep_reaches_a_company_that_shares_one_skill(session, make_user):
+    """End to end, through the stage that fills the People list. The fixture
+    résumé's query names eight skills and three roles; this company shares
+    one of them. As an AND it was never retrieved, so its founder was never
+    scored; nothing is embedded, so the lexical arm is the only way in."""
+    from margin.profile import store
+    from tests.world import RESUME
+
+    user = make_user("sweep@example.invalid")
+    store.intake(session, user, resume_text=RESUME)
+    company = _company(session, "Stackyard", description="terraform modules for regulated clouds")
+    person = _person_with_address(session, company, "founder@stackyard.example")
+    session.commit()
+
+    out = handler_for("score")(
+        session,
+        Lease(
+            work_id=1,
+            kind="score",
+            subject_id=None,
+            user_id=user,
+            priority=5,
+            payload={},
+            attempts=1,
+        ),
+    )
+
+    assert out["companies_retrieved"] == 1 and out["scored"] == 1
+    assert out["dense_arm_empty"] is True
+    scored = session.execute(
+        text("SELECT count(*) FROM candidate_score WHERE person_id = CAST(:p AS uuid)"),
+        {"p": person},
+    ).scalar_one()
+    assert scored == 1

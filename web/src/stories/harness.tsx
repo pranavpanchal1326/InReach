@@ -12,9 +12,10 @@
  * the test fails loudly, where an intercepted `fetch` would keep answering.
  */
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
+import { QueryClient, QueryClientProvider, type QueryState } from '@tanstack/react-query';
+import { RouterProvider, createMemoryHistory, type RouterHistory } from '@tanstack/react-router';
 import { ToastProvider } from '../components/Toast';
+import { ApiError } from '../lib/api/client';
 import { KeymapProvider } from '../lib/keyboard/useKeymap';
 import { createAppRouter } from '../router';
 import { DRAFT, LIST, ME, OUTBOX, PERSON, PROFILE, QUEUE, THREADS } from './fixtures';
@@ -22,18 +23,37 @@ import type { ListResponse } from '../lib/api/schema';
 
 export interface StorySeed {
   list?: ListResponse;
-  /** Leave `GET /me` unanswered, so S0 shows its sign-in form. */
+  /** Answer `GET /me` with a 401, so the shell shows the sign-in page. */
   signedOut?: boolean;
 }
 
 function seeded(seed: StorySeed): QueryClient {
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, staleTime: Infinity, gcTime: Infinity, refetchOnMount: false },
+      queries: {
+        retry: false,
+        retryOnMount: false,
+        staleTime: Infinity,
+        gcTime: Infinity,
+        refetchOnMount: false,
+      },
     },
   });
   // The shell's three, on every story.
-  if (!seed.signedOut) client.setQueryData(['me'], ME);
+  if (seed.signedOut) {
+    // Seeded as the answer the API gives, not left unanswered: a story with
+    // no server would otherwise photograph the "cannot reach InReach" page.
+    client
+      .getQueryCache()
+      .build(client, { queryKey: ['me'] })
+      .setState({
+        status: 'error',
+        fetchStatus: 'idle',
+        error: new ApiError(401, { title: 'Not signed in' }),
+      } as Partial<QueryState> as QueryState);
+  } else {
+    client.setQueryData(['me'], ME);
+  }
   client.setQueryData(['queue', null], QUEUE);
   client.setQueryData(['outbox', undefined], OUTBOX);
   client.setQueryData(['threads'], THREADS);
@@ -49,9 +69,18 @@ function seeded(seed: StorySeed): QueryClient {
   return client;
 }
 
-export function Story({ path, seed = {} }: { path: string; seed?: StorySeed }): React.ReactNode {
+export function Story({
+  path,
+  seed = {},
+  history,
+}: {
+  path: string;
+  seed?: StorySeed;
+  /** For a test that asserts what a screen did to the address. Starts at `path` otherwise. */
+  history?: RouterHistory;
+}): React.ReactNode {
   const client = seeded(seed);
-  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+  const router = createAppRouter(history ?? createMemoryHistory({ initialEntries: [path] }));
   return (
     <QueryClientProvider client={client}>
       <KeymapProvider>
@@ -65,5 +94,5 @@ export function Story({ path, seed = {} }: { path: string; seed?: StorySeed }): 
 
 // Re-exported so the two gate rules and `main.tsx` keep one import path.
 // The list itself lives in `stories.ts`; see that file for why.
-export { STORIES } from './stories';
+export { STORIES, readyRole } from './stories';
 export type { StoryId } from './stories';

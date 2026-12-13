@@ -182,6 +182,32 @@ _PERIOD = re.compile(
     re.IGNORECASE,
 )
 
+#: One year, where a résumé gives no range: `Intern, Swiggy (2021)` or
+#: `Intern, Swiggy, Jun 2021`. Only ever read off a line that already looks
+#: like a title (see `_experience`), because a bare year anywhere else is as
+#: likely to be "users since 2019" as the dates of a position.
+_SINGLE_YEAR = re.compile(
+    rf"(?:\(\s*)?(?:{_MONTH}\s*,?\s*)?(?<!\d)(?:19|20)\d{{2}}(?!\d)(?:\s*\))?\s*$",
+    re.IGNORECASE,
+)
+
+#: A bracket pair left holding nothing once its dates were blanked out, as in
+#: `Razorpay (2022 - 2025)`. Left in, it becomes part of the employer's name.
+_EMPTY_BRACKETS = re.compile(r"[(\[]\s*[)\]]")
+
+#: A year in brackets on an education line: `IIT Bombay (2022)`.
+_PAREN_YEAR = re.compile(r"[(\[]\s*(?:19|20)\d{2}\s*[)\]]")
+
+
+def _blank(pattern: re.Pattern[str], line: str) -> str:
+    """`line` with every match of `pattern` overwritten by spaces.
+
+    Spaces rather than deletion, so every offset after a match is still an
+    offset into the same line, which is what keeps each span holding its quote.
+    """
+    return pattern.sub(lambda m: " " * len(m.group(0)), line)
+
+
 #: Role titles that appear in Indian startup résumés. Used to split an
 #: experience line into role and employer, and to decide which half is which
 #: when the line has no separator at all. Longest first: "software engineer"
@@ -671,6 +697,9 @@ def _experience(text: str, section: str, a: int, b: int) -> list[Extracted]:
                 and not stripped.endswith(".")
             )
             paired = next_dateline(i) if looks_like_a_title else None
+            single = (
+                _SINGLE_YEAR.search(bare) if looks_like_a_title and paired is None else None
+            )
             if paired is not None:
                 # The dates are on the next line. Read them from there, and
                 # treat this whole line as the role-and-employer remainder.
@@ -680,6 +709,11 @@ def _experience(text: str, section: str, a: int, b: int) -> list[Extracted]:
                 j_bare = _BULLET.sub("", j_line)
                 period_base = a + j_start + (len(j_line) - len(j_bare))
                 remainder = bare
+            elif single is not None:
+                # `Software Engineering Intern, Swiggy (2021)`: one year, not
+                # a range. Before this the line came out as an `unsure` role
+                # holding the whole line, and the employer was lost.
+                period = single
             elif looks_like_a_title:
                 # No dates anywhere near it. An abstention rather than
                 # nothing at all — the person did hold the job, and S1 asks.
@@ -699,12 +733,20 @@ def _experience(text: str, section: str, a: int, b: int) -> list[Extracted]:
             else:
                 continue
 
+        # The quote is the dates themselves, without the brackets a single
+        # year was written in, so S1 highlights `2021` and not `(2021)`.
+        when = period.group(0)
+        lead_in = len(when) - len(when.lstrip(" ([")) if period.re is _SINGLE_YEAR else 0
+        when = when.strip(" ()[]") if period.re is _SINGLE_YEAR else when
         f = _emit(
             "employment_period",
-            re.sub(r"\s+", " ", period.group(0)).strip(),
-            (period_base + period.start(), period_base + period.end()),
+            re.sub(r"\s+", " ", when).strip(),
+            (
+                period_base + period.start() + lead_in,
+                period_base + period.start() + lead_in + len(when),
+            ),
             text,
-            0.92,
+            0.92 if period.re is _PERIOD else 0.75,
             section,
         )
         if f:
@@ -719,6 +761,9 @@ def _experience(text: str, section: str, a: int, b: int) -> list[Extracted]:
                 + " " * (period.end() - period.start())
                 + bare[period.end() :]
             )
+        # `Razorpay (2022 - 2025)` blanks to `Razorpay (           )`, and the
+        # empty brackets were being read as part of the employer's name.
+        remainder = _blank(_EMPTY_BRACKETS, remainder)
         parts = _split_parts(remainder)
         role_part: tuple[int, str] | None = None
         employer_part: tuple[int, str] | None = None
@@ -798,10 +843,12 @@ def _education(text: str, section: str, a: int, b: int) -> list[Extracted]:
         if inst_at >= 0:
             # The institution is the clause the keyword sits in, bounded by the
             # separators a résumé uses — not the whole line, which also holds
-            # the degree and the years.
-            left, right = _clause_around(bare, inst_at)
-            clause = bare[left:right]
-            cleaned = _PERIOD.sub(" ", clause)
+            # the degree and the years. The years are blanked first: the ` - `
+            # inside `IIT Bombay (2018 - 2022)` is a separator too, and it cut
+            # the institution to `IIT Bombay (2018`.
+            masked = _blank(_EMPTY_BRACKETS, _blank(_PAREN_YEAR, _blank(_PERIOD, bare)))
+            left, right = _clause_around(masked, inst_at)
+            cleaned = masked[left:right]
             value = cleaned.strip(" ,;|-–—\t")
             if value:
                 at = left + cleaned.find(value) if value in cleaned else left

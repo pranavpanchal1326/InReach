@@ -26,6 +26,7 @@ a literal from the route and config, and these tests say so by trying.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -117,17 +118,76 @@ def test_the_redirect_still_signs_the_person_in(
     assert client.get("/me").status_code == 200
 
 
-def test_a_refused_link_is_still_a_problem_document_for_a_browser(
+def test_a_refused_link_sends_a_browser_back_to_sign_in_to_say_so(
     client: TestClient, spa: str
 ) -> None:
-    """Only success redirects. A refusal must stay readable and keep its 401.
+    """The failure half of the defect above, found the same way.
 
-    Redirecting a failure to the client would turn "that link cannot be
-    used" into a silent bounce to a screen that cannot say why.
+    A refusal used to stay a `401` problem document, on the reasoning that a
+    redirect would be "a silent bounce to a screen that cannot say why". That
+    was true, and the result was worse: a person who clicked an old link was
+    left on raw JSON at the API's origin, with nothing to click. The sign-in
+    screen *can* say why now — `?link=invalid` is its cue to say the link
+    cannot be used and to offer a new one — so the bounce is not silent.
     """
     response = client.get("/auth/callback", params={"token": "never-issued"}, headers=BROWSER)
+    assert response.status_code == 303, response.text
+    assert response.headers["location"] == f"{spa}/?link=invalid"
+    # Refused means nobody was signed in by it.
+    assert config.settings().session_cookie not in response.headers.get("set-cookie", "")
+
+
+def test_every_refused_link_sends_a_browser_to_the_same_place(
+    client: TestClient, session: Session, spa: str
+) -> None:
+    """The redirect must not become the oracle the 401 was careful not to be.
+
+    Expired, spent and never-issued are three different facts on the server
+    and one answer on the wire, so a link found in someone's history says
+    nothing about whether it was ever used.
+    """
+    spent = _link(session, "spent@example.invalid")
+    client.get("/auth/callback", params={"token": spent}, headers=SPA)
+    expired = auth.request_link(
+        session, "expired@example.invalid", now=datetime.now(UTC) - timedelta(hours=1)
+    ).token
+    session.commit()
+
+    places = {
+        client.get("/auth/callback", params={"token": t}, headers=BROWSER).headers["location"]
+        for t in (spent, expired, "never-issued")
+    }
+    assert places == {f"{spa}/?link=invalid"}
+
+
+@pytest.mark.parametrize("headers", [SPA, {}], ids=["spa", "plain"])
+def test_a_refused_link_is_still_a_problem_document_for_every_other_caller(
+    client: TestClient, spa: str, headers: dict[str, str]
+) -> None:
+    """Only a browser looking at a page is sent to one; a caller reading a
+    body keeps the `401` and the document it has always had."""
+    response = client.get("/auth/callback", params={"token": "never-issued"}, headers=headers)
     assert response.status_code == 401
     assert response.headers["content-type"].startswith("application/problem+json")
+
+
+def test_a_refused_link_stays_a_document_where_there_is_no_client_to_return_to(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same rule as success: no `WEB_BASE_URL` and no `CORS_ORIGINS` means
+    a redirect would invent a destination, and the document is the answer."""
+    monkeypatch.setenv("WEB_BASE_URL", "")
+    monkeypatch.setenv("CORS_ORIGINS", "")
+    monkeypatch.setenv("MARGIN_ENV", "production")
+    config.settings.cache_clear()
+    try:
+        response = client.get(
+            "/auth/callback", params={"token": "never-issued"}, headers=BROWSER
+        )
+        assert response.status_code == 401
+        assert response.headers["content-type"].startswith("application/problem+json")
+    finally:
+        config.settings.cache_clear()
 
 
 # ════════════════════════════════════════════════════════════════════════

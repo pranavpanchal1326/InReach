@@ -9,6 +9,20 @@ export function shortDate(iso: string | null): string {
   return Number.isNaN(at.getTime()) ? '—' : DATE.format(at);
 }
 
+/** `13 Dec 2026`. Read in UTC, because the inputs are dates, not instants. */
+const LONG = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export function longDate(iso: string | null): string {
+  if (!iso) return '—';
+  const at = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  return Number.isNaN(at.getTime()) ? '—' : LONG.format(at);
+}
+
 export function ago(iso: string | null, now: Date = new Date()): string {
   if (!iso) return '—';
   const at = new Date(iso);
@@ -41,23 +55,4 @@ export function initials(name: string): string {
 
 export function words(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
-}
-
-/** `Mod+k` -> `⌘K` on Apple, `Ctrl K` elsewhere. For the status bar. */
-export function keyLabel(key: string, apple = isApple()): string[] {
-  return key.split('+').map((part) => {
-    if (part === 'Mod') return apple ? '⌘' : 'Ctrl';
-    if (part === 'Alt') return apple ? '⌥' : 'Alt';
-    if (part === 'Shift') return apple ? '⇧' : 'Shift';
-    if (part === 'Enter') return '⏎';
-    if (part === 'Escape') return 'Esc';
-    if (part === 'ArrowDown') return '↓';
-    if (part === 'ArrowUp') return '↑';
-    return part.length === 1 ? part.toUpperCase() : part;
-  });
-}
-
-export function isApple(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }

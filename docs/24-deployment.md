@@ -166,7 +166,7 @@ unset:
 | Variable | Unset | Set |
 |---|---|---|
 | `SITE_URL` | no canonical link, no `og:url` or `og:image`, no `sitemap.xml` | all four, absolute, from this origin |
-| `VITE_APP_URL` | the sign-in page says sign-in is not open yet | a *Continue to sign in* button to `{VITE_APP_URL}/connect` |
+| `VITE_APP_URL` | *Sign in*, *Get early access* and *Write your first letter* lead to the early-access page, and the sign-in page says sign-in is not open yet | they open the app: *Sign in* at `{VITE_APP_URL}/`, the rest (relabelled *Get started*) at `{VITE_APP_URL}/intake`, and the access page says the app is open. Settled at build time, so no page flashes the other state |
 | `VITE_ACCESS_ENDPOINT` | the early-access form is disabled and says so | the form POSTs JSON to it and confirms only on a 2xx |
 
 The pages use root-absolute links, so the site needs its own domain or a user

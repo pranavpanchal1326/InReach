@@ -311,3 +311,29 @@ def test_the_corpus_size_is_recorded_so_a_draft_says_what_it_knew(
     bigger = _select(session, small)
     assert bigger.corpus_size >= evidence.IDF_MIN_CORPUS
     assert bigger.specificity_measurable is True
+
+
+def test_two_facts_that_read_the_same_are_cited_once(session: Session, make_user) -> None:
+    """A source that files one sentence under two predicates says one thing.
+
+    YC's one-liner is both what a company "describes itself as" and the span
+    its sector was classified from, so the same words arrived twice and took
+    two of the letter's slots. The second copy is kept in `considered`, with
+    the reason it lost, and never reaches the prompt.
+    """
+    user = make_user("twice@example.invalid")
+    row, _, _ = store.intake(session, user, resume_text=RESUME)
+    world = build_world(session)
+    session.commit()
+
+    facts = _facts(session, world)
+    original = next(f for f in facts if (f.get("evidence_span") or "").strip())
+    copy = {**original, "fact_id": "00000000-0000-4000-8000-00000000dup1", "predicate": "focus_sector"}
+    scored = rank.score_person(session, profile=row, person_id=world.person_id, today=TODAY)
+    picked = evidence.select(session, facts=[*facts, copy], reasons=scored.reasons, today=TODAY)
+
+    span = original["evidence_span"].strip()
+    chosen = [c for c in picked.chosen if c.object_text.strip() == span]
+    assert len(chosen) == 1
+    dropped = [c for c in picked.considered if c.object_text.strip() == span and not c.selected]
+    assert dropped and all(c.dropped_for == "same_text" for c in dropped)

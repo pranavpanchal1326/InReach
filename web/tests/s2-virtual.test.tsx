@@ -26,7 +26,7 @@ afterEach(() => restore());
 describe('S2 at corpus scale', () => {
   it(`renders ${CORPUS.toLocaleString('en-IN')} candidates as tens of DOM rows`, async () => {
     render(<Story path="/" seed={{ list: manyRows(CORPUS) }} />);
-    await screen.findByRole('group', { name: /Candidates/ });
+    await screen.findByRole('group', { name: /People/ });
 
     // The virtualiser measures on its ResizeObserver callback, which the
     // setup fires asynchronously through `requestAnimationFrame`.
@@ -41,7 +41,7 @@ describe('S2 at corpus scale', () => {
 
   it('still reports the true counts in the rail, not the rendered ones', async () => {
     render(<Story path="/" seed={{ list: manyRows(CORPUS) }} />);
-    await screen.findByRole('group', { name: /Candidates/ });
+    await screen.findByRole('group', { name: /People/ });
     // The tier counts come from the response, so folding or virtualising
     // cannot change them. A screen whose counts tracked the viewport would be
     // the subtlest way to lie about how many candidates there are.

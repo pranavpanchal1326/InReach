@@ -86,7 +86,8 @@ export function mountFilm(root, { reduced = false, scrollTo = null } = {}) {
     chapters.forEach((c, i) => c.classList.toggle('is-on', i === on));
   });
 
-  // scrub: click or drag along the bar, arrow keys step five seconds
+  // scrub: click or drag along the bar, arrow keys step five seconds, and
+  // Home/End go to either end — the keys a role="slider" promises
   const seekTo = (clientX) => {
     if (!full || !video.duration) return;
     const r = bar.getBoundingClientRect();
@@ -101,8 +102,14 @@ export function mountFilm(root, { reduced = false, scrollTo = null } = {}) {
   });
   bar.addEventListener('keydown', (e) => {
     if (!full) return;
-    if (e.key === 'ArrowRight') { video.currentTime += 5; e.preventDefault(); }
-    if (e.key === 'ArrowLeft') { video.currentTime -= 5; e.preventDefault(); }
+    const to = {
+      ArrowRight: video.currentTime + 5, ArrowUp: video.currentTime + 5,
+      ArrowLeft: video.currentTime - 5, ArrowDown: video.currentTime - 5,
+      Home: 0, End: video.duration,
+    }[e.key];
+    if (to === undefined || !Number.isFinite(to)) return;
+    video.currentTime = Math.min(video.duration || 0, Math.max(0, to));
+    e.preventDefault();
   });
   root.addEventListener('keydown', (e) => {
     if (!full || e.target === bar) return;

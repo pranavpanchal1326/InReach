@@ -66,9 +66,14 @@ describe('reasonLine', () => {
 
   it('says what is missing when there is no reason at all', () => {
     const row = LIST.rows[2] as ListRow;
+    // An axis that abstained means InReach knows too little; none abstaining
+    // means it knows enough and found nothing worth a letter. Two different
+    // next steps, so two different sentences.
     expect(reasonLine({ ...row, reasons: [], abstentions: ['receptivity'] })).toMatch(
-      /no reason on receptivity/,
+      /Not enough known about them yet/,
     );
-    expect(reasonLine({ ...row, reasons: [], abstentions: [] })).toMatch(/no reason strong enough/);
+    expect(reasonLine({ ...row, reasons: [], abstentions: [] })).toMatch(
+      /Nothing strong enough to write about/,
+    );
   });
 });

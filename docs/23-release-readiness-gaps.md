@@ -6,6 +6,9 @@
 two more. See *What M11 closed* below; each entry's own section now opens with
 its status, and the original text is kept underneath rather than rewritten,
 because an audit that edits itself to match the fix stops being evidence.
+**Updated:** 14 December 2026 — S3 is built, so P0.3 reads 7 of 9, and S5
+now lists replies. The status lines and the screen table say so; the finding
+under them is unchanged.
 **Method:** full read of the module tree (36,673 lines of Python, the frontend
 in full), both test suites **executed**, CI and ops workflows read, every
 provider default traced, and the project's own registers (`docs/00`, `docs/22`,
@@ -28,7 +31,7 @@ and in `docs/24-deployment.md`.
 |---|---|---|
 | **P0.1** | No CORS anywhere | **Closed.** Configured for the credentialed case, `Vary: Origin`, an unlisted origin refused, and `cross_origin_ready` in `/health`. Verified against the running container. |
 | **P0.2** | Nothing is deployable | **Closed.** `docker-compose.yml` + `.env.example`: db, migrations, api, web in one command, no value in the repository. Migrations to 0012, `/health` 200, `/tick` 200 with the token and 401 without, and all 98 `margin.*` modules importing inside the image. A dependency-declaration bug that made the image unbootable was root-caused and is now guarded by `tests/test_m11_packaging.py`. |
-| **P0.3** | 3 of 9 screens | **Partly closed — 6 of 9.** S0 Connect, S1 Intake and S8 Settings built, each gated by axe, visual baselines in both themes, the 375px reachability check and the contract. S3, S6, S7 and S5's full form remain. |
+| **P0.3** | 3 of 9 screens | **Partly closed — 6 of 9 in M11, 7 of 9 since.** S0 Connect, S1 Intake and S8 Settings built in M11, each gated by axe, visual baselines in both themes, the 375px reachability check and the contract. S3, a founder's page, followed under the same gates. S6, S7 and S5's full form remain. |
 | **P0.4** | Production config never run | **Partly closed.** The composed stack has been run and every claim above was checked against it. A real deployment on real infrastructure still has not happened, which is the rest of this entry. |
 | **P1.2** | Lifetime contact cap unenforced | **Closed.** `tests/test_m11_lifetime_cap.py`. |
 | **P1.3** | No rate limiting | **Closed.** `margin/perimeter.py`, with the budget counted before authority is examined on the routes where the order is the point. |
@@ -97,8 +100,9 @@ reader should be able to see both:
    in a composed stack that has been run and checked, and the path a new user
    actually walks exists end to end: sign in, connect a mailbox, paste a
    résumé, set a sending window, review a draft, watch it send. The screen
-   count is 6 of 9. What remains are the screens that make the product
-   *better* rather than usable — S3's provenance view, S6's forensics, S5's
+   count was 6 of 9 at M11 and is 7 of 9 now: S3, a founder's page with the
+   source of every fact, has been built since. What remains are the screens
+   that make the product *better* rather than usable — S6's forensics, S5's
    full reply graph and S7's field — so this fact is substantially retired
    rather than merely reduced.
 2. **Deployable, and still not deployed.** There is a Dockerfile whose image
@@ -157,16 +161,16 @@ No `Dockerfile`, `Procfile`, `fly.toml`, `render.yaml`, Space config or
 
 ### P0.3 — The frontend is 3 of 9 screens, and the missing ones are the entry
 
-> **Partly closed in M11 — 6 of 9.** S0 Connect, S1 Intake and S8 Settings are built; the table below is updated in place and marks what M11 added. S3, S6, S7 and S5's full form remain, and the bullets after the table are struck through where they are answered.
+> **Partly closed in M11 — 6 of 9; 7 of 9 since.** S0 Connect, S1 Intake and S8 Settings were built in M11, and S3 after it; the table below is updated in place and marks what each added. S6, S7 and S5's full form remain, and the bullets after the table are struck through where they are answered.
 
 | Spec | Screen | Built |
 |---|---|---|
 | §5.0 | **S0 Connect** — sign-in + mailbox OAuth | **built in M11** |
 | §5.1 | **S1 Intake** — résumé → profile | **built in M11** |
 | §5.2 | S2 The list | built, virtualised |
-| §5.3 | **S3 Profile** — person/company with provenance | **missing** |
+| §5.3 | **S3 Profile** — person/company with provenance | **built after M11**: a founder's page (the three axes, a timeline of their roles against yours, every fact with its source); no separate company page |
 | §5.4 | S4 Draft review | built |
-| §5.5 | S5 Track — threads, replies, bounces, referral graph | **outbox only** |
+| §5.5 | S5 Track — threads, replies, bounces, referral graph | **outbox and a replies list** since M11; no thread view, no referral graph |
 | §5.6 | **S6 Draft forensics (admin)** | **missing** |
 | §5.7 | **S7 The field** (WebGL) | **missing** |
 | §6.2 | **S8 Settings** — sending windows, timezone, caps | **built in M11** |
@@ -176,7 +180,9 @@ M11 added `/connect` and `/settings`. The client touched `/me`, `/list`,
 `/queue`, `/queue/fill`, `/draft/{id}`, `/draft/{id}/approve`, `/outbox` — 6 of
 ~35 live routes — and now also `/auth/magic-link`, `/auth/logout`,
 `/me/settings`, `/mailbox/connect/{provider}`, `/mailbox/{id}`, `/profile`
-(GET, POST and PATCH) — 15 of ~35.
+(GET, POST and PATCH) — 15 of ~35. Since M11, `/person/$personId` (S3) is a
+route, and the client also calls `GET /person/{id}`, `GET /threads` and
+`POST /outbox/{id}/withdraw`.
 
 So the whole account layer (M4), the whole profile layer (M5) and the whole
 reply loop (M9) are built, tested, and **unreachable by a user**. In particular:
