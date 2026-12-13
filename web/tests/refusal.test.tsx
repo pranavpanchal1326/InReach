@@ -66,19 +66,18 @@ describe('a 401', () => {
         noun="list"
       />,
     );
-    expect(screen.getAllByRole('heading', { name: 'Sign in to carry on' }).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByRole('link', { name: /magic link/i })[0]).toHaveAttribute(
-      'href',
-      '/connect',
-    );
+    expect(
+      screen.getAllByRole('heading', { name: 'Your session has ended' }).length,
+    ).toBeGreaterThan(0);
+    // The shell swaps to the sign-in page on any 401; this is the moment in
+    // between, and its one action is to get there.
+    expect(screen.getAllByRole('button', { name: 'Sign in again' }).length).toBeGreaterThan(0);
   });
 
   it('does not put the problem document in front of the person', async () => {
     await show(<Refusal error={problem(401, 'Unauthorised', 'Sign in to continue.')} noun="list" />);
     expect(screen.queryByText('Sign in to continue.')).toBeNull();
-    expect(screen.queryByText(/did not load/)).toBeNull();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
   });
 });
 
@@ -90,7 +89,9 @@ describe("the list's 409", () => {
         noun="list"
       />,
     );
-    expect(screen.getAllByRole('heading', { name: 'Your résumé first' }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole('heading', { name: 'Add your résumé first' }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /résumé/i })[0]).toHaveAttribute('href', '/intake');
   });
 
@@ -106,14 +107,47 @@ describe("the list's 409", () => {
   });
 });
 
+describe('a 404', () => {
+  it('says a draft is gone and points to Review, not at a retry', async () => {
+    await show(
+      <Refusal
+        error={problem(404, 'No such draft', 'No draft 0000 readable by this user.')}
+        noun="draft"
+      />,
+    );
+    expect(
+      screen.getAllByRole('heading', { name: 'This draft no longer exists' }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Go to Review' })[0]?.getAttribute('href')).toBe('/review');
+    // Retrying cannot bring it back, and the API's detail is an id.
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByText(/readable by this user/)).toBeNull();
+  });
+
+  it('says a founder is not in InReach and points to People', async () => {
+    await show(<Refusal error={problem(404, 'No such person', 'No person x.')} noun="founder" />);
+    expect(
+      screen.getAllByRole('heading', { name: 'This founder is not in InReach' }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Go to People' })[0]?.getAttribute('href')).toBe('/');
+  });
+
+  it('does not call a founder\u2019s page yours when it fails for another reason', async () => {
+    await show(<Refusal error={problem(500, 'Something went wrong', 'x')} noun="founder" />);
+    expect(
+      screen.getAllByRole('heading', { name: 'This founder\u2019s page could not be loaded' }).length,
+    ).toBeGreaterThan(0);
+  });
+});
+
 describe('anything else', () => {
   it('is still reported as the failure it is', async () => {
     // The risk in the two cases above is the opposite one: a real fault
     // dressed as a tidy empty state. A 500 must look like a 500.
     await show(<Refusal error={problem(500, 'The database is unreachable', 'Try again.')} noun="queue" />);
-    expect(screen.getAllByRole('heading', { name: 'The queue did not load' }).length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      screen.getAllByRole('heading', { name: 'Your queue could not be loaded' }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getAllByText('The database is unreachable').length).toBeGreaterThan(0);
   });
 

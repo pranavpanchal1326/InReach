@@ -1,5 +1,5 @@
 /**
- * S4's in-place edit of one sentence — `e` on the active line.
+ * S4's in-place edit of one sentence — "Edit line" on the active line.
  *
  * **The preview is the server's rule, read ahead.** Under the field, each
  * citation the sentence carries says whether it will survive: a citation
@@ -16,9 +16,10 @@
  * dimmed in place, and the field sits directly under the letter, labelled
  * with the line it replaces.
  *
- * Enter saves, because a sentence is one line and the server folds newlines
- * into spaces anyway. Escape cancels through the app's Escape stack
- * (`useEscape`), never by binding the key — §6.3 keeps Escape global.
+ * Save and Cancel are buttons beside the field. Enter also saves, because a
+ * sentence is one line and the server folds newlines into spaces anyway, and
+ * Escape also cancels through the app's Escape stack (`useEscape`) — both are
+ * what a text field already does, so neither needs to be taught.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -39,12 +40,14 @@ export function SentenceEditor({
   line,
   saving,
   onSave,
+  onCancel,
 }: {
   sentence: Sentence;
   /** 1-based, as the letter numbers its lines. */
   line: number;
   saving: boolean;
   onSave: (text: string) => void;
+  onCancel: () => void;
 }): React.ReactNode {
   const [value, setValue] = useState(sentence.text);
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -94,16 +97,27 @@ export function SentenceEditor({
             const kept = stillCited(value, cited);
             return (
               <li key={binding.fact_id} data-kept={kept ? '1' : '0'}>
-                {kept ? '✓ Keeps' : '✕ Drops'} the citation for “{cited}”
-                {kept ? '' : ' — those words are gone'}
+                {kept ? 'Keeps' : 'Drops'} the citation for “{cited}”
+                {kept ? '' : ', because those words are gone'}
               </li>
             );
           })
         )}
-        <li className="edit-keys">
-          {saving ? 'Saving and re-checking…' : 'Enter saves and re-runs every check · Esc cancels'}
-        </li>
       </ul>
+      <div className="edit-actions">
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={saving || value.trim() === ''}
+          onClick={() => onSave(value)}
+        >
+          {saving ? 'Saving and re-checking…' : 'Save line'}
+        </button>
+        <button type="button" className="btn btn--ghost" disabled={saving} onClick={onCancel}>
+          Cancel
+        </button>
+        <span className="edit-note">Saving re-runs every check.</span>
+      </div>
     </div>
   );
 }

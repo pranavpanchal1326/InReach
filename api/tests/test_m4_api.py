@@ -15,8 +15,10 @@ fixes it, so the test goes where the fix is.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -128,6 +130,86 @@ def test_a_spent_link_is_refused_without_saying_why(client, session) -> None:
     unknown = client.get("/auth/callback", params={"token": "never-issued"})
     assert unknown.status_code == 401
     assert second.json()["detail"] == unknown.json()["detail"]
+
+
+# ── the timezone a new account starts in (§11.6) ───────────────────────────
+#
+# The callback has always taken `tz` and used it when it creates the account,
+# but no link this product issued carried one: every account began in UTC, so
+# a person in India had a sending window five and a half hours from the one
+# they set until they found the timezone in Settings. The browser that asks
+# for the link says where it is, and the link carries that to the callback.
+
+
+@pytest.fixture
+def link_in_response(monkeypatch: pytest.MonkeyPatch):
+    """The development setting that hands the link back, so a test can read it."""
+    monkeypatch.setenv("AUTH_LINK_IN_RESPONSE", "true")
+    settings.cache_clear()
+    yield
+    settings.cache_clear()
+
+
+def _follow(client: TestClient, link: str):
+    query = parse_qs(urlsplit(link).query)
+    return client.get("/auth/callback", params={k: v[0] for k, v in query.items()})
+
+
+def test_a_link_carries_the_asking_browsers_timezone_to_the_account_it_creates(
+    client, link_in_response
+) -> None:
+    body = client.post(
+        "/auth/magic-link", json={"email": "kolkata@example.invalid", "timezone": "Asia/Kolkata"}
+    ).json()
+    assert parse_qs(urlsplit(body["link"]).query)["tz"] == ["Asia/Kolkata"]
+
+    signed = _follow(client, body["link"])
+    assert signed.status_code == 200, signed.text
+    assert signed.json()["created_user"] is True
+    assert signed.json()["timezone"] == "Asia/Kolkata"
+
+
+def test_an_unusable_timezone_is_left_off_the_link_rather_than_refusing_sign_in(
+    client, link_in_response
+) -> None:
+    """It is a hint about a default. A sign-in that failed over it would be a
+    worse outcome than an account that starts in UTC, which Settings shows."""
+    response = client.post(
+        "/auth/magic-link", json={"email": "mars@example.invalid", "timezone": "Mars/Olympus"}
+    )
+    assert response.status_code == 202
+    assert "tz" not in parse_qs(urlsplit(response.json()["link"]).query)
+    assert _follow(client, response.json()["link"]).json()["timezone"] == "UTC"
+
+
+def test_a_link_does_not_move_an_existing_account_to_another_timezone(
+    client, session, link_in_response
+) -> None:
+    """The timezone is chosen once, at creation, and after that only in
+    Settings — signing in from a laptop abroad must not move someone's
+    sending window."""
+    auth.consume_link(
+        session, auth.request_link(session, "home@example.invalid").token, timezone="Asia/Kolkata"
+    )
+    session.commit()
+
+    body = client.post(
+        "/auth/magic-link", json={"email": "home@example.invalid", "timezone": "Europe/London"}
+    ).json()
+    signed = _follow(client, body["link"])
+    assert signed.json()["created_user"] is False
+    assert signed.json()["timezone"] == "Asia/Kolkata"
+
+
+def test_the_operator_link_can_carry_a_timezone_too(engine) -> None:
+    """`tools/m4.py link` is the supported way to sign someone in until a
+    mailer exists, so it is where most real accounts begin."""
+    from tools import m4
+
+    issued = m4.cmd_link(argparse.Namespace(email="operator@example.invalid", tz="Asia/Kolkata"))
+    assert parse_qs(urlsplit(issued["url"]).query)["tz"] == ["Asia/Kolkata"]
+    plain = m4.cmd_link(argparse.Namespace(email="plain@example.invalid", tz=None))
+    assert "tz" not in parse_qs(urlsplit(plain["url"]).query)
 
 
 def test_me_requires_a_session(client) -> None:

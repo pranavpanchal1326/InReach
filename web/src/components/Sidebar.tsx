@@ -1,6 +1,10 @@
-/** The nav, the counts, and today's warmup room. Ported from the prototype. */
+/** The nav, the counts, today's sending allowance, and the account. */
 
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { api } from '../lib/api/client';
+import { Mark } from './SignIn';
+import { useToast } from './Toast';
 
 function PeopleIcon(): React.ReactNode {
   return (
@@ -57,7 +61,6 @@ function ResumeIcon(): React.ReactNode {
 }
 
 export interface Counts {
-  people: number | null;
   review: number | null;
   sent: number | null;
   /** How many mailboxes are connected. Zero means nothing can send. */
@@ -66,9 +69,28 @@ export interface Counts {
   room: { used: number; ceiling: number } | null;
 }
 
-export function Sidebar({ counts }: { counts: Counts }): React.ReactNode {
+export function Sidebar({
+  counts,
+  email,
+}: {
+  counts: Counts;
+  email: string | null;
+}): React.ReactNode {
   const room = counts.room;
   const fill = room && room.ceiling > 0 ? Math.min(1, room.used / room.ceiling) : 0;
+  const client = useQueryClient();
+  const say = useToast();
+
+  const signOut = useMutation({
+    mutationFn: () => api.logout('logout'),
+    // **Reset, not invalidate.** A query that refetches into an error keeps
+    // its last good `data`, so invalidating left the workspace on screen
+    // after the session had ended, with every cached answer still in memory
+    // for the next person on this tab. Resetting drops all of it; `/me` then
+    // answers 401 and the shell shows the sign-in page.
+    onSuccess: () => void client.resetQueries(),
+    onError: () => say('Could not sign out. Check your connection and try again.'),
+  });
 
   // `aria-label` because the screens have an `<aside>` of their own, and two
   // unlabelled complementary landmarks are indistinguishable to a screen
@@ -77,12 +99,8 @@ export function Sidebar({ counts }: { counts: Counts }): React.ReactNode {
   return (
     <aside className="sidebar" aria-label="Workspace">
       <div className="ws">
-        {/* The site's mark: a line that rises to a point, the letter reaching its reader. */}
         <div className="glyph" aria-hidden="true">
-          <svg width="14" height="10" viewBox="0 0 30 18" fill="none">
-            <path d="M2 14h13.5c3.4 0 4.6-8.6 8.4-8.6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-            <circle cx="25.2" cy="5.2" r="3.4" fill="currentColor" />
-          </svg>
+          <Mark />
         </div>
         <b>InReach</b>
       </div>
@@ -91,17 +109,16 @@ export function Sidebar({ counts }: { counts: Counts }): React.ReactNode {
         <Link to="/">
           <PeopleIcon />
           <span className="nav__label">People</span>
-          <span className="n mono">{counts.people ?? '—'}</span>
         </Link>
         <Link to="/review">
           <ReviewIcon />
           <span className="nav__label">Review</span>
-          <span className="n mono">{counts.review ?? '—'}</span>
+          {counts.review ? <span className="n mono">{counts.review}</span> : null}
         </Link>
         <Link to="/outbox">
           <SentIcon />
           <span className="nav__label">Sent</span>
-          <span className="n mono">{counts.sent ?? '—'}</span>
+          {counts.sent ? <span className="n mono">{counts.sent}</span> : null}
         </Link>
         {/* S0. Last, because it is the screen you use once and then forget —
             but it is in the nav rather than behind a settings menu, because
@@ -116,7 +133,11 @@ export function Sidebar({ counts }: { counts: Counts }): React.ReactNode {
         <Link to="/connect">
           <MailboxIcon />
           <span className="nav__label">Mailbox</span>
-          <span className="n mono">{counts.mailboxes ?? '—'}</span>
+          {counts.mailboxes === 0 ? (
+            <span className="n n--warn" aria-label="none connected">
+              <i aria-hidden="true" />
+            </span>
+          ) : null}
         </Link>
         {/* S8. No count: there is nothing countable about settings, and a
             dash in that column would read as a number that failed to load. */}
@@ -127,22 +148,48 @@ export function Sidebar({ counts }: { counts: Counts }): React.ReactNode {
       </nav>
 
       <div className="side-foot">
-        <div className="lbl">
-          <span>Today&rsquo;s room</span>
-          <span className="mono">{room ? `${room.used} / ${room.ceiling}` : '—'}</span>
-        </div>
-        {/* Not a progress bar of work done: it is §7.6's warmup ceiling, and a
-            full bar means the day is over whether or not the queue is empty. */}
-        <div
-          className="meter"
-          role="meter"
-          aria-valuenow={room?.used ?? 0}
-          aria-valuemin={0}
-          aria-valuemax={room?.ceiling ?? 0}
-          aria-label="Sends used of today's warmup ceiling"
-        >
-          <span style={{ '--meter-fill': `${Math.round(fill * 100)}%` } as React.CSSProperties} />
-        </div>
+        {room ? (
+          <div className="room">
+            <div className="lbl">
+              <span>Sent today</span>
+              <span className="mono">
+                {room.used} of {room.ceiling}
+              </span>
+            </div>
+            {/* Not a progress bar of work done: it is §7.6's warm-up ceiling,
+                and a full bar means the day is over whether or not the queue
+                is empty. */}
+            <div
+              className="meter"
+              role="meter"
+              aria-valuenow={room.used}
+              aria-valuemin={0}
+              aria-valuemax={room.ceiling}
+              aria-label="Letters sent of today's sending limit"
+            >
+              <span style={{ '--meter-fill': `${Math.round(fill * 100)}%` } as React.CSSProperties} />
+            </div>
+          </div>
+        ) : null}
+
+        {email ? (
+          <div className="account">
+            <span className="avatar avatar--sm" aria-hidden="true">
+              {email.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="account__who" title={email}>
+              {email}
+            </span>
+            <button
+              type="button"
+              className="btn btn--ghost account__out"
+              disabled={signOut.isPending}
+              onClick={() => signOut.mutate()}
+            >
+              Sign out
+            </button>
+          </div>
+        ) : null}
       </div>
     </aside>
   );

@@ -12,12 +12,14 @@
  *   `push` refuses to let a scope bind. Refusing is the point: a rule that
  *   merely loses a race is a rule that holds until someone reorders two
  *   components.
- * - *"every binding appears in the status bar or the command palette, so no
- *   shortcut is secret"* — a binding is `{ label, run }` and not a bare
- *   function. §6.3's sketch writes bare functions; a bare function cannot be
- *   rendered in a status bar, so the label is required here and
- *   `tests/keymap.test.ts` asserts every binding in every scope has one.
- *   That is the difference between the rule and a note about the rule.
+ * - *"no shortcut is secret"* — the keys bound at all are the conventional
+ *   ones (the arrows, Enter on a focused list, Escape, ⌘K, ⌘Z while an undo is
+ *   offered), and every action they reach is also a visible button. The
+ *   letter shortcuts and the status bar that advertised them were removed:
+ *   a row of key caps under every screen read as a developer tool, and a
+ *   single-letter key that queued a draft could be pressed by accident. A
+ *   binding is still `{ label, run }` rather than a bare function, so each
+ *   one says what it does; `tests/keymap.test.ts` asserts it.
  *
  * There is no React in this file. The store is plain so that the dispatch
  * path from keypress to handler is a map lookup — §6.4 budgets 16 ms from
@@ -26,10 +28,10 @@
  */
 
 export interface Binding {
-  /** Shown in the status bar and the palette. Required; see the docstring. */
+  /** What the key does, in words. Required; see the docstring. */
   label: string;
   run: () => void;
-  /** Hide from the status bar only. It still appears in the palette. */
+  /** A key so conventional it needs no mention (the arrows, ⌘Z). */
   quiet?: boolean;
 }
 
@@ -152,7 +154,7 @@ export class Registry {
       if (!binding.label.trim()) {
         throw new Error(
           `Scope "${scope.id}" bound ${key} with no label. §6.3: every binding appears ` +
-            'in the status bar or the palette, so no shortcut is secret.',
+            'says what it does, so no shortcut is secret.',
         );
       }
       bindings[key] = binding;

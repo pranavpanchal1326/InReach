@@ -457,6 +457,11 @@ def _provenance(source_kind: str | None, evidence_span: str) -> float:
     return base
 
 
+def _same_words(text: str) -> str:
+    """A fact's text reduced to its words, for spotting two that say one thing."""
+    return " ".join(re.findall(r"[\w']+", text.casefold()))
+
+
 def select(
     session: Session,
     *,
@@ -504,6 +509,10 @@ def select(
 
     scored: list[Candidate] = []
     for fact in facts:
+        # "Not currently hiring" is true and citable, and still not a reason
+        # to write: put in a letter it reads as the opposite. See `rank.affirms`.
+        if not rank.affirms(fact["predicate"], fact.get("object_json")):
+            continue
         object_text = (fact.get("evidence_span") or "").strip() or rank._object_text(
             fact["predicate"], fact.get("object_json")
         )
@@ -593,7 +602,17 @@ def select(
     per_predicate: dict[str, int] = {}
     chosen: list[Candidate] = []
     rejected: list[Candidate] = []
+    said: set[str] = set()
     for c in ranked:
+        # Two facts that read the same say one thing. A source that files its
+        # tagline under two predicates (YC's one-liner is both what the company
+        # "describes itself as" and the span its sector was classified from)
+        # would otherwise spend two of the letter's few slots, and count twice
+        # toward the strong-fact floor, on one sentence.
+        words = _same_words(c.object_text)
+        if words and words in said:
+            rejected.append(dataclasses.replace(c, dropped_for="same_text"))
+            continue
         if len(chosen) >= MAX_FACTS:
             rejected.append(dataclasses.replace(c, dropped_for="max_facts"))
             continue
@@ -602,6 +621,8 @@ def select(
             rejected.append(dataclasses.replace(c, dropped_for="max_per_predicate"))
             continue
         per_predicate[c.predicate] = used + 1
+        if words:
+            said.add(words)
         chosen.append(dataclasses.replace(c, selected=True))
 
     banned_out = [c for c in marked if c.dropped_for is not None]

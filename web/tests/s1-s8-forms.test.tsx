@@ -64,7 +64,7 @@ describe('S8 — settings', () => {
 
     // ME's fixture has daily_target 10; nothing else is touched.
     fireEvent.change(target, { target: { value: '7' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save 1 change/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(to('/me/settings')).toBeDefined());
     const patch = to('/me/settings')!.body as Record<string, unknown>;
@@ -81,8 +81,10 @@ describe('S8 — settings', () => {
     render(<Story path="/settings" />);
     const target = await screen.findByLabelText(/Letters a day/);
     fireEvent.change(target, { target: { value: '3' } });
-    fireEvent.change(screen.getByLabelText(/Window/), { target: { value: '10:00-16:00' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save 2 change/ }));
+    // The window is two time inputs; the route still takes one `HH:MM-HH:MM`.
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '10:00' } });
+    fireEvent.change(screen.getByLabelText('Until'), { target: { value: '16:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(to('/me/settings')).toBeDefined());
     expect(to('/me/settings')!.body).toEqual({
@@ -93,13 +95,12 @@ describe('S8 — settings', () => {
 
   it('will not save a window that the route would refuse', async () => {
     render(<Story path="/settings" />);
-    await screen.findByLabelText(/Window/);
-    fireEvent.change(screen.getByLabelText(/Window/), { target: { value: '10am to 4' } });
+    // A cleared time input is the one way left to type a window the route's
+    // `HH:MM-HH:MM` pattern would 422; the screen says so instead of sending.
+    fireEvent.change(await screen.findByLabelText('Until'), { target: { value: '' } });
 
-    // The route's pattern is `HH:MM-HH:MM`; the screen says so rather than
-    // sending it and rendering the 422.
-    expect(await screen.findByRole('alert')).toHaveTextContent(/09:00-18:00/);
-    const save = screen.getByRole('button', { name: /Save|Saved/ });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/start and an end time/);
+    const save = screen.getByRole('button', { name: /Save/ });
     expect(save).toBeDisabled();
     expect(to('/me/settings')).toBeUndefined();
   });
@@ -111,13 +112,13 @@ describe('S8 — settings', () => {
       fireEvent.click(await screen.findByRole('button', { name: day }));
     }
     expect(await screen.findByRole('alert')).toHaveTextContent(/at least one day/);
-    expect(screen.getByRole('button', { name: /Save|Saved/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Save/ })).toBeDisabled();
     expect(to('/me/settings')).toBeUndefined();
   });
 
   it('offers nothing to save before anything is edited', async () => {
     render(<Story path="/settings" />);
-    const save = await screen.findByRole('button', { name: 'Saved' });
+    const save = await screen.findByRole('button', { name: 'Save changes' });
     expect(save).toBeDisabled();
   });
 });
@@ -125,7 +126,7 @@ describe('S8 — settings', () => {
 describe('S1 — intake', () => {
   it('refuses a PDF instead of posting its bytes as prose', async () => {
     render(<Story path="/intake" />);
-    const picker = await screen.findByLabelText(/pick a .txt or .md file/);
+    const picker = await screen.findByLabelText('Résumé file');
 
     const pdf = new File(['%PDF-1.7 … /Font /Helvetica'], 'resume.pdf', {
       type: 'application/pdf',
@@ -133,7 +134,7 @@ describe('S1 — intake', () => {
     fireEvent.change(picker, { target: { files: [pdf] } });
 
     // The refusal is a toast, and nothing was sent.
-    await waitFor(() => expect(screen.getByText(/is not plain text/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/is not a plain-text file/)).toBeInTheDocument());
     expect(to('/profile')).toBeUndefined();
     const textarea = screen.getByLabelText(/Résumé text/);
     expect(textarea).toHaveValue('');
@@ -148,7 +149,7 @@ describe('S1 — intake', () => {
     fireEvent.change(screen.getByLabelText(/Writing samples/), {
       target: { value: 'one\ntwo\n\nthree\nfour\nfive\nsix' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Replace my profile|Read my résumé/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Replace my résumé|Read my résumé/ }));
 
     await waitFor(() => expect(to('/profile')).toBeDefined());
     const body = to('/profile')!.body as { resume_text: string; samples: string[] };
@@ -160,7 +161,7 @@ describe('S1 — intake', () => {
     render(<Story path="/intake" />);
     await screen.findByLabelText(/Résumé text/);
     expect(
-      screen.getByRole('button', { name: /Replace my profile|Read my résumé/ }),
+      screen.getByRole('button', { name: /Replace my résumé|Read my résumé/ }),
     ).toBeDisabled();
     expect(to('/profile')).toBeUndefined();
   });
@@ -168,7 +169,7 @@ describe('S1 — intake', () => {
   it('sends one correction, naming the claim it is about', async () => {
     render(<Story path="/intake" />);
     // PROFILE's unsure claim is the role, and it is listed first.
-    await screen.findByText(/Unsure — 1/);
+    await screen.findByRole('heading', { name: 'Please check these (1)' });
     const rights = screen.getAllByRole('button', { name: 'Right' });
     fireEvent.click(rights[0]!);
     fireEvent.click(screen.getByRole('button', { name: /Save 1 correction/ }));

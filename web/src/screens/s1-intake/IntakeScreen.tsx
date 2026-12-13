@@ -31,12 +31,14 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { Pill } from '../../components/atoms';
 import { Refusal } from '../../components/Refusal';
 import { useToast } from '../../components/Toast';
 import { ApiError, api } from '../../lib/api/client';
 import type { Correction, ProfileField } from '../../lib/api/schema';
+import { longDate } from '../../lib/format';
 
 /** Extensions a browser can read as text without a parser of our own. */
 const READABLE = ['.txt', '.md', '.markdown', '.text'];
@@ -53,11 +55,21 @@ const MAX_CHARS = 200_000;
 const MAX_SAMPLES = 5;
 const MAX_SAMPLE_CHARS = 20_000;
 
-/** Low-confidence claims are the ones §5.1 asks to be shown apart. */
-function confidenceTone(value: number): 'ok' | 'warn' | 'quiet' {
-  if (value >= 0.8) return 'ok';
-  if (value >= 0.5) return 'quiet';
-  return 'warn';
+/**
+ * How sure the reading is, in a word, and only when it is not sure: a badge
+ * on every line saying "92%" is noise, and the lines that need a second look
+ * are the ones §5.1 asks to be shown apart.
+ */
+function doubt(value: number): { tone: 'quiet' | 'warn'; label: string } | null {
+  if (value >= 0.8) return null;
+  if (value >= 0.5) return { tone: 'quiet', label: 'Fairly sure' };
+  return { tone: 'warn', label: 'Not sure' };
+}
+
+/** `previous_employer` → "Previous employer". */
+function kindLabel(kind: string): string {
+  const words = kind.replace(/_/g, ' ');
+  return words ? words[0]!.toUpperCase() + words.slice(1) : words;
 }
 
 function FieldRow({
@@ -71,33 +83,28 @@ function FieldRow({
 }): React.ReactNode {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(field.value);
+  const unsure = doubt(field.confidence);
 
   return (
     <li className="claim" data-settled={verdict ? '1' : '0'}>
       <div className="claim__head">
-        <Pill tone="quiet">{field.kind.replace(/_/g, ' ')}</Pill>
+        <Pill tone="quiet">{kindLabel(field.kind)}</Pill>
         <strong className="grow">{verdict?.value ?? field.value}</strong>
-        <Pill tone={confidenceTone(field.confidence)}>
-          {Math.round(field.confidence * 100)}%
-        </Pill>
+        {unsure ? <Pill tone={unsure.tone}>{unsure.label}</Pill> : null}
       </div>
 
       {/* The provenance. Without it a correction is a guess about a guess. */}
       {field.quote ? (
         <blockquote className="claim__quote">
           &ldquo;{field.quote}&rdquo;
-          <span className="quiet">
-            {' '}
-            — characters {field.span[0]}–{field.span[1]}
-            {field.section ? `, in ${field.section}` : null}
-          </span>
+          {field.section ? <span className="quiet"> · from {field.section}</span> : null}
         </blockquote>
       ) : null}
 
       {editing ? (
         <div className="claim__edit">
           <label htmlFor={`fix-${field.kind}-${field.span[0]}`} className="visually-hidden">
-            Corrected value for {field.kind}
+            Corrected value for {kindLabel(field.kind)}
           </label>
           <input
             id={`fix-${field.kind}-${field.span[0]}`}
@@ -128,7 +135,13 @@ function FieldRow({
           </button>
         </div>
       ) : (
-        <div className="claim__acts">
+        // Seventeen rows of "Right / Fix / Not me" are seventeen identical
+        // buttons to a screen reader; the group names the line they judge.
+        <div
+          className="claim__acts"
+          role="group"
+          aria-label={`${kindLabel(field.kind)}: ${verdict?.value ?? field.value}`}
+        >
           <button
             type="button"
             className="chip"
@@ -175,6 +188,7 @@ export function IntakeScreen(): React.ReactNode {
   const say = useToast();
   const client = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
   const [samples, setSamples] = useState('');
   const [verdicts, setVerdicts] = useState<Record<string, Correction>>({});
@@ -185,12 +199,18 @@ export function IntakeScreen(): React.ReactNode {
     mutationFn: (input: { text: string; samples: string[] }) =>
       api.intake(input.text, input.samples, `intake:${input.text.length}:${input.text.slice(0, 64)}`),
     onSuccess: (result) => {
-      say(`Read. Version ${result.version}, and the text itself was discarded.`);
+      say(
+        result.version > 1
+          ? 'Résumé replaced. Everyone is being ranked against it again.'
+          : 'Résumé read. Everyone is being ranked against it now.',
+      );
       setText('');
       setSamples('');
       setVerdicts({});
       void client.invalidateQueries({ queryKey: ['profile'] });
       void client.invalidateQueries({ queryKey: ['list'] });
+      // Back to the top, where the banner now offers the matches.
+      page.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
     },
     onError: (error) =>
       say(error instanceof ApiError ? error.detail || error.title : String(error)),
@@ -201,8 +221,8 @@ export function IntakeScreen(): React.ReactNode {
       api.correctProfile(corrections, `correct:${JSON.stringify(corrections)}`),
     onSuccess: (_r, corrections) => {
       say(
-        `${corrections.length} correction${corrections.length === 1 ? '' : 's'} saved. ` +
-          'Drafts built on the old version are stale.',
+        `${corrections.length === 1 ? 'Correction' : `${corrections.length} corrections`} saved. ` +
+          'Drafts written from the old version are marked out of date.',
       );
       setVerdicts({});
       void client.invalidateQueries({ queryKey: ['profile'] });
@@ -223,8 +243,8 @@ export function IntakeScreen(): React.ReactNode {
     const name = picked.name.toLowerCase();
     if (!READABLE.some((ext) => name.endsWith(ext))) {
       say(
-        `${picked.name} is not plain text. Open it, copy the words, and paste them below — ` +
-          'a PDF read as text extracts font names, not employers.',
+        `${picked.name} is not a plain-text file. Open it, copy the words, and paste them ` +
+          'into the box instead.',
       );
       return;
     }
@@ -253,23 +273,27 @@ export function IntakeScreen(): React.ReactNode {
     });
 
   return (
-    <div className="intake">
+    <div className="intake" ref={page}>
       <div className="intake__card">
         <h1>Your résumé</h1>
         <p className="quiet">
-          This is what the ranking compares every candidate against — a shared employer, a
-          shared institution, an artefact in common. Without it every axis scores against
-          nothing.
+          InReach ranks every founder against your own experience: where you have worked, what
+          you studied, what you have built. The more of it you include, the more it finds to
+          write about.
         </p>
 
         {data?.version ? (
           <div className="banner banner--ok" role="status">
             <span className="grow">
-              Version {data.version} is in place
-              {data.updated_at ? `, saved ${new Date(data.updated_at).toLocaleDateString()}` : null}
-              . Uploading again writes version {data.version + 1} and makes drafts built on this
-              one stale.
+              {data.updated_at
+                ? `Your résumé was read on ${longDate(data.updated_at)}.`
+                : 'Your résumé is in place.'}{' '}
+              Replacing it ranks everyone again, and marks drafts written from this one as out of
+              date.
             </span>
+            <Link to="/" className="btn btn--secondary">
+              See your matches
+            </Link>
           </div>
         ) : null}
 
@@ -280,38 +304,54 @@ export function IntakeScreen(): React.ReactNode {
         ) : null}
 
         <section>
-          <h2>Paste it</h2>
-          <label htmlFor="intake-text">
-            Résumé text ({text.length.toLocaleString()} of {MAX_CHARS.toLocaleString()} characters)
-          </label>
+          <h2>{data?.version ? 'Replace it' : 'Paste it'}</h2>
+          <label htmlFor="intake-text">Résumé text</label>
           <textarea
             id="intake-text"
             rows={12}
             maxLength={MAX_CHARS}
             value={text}
-            placeholder="Paste the words. Formatting is not read and is not needed."
+            placeholder="Paste the words. Formatting is not needed."
             onChange={(event) => setText(event.target.value)}
           />
           <div className="intake__file">
             <input
               ref={file}
               id="intake-file"
+              className="visually-hidden"
               type="file"
+              aria-label="Résumé file"
+              tabIndex={-1}
               accept={READABLE.join(',')}
-              onChange={(event) => take(event.target.files?.[0])}
+              onChange={(event) => {
+                take(event.target.files?.[0]);
+                // So picking the same file again still reads it.
+                event.target.value = '';
+              }}
             />
-            <label htmlFor="intake-file">…or pick a .txt or .md file</label>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => file.current?.click()}
+            >
+              Choose a file
+            </button>
+            <span className="quiet">A .txt or .md file. For a PDF or Word file, copy the text in.</span>
+            {text.length > MAX_CHARS * 0.8 ? (
+              <span className="quiet">
+                {text.length.toLocaleString()} of {MAX_CHARS.toLocaleString()} characters
+              </span>
+            ) : null}
           </div>
         </section>
 
         <section>
-          <h2>How you write</h2>
+          <h2>How you write <span className="quiet">(optional)</span></h2>
           <p className="quiet">
-            Two or three things you have actually written — a post, an email, anything in your
-            own voice. They are measured and then discarded; nothing stores the text. At most{' '}
-            {MAX_SAMPLES} are read.
+            A few things you have written yourself, such as a post or an email, so the letters
+            sound like you. They are measured and then thrown away. Up to {MAX_SAMPLES}.
           </p>
-          <label htmlFor="intake-samples">Writing samples, one a line</label>
+          <label htmlFor="intake-samples">Writing samples, one per line</label>
           <textarea
             id="intake-samples"
             rows={4}
@@ -340,23 +380,23 @@ export function IntakeScreen(): React.ReactNode {
               })
             }
           >
-            {upload.isPending ? 'Reading…' : data?.version ? 'Replace my profile' : 'Read my résumé'}
+            {upload.isPending ? 'Reading…' : data?.version ? 'Replace my résumé' : 'Read my résumé'}
           </button>
-          <span className="quiet">The text is read, measured, and not kept.</span>
+          <span className="quiet">The text is read and then thrown away. Only what is read out of it is kept.</span>
         </div>
 
         {fields.length > 0 ? (
           <>
             <hr />
-            <h2>What it read</h2>
+            <h2>What InReach read</h2>
             <p className="quiet">
-              Every claim shows the words it came from. A profile you corrected is worth more
-              than one you were shown, so the ones marked unsure are listed first.
+              Each line shows the words it came from. Mark anything wrong: the ranking and the
+              letters only use what is here.
             </p>
 
             {unsure.length > 0 ? (
               <section>
-                <h3>Unsure — {unsure.length}</h3>
+                <h3>Please check these ({unsure.length})</h3>
                 <ul className="claims">
                   {unsure.map((f) => (
                     <FieldRow
@@ -371,7 +411,7 @@ export function IntakeScreen(): React.ReactNode {
             ) : null}
 
             <section>
-              <h3>Read with confidence — {rest.length}</h3>
+              <h3>Read with confidence ({rest.length})</h3>
               <ul className="claims">
                 {rest.map((f) => (
                   <FieldRow
@@ -394,8 +434,10 @@ export function IntakeScreen(): React.ReactNode {
                 {correct.isPending
                   ? 'Saving…'
                   : pending.length === 0
-                    ? 'Nothing to save'
-                    : `Save ${pending.length} correction(s)`}
+                    ? 'Save corrections'
+                    : pending.length === 1
+                      ? 'Save 1 correction'
+                      : `Save ${pending.length} corrections`}
               </button>
               <button
                 type="button"
@@ -408,7 +450,7 @@ export function IntakeScreen(): React.ReactNode {
             </div>
           </>
         ) : profile.isLoading ? (
-          <p className="quiet">Reading your profile…</p>
+          <p className="quiet">Opening your résumé…</p>
         ) : null}
       </div>
     </div>

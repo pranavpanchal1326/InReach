@@ -76,14 +76,9 @@ h2 {
 
 :focus-visible { outline: 2px solid var(--zenith); outline-offset: 3px; border-radius: 6px; }
 
-kbd {
-  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
-  font: 500 11px/1 var(--mono);
-  color: var(--ink-2);
-  background: rgba(255, 255, 255, .7);
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px rgba(11, 26, 46, .12), 0 1px 0 rgba(11, 26, 46, .07);
-}
+/* The open and closed states of the way into the app (vite.config.js,
+   `appLinks`): whichever the build hid stays hidden, whatever its display. */
+[data-app-open][hidden], [data-app-closed][hidden] { display: none !important; }
 
 /* ------------------------------------------------------------------ glass
    One recipe. The rim is a masked gradient border, so the panel needs no
@@ -144,7 +139,6 @@ kbd {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .17), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 10px 26px -12px rgba(8, 22, 48, .7);
 }
 .btn-ink:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #23406A, #102444); }
-.btn-ink kbd { color: rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 
 .btn-halo {
   box-shadow:
@@ -293,8 +287,7 @@ kbd {
 .window-bar { padding: 8px 14px 14px; }
 .wb-left { display: flex; align-items: center; gap: 10px; }
 .wb-left > span:first-of-type { font-weight: 500; color: var(--ink); }
-.wb-keys { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12px; }
-.wb-keys kbd:not(:first-child) { margin-left: 10px; }
+.wb-state { color: var(--ink-3); font-size: 12px; }
 
 .window-body {
   position: relative; z-index: 1;
@@ -962,7 +955,12 @@ details[open]::details-content { block-size: auto; }
    The real launch film, self-hosted. A silent loop plays in the pane;
    play swaps in the narrated cut with captions. */
 
-.film { position: relative; isolation: isolate; padding-top: var(--section); }
+/* `clip`, not `hidden`: the glow below bleeds 8% past the frame on each side,
+   which made the whole page 33px wider than the viewport (a sideways scroll
+   on touch devices and on any scrollIntoView). `clip` trims that bleed at the
+   section's own edge — already full-width — without making a scroll
+   container, so the scroll-driven frame scale is unaffected. */
+.film { position: relative; isolation: isolate; padding-top: var(--section); overflow-x: clip; }
 .film-wrap { position: relative; }
 .film-wrap::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
@@ -1378,6 +1376,7 @@ details[open]::details-content { block-size: auto; }
 .fm-text { height: auto; min-height: 92px; padding: 13px 16px; line-height: 1.5; resize: vertical; }
 .fm-error { font-size: 13px; color: #B42318; }
 .fm-hint { font-size: 12.5px; line-height: 1.5; color: var(--ink-3); text-align: center; margin-top: -2px; }
+.auth-step > .btn + .fm-hint { margin-top: 14px; }
 .fm .btn { margin-top: 4px; }
 
 /* early access: the case on the left, the form on the right */
@@ -1548,7 +1547,7 @@ details[open]::details-content { block-size: auto; }
 @media (max-width: 720px) {
   .window { --r: 24px; padding: 6px; }
   .window-bar { padding: 6px 10px 10px; }
-  .wb-keys { display: none; }
+  .wb-state { display: none; }
   .window-body { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px 16px 18px 6px; border-radius: 18px; }
   .letter-head { margin-left: 30px; grid-template-columns: auto minmax(0, 1fr); }
   .subject { display: none; }

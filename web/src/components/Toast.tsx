@@ -17,7 +17,6 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useKeymap } from '../lib/keyboard/useKeymap';
-import { Kbd } from './atoms';
 
 interface Message {
   text: string;
@@ -53,8 +52,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
   }, [message]);
 
   // Bound only while there is something to undo, so `⌘Z` is never a
-  // shortcut that silently does nothing, and the status bar never lists one.
-  useKeymap('toast', message?.undo ? { 'Mod+z': { label: 'Undo', run: undo } } : {});
+  // shortcut that silently does nothing. Quiet: the button says "Undo".
+  useKeymap('toast', message?.undo ? { 'Mod+z': { label: 'Undo', run: undo, quiet: true } } : {});
 
   const value = useMemo(() => say, [say]);
 
@@ -68,7 +67,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
         <span>{message?.text ?? ''}</span>
         {message?.undo ? (
           <button type="button" className="u" onClick={undo}>
-            <Kbd combo="Mod+z" />
             Undo
           </button>
         ) : null}

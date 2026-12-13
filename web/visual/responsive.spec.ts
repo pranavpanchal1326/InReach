@@ -30,7 +30,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { STORIES } from '../src/stories/stories';
+import { STORIES, readyRole } from '../src/stories/stories';
 
 /** iPhone SE and a small Android, which is the narrowest thing worth serving. */
 const PHONE = { width: 375, height: 812 };
@@ -46,7 +46,10 @@ for (const story of STORIES) {
     await page.clock.setFixedTime(WHEN);
     await page.goto(`/stories.html?story=${story.id}&theme=dark`);
 
-    const nav = page.getByRole('navigation', { name: 'Screens' });
+    // The shell's nav on every signed-in story; the form on the sign-in page,
+    // which has no nav because it is the only thing a visitor can do.
+    const ready = readyRole(story);
+    const nav = page.getByRole(ready.role, { name: ready.name });
     await nav.waitFor();
     await page.evaluate(() => document.fonts.ready);
 
@@ -76,7 +79,7 @@ for (const story of STORIES) {
     // 3. Every nav link is big enough to hit. The nav rather than every
     //    control on the page, because the nav is what is reachable from each
     //    story and is the thing the phone layout reshapes.
-    const links = await nav.getByRole('link').all();
+    const links = await nav.getByRole(ready.role === 'form' ? 'button' : 'link').all();
     expect(links.length, `${story.id}: no nav links found`).toBeGreaterThan(0);
     for (const link of links) {
       const hit = await link.boundingBox();

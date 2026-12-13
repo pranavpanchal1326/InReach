@@ -37,6 +37,13 @@ export default defineConfig({
   outputDir: './visual/.artefacts',
   snapshotPathTemplate: '{testDir}/baselines/{projectName}/{arg}-{platform}{ext}',
   fullyParallel: true,
+  // Two, which is what a four-core CI runner gets by default. Measured on a
+  // sixteen-core workstation: at its default of eight workers the glass
+  // panels' text rasterised a handful of pixels differently under load (11
+  // pixels, five light-theme screens, one run in three); at two, four runs
+  // in four were identical. The noise is the machine's, so the fix is to run
+  // it the way CI does rather than to widen `maxDiffPixels` past it.
+  workers: 2,
   forbidOnly: !!process.env['CI'],
   retries: 0,
   reporter: process.env['CI'] ? [['list']] : [['list']],

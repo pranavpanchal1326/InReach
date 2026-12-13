@@ -224,6 +224,11 @@ export interface Affiliation {
   /** ISO date, or null while it is current. */
   to: string | null;
   current: boolean;
+  /**
+   * False when `from` is only the day the source was read: the source named
+   * the role and not when it began. Absent from older responses, read as true.
+   */
+  from_known?: boolean;
 }
 
 /** One line of the sender's résumé experience, paired as the warrant axis pairs it. */

@@ -38,25 +38,53 @@ const NO_PROFILE = 409;
 
 const NOT_SIGNED_IN = 401;
 
+/**
+ * A link to something that is not there: a draft rewritten or discarded, a
+ * founder erased at their request (§9.6), an old or mistyped link. "Try
+ * again" cannot help with that, and the problem's own detail names the row
+ * by its UUID — true, and no use to the person reading it. So it says what
+ * happened and where everything of that kind lives.
+ */
+const NOT_FOUND = 404;
+
+const GONE: Record<string, { heading: string; body: string; to: '/' | '/review'; label: string }> = {
+  draft: {
+    heading: 'This draft no longer exists',
+    body: 'It may have been rewritten or discarded, or the link is old. Every draft waiting on you is in Review.',
+    to: '/review',
+    label: 'Go to Review',
+  },
+  founder: {
+    heading: 'This founder is not in InReach',
+    body: 'They may have asked to be removed, or the link is old. Everyone InReach can write to is in People.',
+    to: '/',
+    label: 'Go to People',
+  },
+};
+
+/** "Your list", "Your draft" — but a founder's page is not yours. */
+function subject(noun: string): string {
+  return noun === 'founder' ? 'This founder’s page' : `Your ${noun}`;
+}
+
 export function Refusal({
   error,
   noun,
 }: {
   error: unknown;
-  /** What did not load — "list", "queue", "outbox", "draft". */
+  /** What did not load — "list", "queue", "outbox", "draft", "founder". */
   noun: string;
 }): React.ReactNode {
   if (error instanceof ApiError && error.status === NOT_SIGNED_IN) {
+    // Rarely seen: the shell swaps to the sign-in page as soon as any request
+    // answers 401. This is what shows for the moment in between.
     return (
       <div className="empty">
-        <h2>Sign in to carry on</h2>
-        <p>
-          InReach writes as you, from your own mailbox, so it needs to know who you are before
-          it shows you anyone.
-        </p>
-        <p>
-          <Link to="/connect">Sign in with a magic link</Link>
-        </p>
+        <h2>Your session has ended</h2>
+        <p>Sign in again to carry on where you left off.</p>
+        <button type="button" className="btn btn--primary" onClick={() => window.location.reload()}>
+          Sign in again
+        </button>
       </div>
     );
   }
@@ -64,15 +92,27 @@ export function Refusal({
   if (error instanceof ApiError && error.status === NO_PROFILE) {
     return (
       <div className="empty">
-        <h2>Your résumé first</h2>
+        <h2>Add your résumé first</h2>
         <p>
-          Every candidate is ranked against <em>you</em> — a shared employer, a shared
-          institution, an artefact in common. Until the ranking has something to compare
-          against, there is nothing honest to put in this list.
+          InReach ranks every founder against your own experience, so there is nothing to show
+          until it has read your résumé. It takes a minute.
         </p>
-        <p>
-          <Link to="/intake">Paste your résumé</Link>
-        </p>
+        <Link to="/intake" className="btn btn--primary">
+          Add your résumé
+        </Link>
+      </div>
+    );
+  }
+
+  const gone = GONE[noun];
+  if (error instanceof ApiError && error.status === NOT_FOUND && gone) {
+    return (
+      <div className="empty">
+        <h2>{gone.heading}</h2>
+        <p>{gone.body}</p>
+        <Link to={gone.to} className="btn btn--secondary">
+          {gone.label}
+        </Link>
       </div>
     );
   }
@@ -80,12 +120,15 @@ export function Refusal({
   const problem = error instanceof ApiError ? error : undefined;
   return (
     <div className="empty">
-      <h2>The {noun} did not load</h2>
+      <h2>{subject(noun)} could not be loaded</h2>
       <p>{problem ? problem.title : String((error as Error)?.message ?? error)}</p>
       {problem?.detail ? <p className="quiet">{problem.detail}</p> : null}
       {/* The trace id is the only thing connecting this screen to a line in a
           log, and a person reporting a fault can read it out. */}
-      {problem?.traceId ? <p className="quiet">Trace {problem.traceId}</p> : null}
+      {problem?.traceId ? <p className="quiet">Reference {problem.traceId}</p> : null}
+      <button type="button" className="btn btn--secondary" onClick={() => window.location.reload()}>
+        Try again
+      </button>
     </div>
   );
 }

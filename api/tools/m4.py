@@ -1,6 +1,7 @@
 """M4's operator CLI — sign somebody in, climb the warmup ladder, prove the RLS.
 
     python -m tools.m4 link alice@example.invalid   # a magic link, on stdout
+    python -m tools.m4 link a@x.invalid --tz Asia/Kolkata   # ...for an account in IST
     python -m tools.m4 whoami <session-token>       # resolve a session
     python -m tools.m4 sessions                     # live sessions, by user
     python -m tools.m4 warmup                       # advance every mailbox
@@ -78,15 +79,25 @@ RESULTS = Path(__file__).resolve().parents[2] / "eval" / "results"
 # ════════════════════════════════════════════════════════════════════════
 
 
+def _zone(value: str) -> str:
+    """`--tz`, checked here. The web route drops a zone that does not resolve,
+    because a browser's guess must not block a sign-in; an operator's typo is
+    worth an error instead, or the account starts in UTC and nobody notices."""
+    if not auth.valid_timezone(value):
+        raise argparse.ArgumentTypeError(f"{value!r} is not an IANA timezone, e.g. Asia/Kolkata")
+    return value
+
+
 def cmd_link(args: argparse.Namespace) -> dict[str, Any]:
     with db_session() as s:
         link = auth.request_link(s, args.email)
         s.commit()
-    base = settings().public_base_url.rstrip("/")
     return {
         "email": link.email,
         "expires_at": link.expires_at.isoformat(),
-        "url": f"{base}/auth/callback?token={link.token}",
+        # The zone only reaches an account this link creates; one that exists
+        # keeps its own.
+        "url": auth.callback_url(settings().public_base_url, link.token, args.tz),
         "note": (
             "Printed once. The database holds a sha256 of this token and there "
             "is no command to read it back (§11.2)."
@@ -490,6 +501,12 @@ def main(argv: list[str] | None = None) -> int:
 
     p_link = sub.add_parser("link", help="issue a magic link and print it")
     p_link.add_argument("email")
+    p_link.add_argument(
+        "--tz",
+        type=_zone,
+        default=None,
+        help="IANA timezone for the account, if this link creates it (default UTC)",
+    )
     p_link.set_defaults(fn=cmd_link)
 
     p_who = sub.add_parser("whoami", help="resolve a session token")

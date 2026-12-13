@@ -18,6 +18,7 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  Link,
   type RouterHistory,
 } from '@tanstack/react-router';
 import { Shell } from './Shell';
@@ -34,7 +35,25 @@ export interface ListSearch {
   hiring?: boolean;
 }
 
-const rootRoute = createRootRoute({ component: Shell });
+/**
+ * An address no route answers: an old bookmark, a mistyped link, a draft
+ * link from an email after the draft is gone. The router's default here is
+ * the bare words "Not Found" in the corner of an empty panel; this keeps the
+ * sidebar, says what happened in a sentence, and offers the way back.
+ */
+function NotFound(): React.ReactNode {
+  return (
+    <div className="empty">
+      <h2>This page does not exist</h2>
+      <p>The link may be old or mistyped. Everything in InReach is reachable from the sidebar.</p>
+      <Link to="/" className="btn btn--secondary">
+        Go to People
+      </Link>
+    </div>
+  );
+}
+
+const rootRoute = createRootRoute({ component: Shell, notFoundComponent: NotFound });
 
 const listRoute = createRoute({
   getParentRoute: () => rootRoute,

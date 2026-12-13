@@ -3,7 +3,8 @@
 #     cp .env.example .env     # then fill TICK_TOKEN and POSTGRES_PASSWORD
 #     docker compose up --build
 #
-#     API  http://localhost:8000      web  http://localhost:5173
+#     site http://localhost:4321      web  http://localhost:5173
+#     API  http://localhost:8000
 #
 # A fresh stack is not empty: the `seed` service lands the committed real
 # sample — 131 Indian YC startups and their current founders, `data/seed/` —
@@ -20,10 +21,11 @@
 # qwen2.5:7b-instruct, about 4.7 GB) before the API asks it for anything.
 # `COMPOSE_PROVIDER=groq` with `GROQ_API_KEY` set in `.env` is the hosted path.
 #
-# Those two ports, and the database's 55433, are `API_PORT`, `WEB_PORT` and
-# `DB_PORT` in `.env` if anything else on the machine already holds them. The
-# API's `CORS_ORIGINS` and the client's `VITE_API_BASE` are derived from them,
-# so the seam cannot be left half-moved.
+# Those ports, and the database's 55433, are `API_PORT`, `WEB_PORT`,
+# `SITE_PORT` and `DB_PORT` in `.env` if anything else on the machine already
+# holds them. The API's `CORS_ORIGINS`, the client's `VITE_API_BASE` and the
+# links between the site and the client are derived from them, so the seam
+# cannot be left half-moved.
 #
 # `docs/23-release-readiness-gaps.md` P0.1 and P0.2. Two gaps, one cause: the
 # SPA and the API had never been run *together*, so nothing noticed that the
@@ -187,6 +189,9 @@ services:
     depends_on: [api]
     environment:
       VITE_API_BASE: http://localhost:${API_PORT:-8000}
+      # The public site below, so the sign-in page's brand and legal links
+      # go to it (`web/src/lib/links.ts`).
+      VITE_SITE_URL: http://localhost:${SITE_PORT:-4321}
       # See `server.watch` in `web/vite.config.ts`: without it, edits made on
       # the host never reach this container's dev server.
       VITE_POLL: '1'
@@ -198,6 +203,24 @@ services:
       - webnode:/web/node_modules
     command: ['sh', '-c', 'npm ci && npm run dev -- --host 0.0.0.0']
     ports: ['${WEB_PORT:-5173}:5173']
+
+  # The public site, on Vite's dev server for the same reason as `web`. Its
+  # "Sign in", "Get started" and "Write your first letter" open the client
+  # above (`appLinks` in `site/vite.config.js`), so the landing page and the
+  # product are one path. The legal pages are rendered from `docs/legal/`,
+  # which is why that folder is mounted beside it.
+  site:
+    image: node:22-bookworm-slim
+    working_dir: /site
+    environment:
+      VITE_APP_URL: http://localhost:${WEB_PORT:-5173}
+      VITE_POLL: '1'
+    volumes:
+      - ./site:/site
+      - ./docs/legal:/docs/legal:ro
+      - sitenode:/site/node_modules
+    command: ['sh', '-c', 'npm ci && npx vite --host 0.0.0.0 --port 4321 --strictPort']
+    ports: ['${SITE_PORT:-4321}:4321']
 
   # ── `--profile local-model` ────────────────────────────────────────────
   # A local model for `COMPOSE_PROVIDER=ollama` and `REPLY_CLASSIFIER=ollama`:
@@ -235,4 +258,5 @@ services:
 volumes:
   pgdata:
   webnode:
+  sitenode:
   ollama:

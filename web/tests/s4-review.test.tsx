@@ -2,8 +2,12 @@
  * S4's review loop, and §6.5's accessibility obligations as assertions.
  *
  * Each `it` here corresponds to a sentence in the blueprint rather than to a
- * function in the component: the thing worth defending is that `j` moves the
- * announced line, not that `setAt` increments.
+ * function in the component: the thing worth defending is that moving the
+ * line moves what a screen reader announces, not that `setAt` increments.
+ *
+ * Every action is a visible button in the letter's toolbar. The arrow keys
+ * still move the line, quietly, because a listbox that ignored them would be
+ * the surprise; nothing else needs a key to be found.
  */
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -19,6 +23,11 @@ function key(k: string, init: Partial<KeyboardEventInit> = {}): void {
   fireEvent.keyDown(window, { key: k, ...init });
 }
 
+function tool(name: string | RegExp): HTMLElement {
+  const bar = screen.getByRole('toolbar', { name: 'Letter tools' });
+  return within(bar).getByRole('button', { name });
+}
+
 async function openReview(): Promise<HTMLElement> {
   render(<Story path={PATH} />);
   return screen.findByRole('listbox', { name: /The letter to Aditi Rao/ });
@@ -32,18 +41,18 @@ describe('the letter', () => {
     expect(lines[0]).toHaveTextContent('saw you moved billing off Stripe to Razorpay');
   });
 
-  it('follows j and k on aria-activedescendant, so a screen reader follows too', async () => {
+  it('follows the arrow keys on aria-activedescendant, so a screen reader follows too', async () => {
     const letter = await openReview();
     expect(letter).toHaveAttribute('aria-activedescendant', 'line-0');
-    key('j');
+    key('ArrowDown');
     await waitFor(() => expect(letter).toHaveAttribute('aria-activedescendant', 'line-1'));
-    key('j');
-    key('k');
+    key('ArrowDown');
+    key('ArrowUp');
     await waitFor(() => expect(letter).toHaveAttribute('aria-activedescendant', 'line-1'));
-    // And it stops at the top rather than wrapping: a wrap on `k` at line one
-    // moves the selection somewhere the user was not looking.
-    key('k');
-    key('k');
+    // And it stops at the top rather than wrapping: a wrap at line one moves
+    // the selection somewhere the user was not looking.
+    key('ArrowUp');
+    key('ArrowUp');
     await waitFor(() => expect(letter).toHaveAttribute('aria-activedescendant', 'line-0'));
   });
 
@@ -59,14 +68,16 @@ describe('the letter', () => {
     expect(lines[3]?.querySelectorAll('.bound, .unbound').length).toBeGreaterThan(0);
   });
 
-  it('marks a line with x and names the key that acts on the mark', async () => {
+  it('selects a line on click, and the toolbar acts on the line it names', async () => {
     const letter = await openReview();
     const lines = within(letter).getAllByRole('option');
-    key('x');
-    await waitFor(() => expect(lines[0]).toHaveAttribute('data-cut', '1'));
-    expect(await screen.findByText(/Line 1 marked/)).toBeInTheDocument();
-    key('x');
-    await waitFor(() => expect(lines[0]).toHaveAttribute('data-cut', '0'));
+    fireEvent.click(lines[1]!);
+    await waitFor(() => expect(letter).toHaveAttribute('aria-activedescendant', 'line-1'));
+    expect(screen.getByRole('toolbar', { name: 'Letter tools' })).toHaveTextContent('Line 2');
+    fireEvent.click(tool('Edit line'));
+    expect(await screen.findByLabelText('Line 2, as you want it')).toHaveValue(
+      DRAFT.sentences[1]?.text,
+    );
   });
 });
 
@@ -81,28 +92,35 @@ describe('editing a line', () => {
     });
     try {
       await openReview();
-      key('e');
+      fireEvent.click(tool('Edit line'));
       const field = await screen.findByLabelText(FIELD);
       expect(field).toHaveValue(DRAFT.sentences[0]?.text);
-      expect(screen.getByText(/✓ Keeps the citation for/)).toBeInTheDocument();
+      expect(screen.getByText(/Keeps the citation for/)).toBeInTheDocument();
 
       fireEvent.change(field, { target: { value: saved } });
-      expect(screen.getByText(/✕ Drops the citation for/)).toBeInTheDocument();
+      expect(screen.getByText(/Drops the citation for/)).toBeInTheDocument();
 
-      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.click(screen.getByRole('button', { name: 'Save line' }));
       await waitFor(() => expect(spy).toHaveBeenCalledWith(DRAFT.draft_id, 0, saved));
-      expect(await screen.findByText(/citation dropped — their words are gone/)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/One citation dropped, because their words are gone/),
+      ).toBeInTheDocument();
       await waitFor(() => expect(screen.queryByLabelText(FIELD)).toBeNull());
     } finally {
       spy.mockRestore();
     }
   });
 
-  it('closes on Escape and sends nothing', async () => {
+  it('closes on Cancel or Escape and sends nothing', async () => {
     const spy = vi.spyOn(api, 'editSentence');
     try {
       await openReview();
-      key('e');
+      fireEvent.click(tool('Edit line'));
+      await screen.findByLabelText(FIELD);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByLabelText(FIELD)).toBeNull());
+
+      fireEvent.click(tool('Edit line'));
       await screen.findByLabelText(FIELD);
       key('Escape');
       await waitFor(() => expect(screen.queryByLabelText(FIELD)).toBeNull());
@@ -135,18 +153,20 @@ describe('editing a line', () => {
 describe('the redaction test', () => {
   it('announces its result in the words §6.5 specifies', async () => {
     await openReview();
-    key('r', { altKey: true });
+    const toggle = tool('Hide the facts');
+    fireEvent.click(toggle);
     // "Redaction on. 12 of 61 words survive." — the numbers are this draft's.
     const said = await screen.findByText(/^Redaction on\. \d+ of \d+ words survive\.$/);
     expect(said).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(document.querySelectorAll('.redacted').length).toBeGreaterThan(0);
-    key('r', { altKey: true });
+    fireEvent.click(tool('Show the facts'));
     await waitFor(() => expect(document.querySelectorAll('.redacted')).toHaveLength(0));
   });
 
   it('blacks out exactly the bound spans, which is what the swap test means', async () => {
     const letter = await openReview();
-    key('r', { altKey: true });
+    fireEvent.click(tool('Hide the facts'));
     await waitFor(() => expect(document.querySelectorAll('.redacted').length).toBeGreaterThan(0));
     // Every *bound* span is covered.
     expect(letter.querySelectorAll('.bound:not(.redacted)')).toHaveLength(0);
@@ -171,46 +191,49 @@ describe('the inspector', () => {
 
   it('shows the facts that were considered and not used, with why', async () => {
     await openReview();
-    const toggle = await screen.findByRole('button', { name: /1 considered, not used/ });
+    const toggle = await screen.findByRole('button', { name: /1 more considered, not used/ });
     fireEvent.click(toggle);
-    expect(await screen.findByText(/dropped: max_per_predicate/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Left out: another fact of the same kind was used'),
+    ).toBeInTheDocument();
   });
 
-  it('names the telemetry pair as telemetry, because §8.10 measured them inverted', async () => {
+  it('reports the telemetry pair as measured, because §8.10 measured them inverted', async () => {
     await openReview();
-    expect(await screen.findByText(/^Burstiness · telemetry$/)).toBeInTheDocument();
-    expect(screen.getByText(/^Specificity · telemetry$/)).toBeInTheDocument();
+    await screen.findByText('Rhythm');
     // Neither is drawn as a pass or a fail, whatever the outcome column says.
-    for (const label of ['Burstiness · telemetry', 'Specificity · telemetry']) {
+    for (const label of ['Rhythm', 'Specificity']) {
       const row = screen.getByText(label).closest('.check');
       expect(row?.className).toBe('check');
+      expect(row?.textContent).toContain('Measured');
     }
   });
 
   it('reports a failing gate as a verdict, not a warning', async () => {
     await openReview();
-    expect(await screen.findByText('1 failing')).toBeInTheDocument();
-    const nli = screen.getByText('NLI entailment').closest('.check');
+    expect(await screen.findByText('1 failed')).toBeInTheDocument();
+    const nli = screen.getByText('Entailment').closest('.check');
     expect(nli?.className).toContain('check--bad');
-    expect(nli?.textContent).toContain('0.41');
+    expect(nli?.textContent).toContain('Failed');
   });
 
   it('shows the retracted citation rather than hiding the sentence', async () => {
     await openReview();
-    const retracted = screen.getByText('Retracted since gating').closest('.check');
+    const retracted = (
+      await screen.findByText('Facts withdrawn since it was checked')
+    ).closest('.check');
     expect(retracted?.textContent).toContain('1');
   });
 });
 
-describe('the status bar', () => {
-  it('shows every binding this screen declares, so none is secret (§6.3)', async () => {
+describe('the toolbar', () => {
+  it('puts every action on the screen, so none is secret (§6.3)', async () => {
     await openReview();
-    const bar = document.querySelector('.statusbar');
-    expect(bar?.textContent).toContain('Next line');
-    expect(bar?.textContent).toContain('Mark line');
-    expect(bar?.textContent).toContain('Redaction test');
-    expect(bar?.textContent).toContain('Approve & send');
-    // And the two global ones, which no scope can take away.
-    expect(bar?.textContent).toContain('Command palette');
+    for (const name of ['Edit line', 'Rewrite line', 'Rewrite letter', 'Hide the facts', 'Copy']) {
+      expect(tool(name)).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: /Approve & send/ })).toBeInTheDocument();
+    // And no key cap anywhere: an action that needs one to be found is hidden.
+    expect(document.querySelector('kbd')).toBeNull();
   });
 });

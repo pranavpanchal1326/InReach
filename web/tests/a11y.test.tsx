@@ -25,7 +25,7 @@
 import axe, { type Result } from 'axe-core';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { STORIES, Story } from '../src/stories/harness';
+import { STORIES, Story, readyRole } from '../src/stories/harness';
 import { withViewport } from './setup';
 
 /** Rules that need a layout engine. Named, with where they are covered. */
@@ -54,10 +54,13 @@ describe('rule 2 — axe-core on every screen story', () => {
     it(`${story.id}: zero violations`, async () => {
       const restore = withViewport(800);
       try {
-        const { container } = render(<Story path={story.path} />);
+        const { container } = render(
+          <Story path={story.path} seed={{ signedOut: 'signedOut' in story }} />,
+        );
         // Wait for the screen itself, not a timer: a story that axe traversed
         // while it still said "Opening" would pass by testing a spinner.
-        await screen.findByRole('navigation', { name: 'Screens' });
+        const ready = readyRole(story);
+        await screen.findByRole(ready.role, { name: ready.name });
         await new Promise((resolve) => setTimeout(resolve, 0));
 
         const results = await axe.run(container, {
@@ -71,6 +74,27 @@ describe('rule 2 — axe-core on every screen story', () => {
     }, 30_000);
   }
 
+  // Not a story of its own: a story is photographed by rule 5 on both
+  // platforms, and this is one paragraph on `s0-signin` that only a refused
+  // link produces. axe still has to pass it, because it is the first thing
+  // that person reads.
+  it('s0-signin after a refused link: zero violations', async () => {
+    const restore = withViewport(800);
+    try {
+      const { container } = render(
+        <Story path="/?link=invalid" seed={{ signedOut: true }} />,
+      );
+      await screen.findByRole('alert');
+      const results = await axe.run(container, {
+        resultTypes: ['violations'],
+        rules: Object.fromEntries([...NEEDS_LAYOUT].map((id) => [id, { enabled: false }])),
+      });
+      expect(describeViolations(results.violations)).toBe('');
+    } finally {
+      restore();
+    }
+  }, 30_000);
+
   it('has a story for every screen the client ships', () => {
     expect(STORIES.map((story) => story.id)).toEqual([
       's2-list',
@@ -81,6 +105,7 @@ describe('rule 2 — axe-core on every screen story', () => {
       's1-intake',
       's0-connect',
       's8-settings',
+      's0-signin',
     ]);
   });
 });

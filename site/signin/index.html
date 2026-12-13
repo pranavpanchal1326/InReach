@@ -17,12 +17,13 @@
         <p class="pg-kicker mono">Sign in</p>
         <h1 class="auth-title" id="si-title">Welcome back.</h1>
         <p class="auth-sub">Sign-in happens in the app, with a link that works once, for fifteen minutes. There is no password to choose, keep or reset.</p>
-        <!-- `page.js` points this at VITE_APP_URL and shows it. Without that
-             setting the note below stays, because a sign-in button that led
-             nowhere would be the page's one lie. -->
-        <a class="btn btn-ink btn-block" data-app-link="/connect" href="/access/" hidden>Continue to sign in <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <!-- The build points this at VITE_APP_URL and shows it (vite.config.js,
+             `appLinks`). Without that setting the note below stays, because a
+             sign-in button that led nowhere would be the page's one lie. -->
+        <a class="btn btn-ink btn-block" data-app-link="/" data-app-open href="/access/" hidden>Continue to sign in <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <p class="fm-hint" data-app-closed>Sign-in is not open yet. When it is, it starts here.</p>
-        <p class="auth-alt">New to InReach? <a href="/access/">Request early access</a></p>
+        <p class="auth-alt" data-app-closed>New to InReach? <a href="/access/">Request early access</a></p>
+        <p class="auth-alt" data-app-open hidden>New to InReach? <a href="/access/" data-app-link="/intake">Start with your résumé</a></p>
       </div>
     </section>
     <p class="auth-fine mono rise">Sessions last fourteen days · <a href="/privacy/">How we handle your data</a></p>

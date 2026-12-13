@@ -117,6 +117,37 @@ RECEPTIVITY: Final[dict[str, tuple[float, float, str]]] = {
     "in_the_news": (0.45, 21.0, "press mention"),
 }
 
+def affirms(predicate: str, obj: Any) -> bool:
+    """False for a fact that records the *absence* of what its predicate names.
+
+    `is_hiring` is written for every YC company, hiring or not, as
+    `{"hiring": false}` when the directory says it is not. Read by predicate
+    alone it was a hiring signal: it scored receptivity as if the company
+    were hiring, it appeared as a reason ("…shows Kosh as not currently
+    hiring.") on a row S2 marked hiring, and the template composer opened a
+    letter with "Saw you are hiring:" in front of it.
+    """
+    if predicate == "is_hiring":
+        return isinstance(obj, dict) and obj.get("hiring") is True
+    return True
+
+
+def _and(items: Sequence[str]) -> str:
+    """`a`, `a and b`, `a, b and c`."""
+    if len(items) <= 1:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def _age_text(days: int) -> str:
+    """`today`, `yesterday`, `12 days ago`: how a reason says when."""
+    if days <= 0:
+        return "today"
+    if days == 1:
+        return "yesterday"
+    return f"{days} days ago"
+
+
 #: §7.7's events this corpus cannot look for. Reported, not silently omitted.
 RECEPTIVITY_UNAVAILABLE: Final[tuple[str, ...]] = (
     "engineering leadership change",
@@ -313,11 +344,16 @@ def capability_fit(
         return AxisScore(None, (), note="the profile names no skills")
 
     theirs: dict[str, list[dict[str, Any]]] = {}
+    # How the company wrote each skill ("B2B", "Fintech"), for the sentence.
+    # The canonical form is for matching; it is lower-case and reads as such.
+    shown: dict[str, str] = {}
 
-    def add(skill: str, fact: dict[str, Any] | None) -> None:
+    def add(skill: str, fact: dict[str, Any] | None, as_written: str = "") -> None:
         if not skill:
             return
         theirs.setdefault(skill, [])
+        if as_written and skill not in shown:
+            shown[skill] = as_written.strip()
         if fact is not None:
             theirs[skill].append(fact)
 
@@ -343,8 +379,9 @@ def capability_fit(
         elif isinstance(obj, str):
             raw.append(obj)
         for token in raw:
-            for skill in skills_mod.skill_set(token):
-                add(skill, fact)
+            parts = skills_mod.skill_set(token)
+            for skill in parts:
+                add(skill, fact, token if len(parts) == 1 else "")
 
     if not theirs:
         return AxisScore(None, (), note="the company names no technology or role")
@@ -353,20 +390,35 @@ def capability_fit(
     if not overlap:
         return AxisScore(0.0, (), note="no shared technology")
 
-    reasons: list[Reason] = []
+    # One reason per *fact*, naming every skill it shares with the résumé.
+    # One per skill read badly ("They name b2b in Fintech, SaaS, B2B… · They
+    # name fintech in Fintech, SaaS, B2B…") and, worse, let a single tag list
+    # count as three of the reasons `MIN_REASONS_TO_RECOMMEND` asks for.
+    grouped: dict[str, tuple[dict[str, Any], list[str]]] = {}
     for skill in overlap:
         for fact in theirs[skill][:1]:
-            reasons.append(
-                Reason(
-                    axis="fit",
-                    text=(
-                        f"They name {skill} in {_object_text(fact['predicate'], fact.get('object_json'))}"
-                        f" and you have it on your résumé."
-                    )[:300],
-                    fact_id=fact["fact_id"],
-                    weight=1.0 / len(theirs),
-                )
+            grouped.setdefault(fact["fact_id"], (fact, []))[1].append(shown.get(skill, skill))
+    reasons: list[Reason] = []
+    for fact, names in grouped.values():
+        listed = _and(names)
+        if fact["predicate"] == "has_open_role":
+            text_ = (
+                f"They are hiring: {_object_text(fact['predicate'], fact.get('object_json'))}"
+                f" — and {listed} {'is' if len(names) == 1 else 'are'} on your résumé."
             )
+        else:
+            text_ = (
+                f"They list {listed}, and your résumé has "
+                f"{'it' if len(names) == 1 else 'them'} too."
+            )
+        reasons.append(
+            Reason(
+                axis="fit",
+                text=text_[:300],
+                fact_id=fact["fact_id"],
+                weight=round(len(names) / len(theirs), 4),
+            )
+        )
 
     value = len(overlap) / len(theirs)
     note = None
@@ -689,6 +741,10 @@ def receptivity(
         if row is None:
             continue
         looked_for += 1
+        if not affirms(fact["predicate"], fact.get("object_json")):
+            # Looked for and found absent: the axis measured it, so it is not
+            # an abstention, and it adds nothing.
+            continue
         weight, tau, event = row
         valid_from = fact.get("valid_from")
         if isinstance(valid_from, datetime):
@@ -713,7 +769,7 @@ def receptivity(
                     or f"{event.capitalize()}: "
                     f"{_object_text(fact['predicate'], fact.get('object_json'))}."
                 )[:300]
-                + f" ({int(age)} days ago)",
+                + f" ({_age_text(int(age))})",
                 fact_id=fact["fact_id"],
                 weight=round(decayed, 4),
             )

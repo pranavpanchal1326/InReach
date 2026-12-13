@@ -23,13 +23,22 @@ export const STORIES = [
   { id: 's4-review', name: 'S4 — draft review', path: `/draft/${DRAFT.draft_id}` },
   { id: 's4-queue', name: 'S4 — the review queue', path: '/review' },
   { id: 's5-outbox', name: 'S5 — the outbox', path: '/outbox' },
-  // S0 signed in, because that is the state with something on it to read:
-  // the mailbox, its cap and its warm-up day. The signed-out form is one
-  // input and renders from no data at all, so a story of it would photograph
-  // the fixture-independent half and prove the less.
   { id: 's1-intake', name: 'S1 — résumé intake', path: '/intake' },
   { id: 's0-connect', name: 'S0 — mailbox', path: '/connect' },
   { id: 's8-settings', name: 'S8 — settings', path: '/settings' },
+  // Signed out, the shell is replaced by the sign-in page on every route: the
+  // first screen anyone sees, so it is held to the same two gates.
+  { id: 's0-signin', name: 'S0 — signing in', path: '/', signedOut: true },
 ] as const;
+
+/** The element that says a story has rendered: the shell's nav, or the sign-in form. */
+export function readyRole(story: (typeof STORIES)[number]): {
+  role: 'navigation' | 'form';
+  name: string;
+} {
+  return 'signedOut' in story
+    ? { role: 'form', name: 'Sign in' }
+    : { role: 'navigation', name: 'Screens' };
+}
 
 export type StoryId = (typeof STORIES)[number]['id'];

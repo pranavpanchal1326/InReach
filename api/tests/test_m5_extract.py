@@ -175,3 +175,56 @@ def test_a_wall_of_text_is_flagged_rather_than_mis_parsed() -> None:
     for field in ex.fields:
         start, end = field.span
         assert wall[start:end] == field.quote
+
+
+#: Three ordinary layouts a browser pass of S1 found the extractor mangling.
+BRACKETED = """\
+Aarav Mehta
+Bengaluru, India
+
+Experience
+Software Engineer, Razorpay (2022 - 2025)
+Built the payouts reconciliation service in Go and Postgres.
+
+Software Engineering Intern, Swiggy (2021)
+Worked on delivery ETA prediction with Python and Kafka.
+
+Education
+B.Tech in Computer Science, IIT Bombay (2018 - 2022)
+"""
+
+
+def test_bracketed_dates_leave_no_brackets_in_the_employer() -> None:
+    """`Razorpay (2022 - 2025)` is the employer `Razorpay`, not `Razorpay ( )`.
+
+    The date range is blanked to keep offsets, and the brackets around it
+    used to survive as part of the name, which would then be written into a
+    letter as the place the person worked.
+    """
+    ex = extract_resume(BRACKETED)
+    employers = [f.value for f in ex.by_kind("employer")]
+    assert "Razorpay" in employers
+    assert not any("(" in e or ")" in e for e in employers)
+    for field in ex.fields:
+        start, end = field.span
+        assert BRACKETED[start:end] == field.quote
+
+
+def test_a_single_year_is_a_position_and_keeps_its_employer() -> None:
+    """`Software Engineering Intern, Swiggy (2021)` has a year, not a range.
+
+    It used to fall through to the dateless path: one `unsure` role holding
+    the whole line, and no employer. A single year on a line that reads as a
+    title is the position's date.
+    """
+    ex = extract_resume(BRACKETED)
+    assert "Swiggy" in {f.value for f in ex.by_kind("employer")}
+    assert "Software Engineering Intern" in {f.value for f in ex.by_kind("role")}
+    assert "2021" in {f.value for f in ex.by_kind("employment_period")}
+    assert not any("Swiggy" in f.quote for f in ex.unsure)
+
+
+def test_a_bracketed_range_does_not_cut_the_institution() -> None:
+    """The ` - ` inside `(2018 - 2022)` is not a clause separator."""
+    ex = extract_resume(BRACKETED)
+    assert [f.value for f in ex.by_kind("institution")] == ["IIT Bombay"]

@@ -40,10 +40,11 @@ in its body is a token oracle.
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Final, cast
 
 from fastapi import Depends, FastAPI, Header, Request, Response, status
 from fastapi.responses import JSONResponse
@@ -101,6 +102,46 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+#: The path parameters that name a row keyed by a UUID (Appendix B), and the
+#: noun each route already uses when that row is missing. `pair_id` is absent
+#: on purpose: an ER pair is keyed by a hash, not a UUID.
+UUID_PATH_PARAMS: Final[dict[str, str]] = {
+    "draft_id": "draft",
+    "person_id": "person",
+    "mailbox_id": "mailbox",
+    "outbox_id": "message",
+    "thread_id": "thread",
+}
+
+_UUID_SHAPE: Final = re.compile(
+    r"\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\Z"
+)
+
+
+class NoSuchRow(Exception):
+    """A path names a row by something that cannot be a row's id."""
+
+    def __init__(self, noun: str) -> None:
+        super().__init__(noun)
+        self.noun = noun
+
+
+async def path_ids_are_uuids(request: Request) -> None:
+    """Refuse a malformed id before any route sends it to Postgres.
+
+    `/person/not-an-id` used to reach `CAST(:person_id AS uuid)`, which raised,
+    and six routes answered a typo in a link with a 500. A string that is not
+    a UUID names no row, so the answer is the 404 each route already gives a
+    well-formed id that matches nothing — and it is given once, here, rather
+    than remembered in every route that takes an id, which is how six of them
+    came to forget it.
+    """
+    for name, noun in UUID_PATH_PARAMS.items():
+        value = request.path_params.get(name)
+        if value is not None and not _UUID_SHAPE.match(str(value)):
+            raise NoSuchRow(noun)
+
+
 app = FastAPI(
     title="InReach control plane",
     version="0.1.0",
@@ -108,6 +149,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
     lifespan=lifespan,
+    dependencies=[Depends(path_ids_are_uuids)],
 )
 
 
@@ -126,7 +168,23 @@ async def attach_trace(request: Request, call_next):  # noqa: ANN001, ANN201
     if refusal is not None:
         refusal.headers["X-Trace-Id"] = trace
         return refusal
-    response: Response = await call_next(request)
+    try:
+        response: Response = await call_next(request)
+    except Exception:
+        # An exception that escapes a route would otherwise reach Starlette's
+        # outermost handler, *outside* the CORS middleware: the browser gets a
+        # 500 with no `Access-Control-Allow-Origin`, cannot read it, and the
+        # client reports "Cannot reach InReach — check that the API is
+        # running" about an API that is running. Answered here, inside CORS,
+        # the client can say what happened and quote the trace. Logged in
+        # full first: this turns a crash into a response, not into silence.
+        log.exception("unhandled error", extra={"trace": trace})
+        response = problem(
+            request,
+            code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            title="Something went wrong",
+            detail="InReach hit an error it did not expect. Quote the reference if it keeps happening.",
+        )
     response.headers["X-Trace-Id"] = trace
     return response
 
@@ -241,6 +299,11 @@ async def _requested_budget(request: Request, query_budget: int | None) -> int |
 @app.exception_handler(PermissionError)
 async def _unauthorised(request: Request, _exc: PermissionError) -> JSONResponse:
     return problem(request, code=status.HTTP_401_UNAUTHORIZED, title="Unauthorised")
+
+
+@app.exception_handler(NoSuchRow)
+async def _no_such_row(request: Request, exc: NoSuchRow) -> JSONResponse:
+    return problem(request, code=status.HTTP_404_NOT_FOUND, title=f"No such {exc.noun}")
 
 
 @app.post("/tick")

@@ -85,6 +85,25 @@ def is_india(row: dict[str, Any]) -> bool:
     return "india" in str(row.get("all_locations") or "").casefold()
 
 
+def _places(raw: str) -> str:
+    """YC's `all_locations`, without the entries that repeat an earlier one.
+
+    The field lists every office separated by `;`, and often a region after
+    the city it contains: `"Gurugram, HR, India; HR, India"`. Quoted as is, a
+    letter would say the company "is located in Gurugram, HR, India; HR,
+    India". An entry already contained in one before it adds nothing.
+    """
+    kept: list[str] = []
+    for part in (p.strip() for p in raw.split(";")):
+        if not part:
+            continue
+        folded = part.casefold()
+        if any(folded == k.casefold() or k.casefold().endswith(", " + folded) for k in kept):
+            continue
+        kept.append(part)
+    return "; ".join(kept)
+
+
 def _launched(row: dict[str, Any]) -> date:
     """The company's own launch date, or the batch's year.
 
@@ -119,7 +138,7 @@ def to_record(row: dict[str, Any]) -> corpus.CompanyRecord | None:
     team_size = row.get("team_size")
     tags = [str(t).strip() for t in (row.get("tags") or []) if str(t).strip()]
     industries = [str(t).strip() for t in (row.get("industries") or []) if str(t).strip()]
-    locations = str(row.get("all_locations") or "").strip()
+    locations = _places(str(row.get("all_locations") or ""))
     hiring = bool(row.get("isHiring"))
     launched = _launched(row)
     page = str(row.get("url") or f"https://www.ycombinator.com/companies/{slug}").strip()

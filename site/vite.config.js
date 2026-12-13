@@ -9,8 +9,12 @@
      SITE_URL              where the site is served; canonical links, Open Graph
                            and the sitemap need an absolute address, so without
                            it they are left out rather than guessed
-     VITE_APP_URL          the app's origin; "Sign in" goes there, and without it
-                           the sign-in page says sign-in is not open yet
+     VITE_APP_URL          the app's origin; every "Sign in", "Get started" and
+                           "Write your first letter" goes there. Without it they
+                           fall back to the early-access page and the sign-in
+                           page says sign-in is not open yet. `vite` (dev) uses
+                           the app's own dev server, http://localhost:5173, so
+                           the two halves link to each other out of the box
      VITE_ACCESS_ENDPOINT  where an early-access request is POSTed as JSON;
                            without it the form says so and sends nothing */
 
@@ -68,7 +72,9 @@ function renderLegal(slug) {
   });
 
   const article = operatorGaps(marked.parse(body));
-  const metaHtml = operatorGaps(new Marked().parseInline(meta.replace(/\n/g, ' ')));
+  // the same instance as the body, so a `terms.md` link in the version line
+  // is rewritten to /terms/ like every other cross-document link
+  const metaHtml = operatorGaps(marked.parseInline(meta.replace(/\n/g, ' ')));
   const docs = LEGAL.map(([s, t]) =>
     `<li><a href="/${s}/"${s === slug ? ' aria-current="page"' : ''}>${t}</a></li>`).join('');
   const onPage = toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('');
@@ -96,6 +102,34 @@ function renderLegal(slug) {
 }
 
 const attr = (t) => t.replace(/&(?![a-z#0-9]+;)/gi, '&amp;').replace(/"/g, '&quot;');
+
+/* The way into the app, settled at build time so no page flashes the wrong
+   button first. Three markers, all in the page source:
+     <a data-app-link="/intake" href="/access/">  points at the app when its
+                                                  address is known; the href
+                                                  is the fallback when not
+     data-app-open                                shown only when it is known
+     data-app-closed                              shown only when it is not
+   and data-app-labelledby="id" swaps an aria-labelledby for the open state.
+   Hiding is the `hidden` attribute, so the markup nests freely. */
+function appLinks(html, appUrl) {
+  const open = Boolean(appUrl);
+  const hide = (attrs, on) => {
+    const bare = attrs.replace(/\s+hidden(?=\s|$)/g, '');
+    return on ? `${bare} hidden` : bare;
+  };
+  return html
+    .replace(/<a\b([^>]*\sdata-app-link="([^"]*)"[^>]*)>/g, (tag, attrs, path) => {
+      if (!open) return tag;
+      const href = ` href="${attr(appUrl + path)}"`;
+      const moved = /\shref="[^"]*"/.test(attrs) ? attrs.replace(/\shref="[^"]*"/, href) : attrs + href;
+      return `<a${/\sdata-app-(?:open|closed)\b/.test(moved) ? moved : hide(moved, false)}>`;
+    })
+    .replace(/<([a-z][\w-]*)\b([^>]*\sdata-app-(open|closed)\b[^>]*)>/g, (tag, name, attrs, which) =>
+      `<${name}${hide(attrs, (which === 'open') !== open)}>`)
+    .replace(/\saria-labelledby="[^"]*"([^>]*)\sdata-app-labelledby="([^"]*)"/g, (all, between, id) =>
+      open ? ` aria-labelledby="${id}"${between}` : all.replace(/\sdata-app-labelledby="[^"]*"/, ''));
+}
 
 /* Open Graph and Twitter card tags, from each page's own <title> and
    description so they cannot drift from it. The card image is the film's
@@ -129,16 +163,19 @@ function social(html, path, siteUrl) {
 
 const PAGES = ['/', '/signin/', '/access/', ...LEGAL.map(([slug]) => `/${slug}/`)];
 
-function pages(siteUrl) {
+function pages(siteUrl, appUrl) {
   const partial = (name) => readFileSync(resolve(here, 'partials', `${name}.html`), 'utf8');
   return {
     name: 'inreach-pages',
     transformIndexHtml: {
       order: 'pre',
       handler: (html, ctx) => social(
-        html
-          .replace(/<!--@legal:([\w-]+)-->/g, (_, slug) => renderLegal(slug))
-          .replace(/<!--@(\w+)-->/g, (_, name) => partial(name)),
+        appLinks(
+          html
+            .replace(/<!--@legal:([\w-]+)-->/g, (_, slug) => renderLegal(slug))
+            .replace(/<!--@(\w+)-->/g, (_, name) => partial(name)),
+          appUrl,
+        ),
         ctx.path,
         siteUrl,
       ),
@@ -168,16 +205,23 @@ function pages(siteUrl) {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => {
+  const env = loadEnv(mode, here, '');
+  const trim = (url) => (url || '').replace(/\/+$/, '');
+  const appUrl = trim(env.VITE_APP_URL) || (command === 'serve' ? 'http://localhost:5173' : '');
+  return {
   input: {
     main: resolve(here, 'index.html'),
     signin: resolve(here, 'signin/index.html'),
     access: resolve(here, 'access/index.html'),
     ...Object.fromEntries(LEGAL.map(([slug]) => [slug, resolve(here, `${slug}/index.html`)])),
   },
-  plugins: [pages((loadEnv(mode, here, '').SITE_URL || '').replace(/\/+$/, ''))],
+  plugins: [pages(trim(env.SITE_URL), appUrl)],
+  // Polling only in a container, where edits on the host raise no events.
+  server: process.env.VITE_POLL ? { watch: { usePolling: true, interval: 300 } } : {},
   build: {
     // three.js is its own chunk and loads after first paint; it is the only one past 500 kB
     chunkSizeWarningLimit: 560,
   },
-}));
+  };
+});

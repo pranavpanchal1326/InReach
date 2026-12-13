@@ -823,6 +823,21 @@ async def get_person(request: Request, person_id: str) -> JSONResponse:
     def _day(value: Any) -> date | None:
         return date.fromisoformat(value) if isinstance(value, str) else value
 
+    # When a source names a founder but not when they started, the corpus
+    # writes the day it read the page as the affiliation's start (the column
+    # is NOT NULL). Drawn as a bar, that reads "founded this week". The day we
+    # first read anything about this person is the tell: a real start date
+    # falling on that same day (give or take the timezone) is the fallback,
+    # not a fact, and the screen says the start is unknown instead.
+    seen = [f["asserted_at"] for f in facts if f.get("asserted_at") is not None]
+    first_seen = min(seen).date() if seen else None
+
+    def _from_known(aff: dict[str, Any]) -> bool:
+        start = _day(aff["valid_from"])
+        if first_seen is None or start is None:
+            return start is not None
+        return abs((start - first_seen).days) > 1
+
     overlaps = []
     for mine in yours:
         for aff in affiliations:
@@ -864,6 +879,7 @@ async def get_person(request: Request, person_id: str) -> JSONResponse:
                     "from": a["valid_from"].isoformat() if a["valid_from"] else None,
                     "to": a["valid_to"].isoformat() if a["valid_to"] else None,
                     "current": a["valid_to"] is None,
+                    "from_known": _from_known(a),
                 }
                 for a in affiliations
             ],

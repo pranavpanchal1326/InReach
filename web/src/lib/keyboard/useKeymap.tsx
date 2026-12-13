@@ -138,12 +138,6 @@ export function useEscape(handler: () => void, active = true): void {
   }, [active, pushEscape]);
 }
 
-/** Every binding currently reachable. The status bar and palette read this. */
-export function useBindings(): { key: string; binding: Binding; scope: string }[] {
-  const { revision } = useKeymapContext();
-  return useMemo(() => registry.visible(), [revision]);
-}
-
 export function usePalette(): { open: boolean; setOpen: (open: boolean) => void } {
   const { paletteOpen, setPaletteOpen } = useKeymapContext();
   return { open: paletteOpen, setOpen: setPaletteOpen };
