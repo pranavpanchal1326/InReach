@@ -27,6 +27,9 @@ __pycache__/
 .mypy_cache/
 node_modules/
 dist/
+# `tsc -b`'s incremental cache: rewritten on every typecheck, so committing it
+# would make every run a diff.
+*.tsbuildinfo
 
 # Playwright's per-run output: traces, diffs and the `actual` images from a
 # failed visual run. The baselines in `web/visual/baselines/` are committed;
@@ -73,6 +76,14 @@ reference/
 
 # ── the assignment brief is not ours to publish ───────────────────────
 Proofr _ Tech Internship Assignment Brief.md
+
+# ── the films' working projects ───────────────────────────────────────
+# Where the launch film and the journey film are made: compositions, voice
+# takes, music and renders, about 240 MB between them. What the site serves
+# is the finished cut in `site/public/film/`, committed above; the projects
+# that produce it stay on the machine that renders it.
+launch-film/
+journey-film/
 
 # ── fetched source data, re-fetchable ─────────────────────────────────
 # `eval/_cache` is what the E0/E2 scripts fetch and keep so a re-run is
