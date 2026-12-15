@@ -233,6 +233,110 @@ def normalise_skill(raw: str | None) -> str:
     return SKILL_ALIASES.get(s, s)
 
 
+#: Skills a job post names that the alias table has no entry for, because
+#: nothing had to be *renamed*: `java` is `java` on both sides. Listed so that
+#: `mine` can find them in a description; a résumé's skills line needs no such
+#: list, because `normalise_skill` passes an unknown token through.
+JOB_VOCABULARY: Final[frozenset[str]] = frozenset(
+    {
+        "java", "kotlin", "swift", "dart", "flutter", "android", "ios", "rust",
+        "scala", "ruby", "php", "laravel", "angular", "svelte", "express",
+        "fastapi", "flask", "spring boot", "graphql", "microservices", "linux",
+        "azure", "figma", "tensorflow", "keras", "langchain", "opencv",
+        "computer vision", "generative ai", "selenium", "playwright", "cypress",
+        "jest", "html", "css", "webpack", "electron", "unity", ".net", "excel",
+        "seo", "embedded", "firmware", "verilog", "matlab", "solidity", "web3",
+        "react", "python", "javascript", "typescript", "go", "c++", "c#",
+        "postgresql", "mongodb", "redis", "docker", "kubernetes", "aws",
+        "terraform", "llm", "pytorch", "machine learning", "deep learning",
+        "natural language processing", "data science", "speech recognition",
+    }
+)
+
+#: Tokens of the alias table that are ordinary English in a description:
+#: "the next phase", "spark joy", "product", "design". Mined from a job post
+#: they would put a capability on every listing; they still count when a
+#: post's own skills field or a résumé's skills line names them.
+_PROSE_WORDS: Final[frozenset[str]] = frozenset(
+    {
+        "next", "spark", "rails", "elastic", "product", "design", "onboarding",
+        "payments", "testing", "dynamo", "kube", "mongo", "node", "sql", "etl",
+    }
+)
+
+_MINE_TOKENS: Final[tuple[str, ...]] = tuple(
+    sorted(
+        {
+            t
+            for t in {*SKILL_ALIASES.keys(), *SKILL_ALIASES.values(), *JOB_VOCABULARY}
+            if (len(t) >= 3 or t in {"go", "c#"}) and t not in _PROSE_WORDS
+        },
+        key=len,
+        reverse=True,
+    )
+)
+
+#: One alternation instead of a pattern per token: a description is a few
+#: kilobytes and there are ~200 tokens, and the boundary rule is the one
+#: `profile.extract` uses for résumé prose, so `java` does not match inside
+#: `javascript` and `c` does not match inside `c++`.
+_MINE: Final = re.compile(
+    r"(?<![A-Za-z0-9+#.])(" + "|".join(re.escape(t) for t in _MINE_TOKENS) + r")(?![A-Za-z0-9+#])",
+    re.IGNORECASE,
+)
+
+
+#: Another technology name, so "Go" next to it is in a list of them.
+_TECH_NEIGHBOUR: Final = re.compile(
+    r"python|rust|java|kotlin|node|typescript|javascript|c\+\+|elixir|scala|ruby|"
+    r"grpc|postgres|kubernetes|docker|redis|kafka",
+    re.IGNORECASE,
+)
+
+
+def _is_the_language(text: str, start: int, end: int) -> bool:
+    after = text[end : end + 24]
+    if re.match(r"\s*(?:-|–)?\s*(?:to\b|live\b|ahead\b|beyond\b|getter)", after, re.I):
+        return False
+    before = text[max(0, start - 24) : start]
+    if re.search(r"golang", text[max(0, start - 80) : end + 80], re.I):
+        return True
+    if re.search(r"\b(?:in|with|using|of)\s+$", before, re.I):
+        # "written in Go", "experience with Go" — but not "let go of".
+        return not re.search(r"\blet\s+(?:\w+\s+)?$", before, re.I)
+    listed_before = re.search(r"([A-Za-z+#.]+)\s*[,/&]\s*$", before)
+    listed_after = re.match(r"\s*[,/&]\s*([A-Za-z+#.]+)", after)
+    return any(
+        m is not None and _TECH_NEIGHBOUR.match(m.group(1)) is not None
+        for m in (listed_before, listed_after)
+    )
+
+
+def mine(text: str | None) -> frozenset[str]:
+    """The canonical skills a job description names, in this vocabulary only.
+
+    Bounded to the table and `JOB_VOCABULARY` for the reason
+    `profile.extract._mined_skills` gives for résumé prose: free mining
+    yields "systems", "scale" and "team", which match nothing a résumé
+    means. `go` is the language only where a post writes it as one — in a
+    list of technologies ("Go, Python", "Rust/Go") or as "in Go" — because
+    "go-to-market" and "go live" are in half the posts this corpus holds, and
+    a word like "services" nearby proved nothing: the first live pass tagged
+    a GTM role with Go.
+    """
+    if not text:
+        return frozenset()
+    out: set[str] = set()
+    for m in _MINE.finditer(text):
+        word = m.group(1).casefold()
+        if word == "go" and not _is_the_language(text, m.start(), m.end()):
+            continue
+        value = normalise_skill(word)
+        if value:
+            out.add(value)
+    return frozenset(out)
+
+
 def skill_set(raw: str | None) -> frozenset[str]:
     """Split one line or one CSV into canonical skills.
 

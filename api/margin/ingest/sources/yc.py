@@ -46,7 +46,8 @@ from margin.ingest.fetch import safe_fetch
 log = logging.getLogger("margin.ingest.yc")
 
 SOURCE_KEY: Final = "yc"
-EXTRACTOR: Final = "yc-v1"
+#: v2 files YC's tags as `operates_in`; v1 filed them as `uses_technology`.
+EXTRACTOR: Final = "yc-v2"
 URL: Final = "https://yc-oss.github.io/api/companies/all.json"
 
 #: The file is ~12 MB of JSON. §7.4's default 2 MB cap is for a web page; a
@@ -215,9 +216,15 @@ def to_record(row: dict[str, Any]) -> corpus.CompanyRecord | None:
         )
     )
     if tags:
+        # `operates_in`, not `uses_technology`. YC's tags are categories —
+        # "SaaS", "B2B", "Fintech", "AI" — and yc-v1 filed them as the
+        # company's stack, so `rank.capability_fit` intersected "B2B" with a
+        # résumé's "python" and scored every candidate zero. Migration 0014
+        # retracts what yc-v1 wrote. A stated need comes from a role
+        # (`margin.ingest.sources.openings`), not from a directory's labels.
         claims.append(
             corpus.ClaimDraft(
-                predicate="uses_technology",
+                predicate="operates_in",
                 object_json={"tags": tags[:12]},
                 valid_from=launched,
                 evidence_span=f"{name} is tagged {', '.join(tags[:12])}.",
@@ -262,7 +269,9 @@ def to_record(row: dict[str, Any]) -> corpus.CompanyRecord | None:
         sector=verdict.sector,
         hq_city=(locations.split(",")[0].strip() or None) if locations else None,
         description=(long_description or one_liner)[:2000] or None,
-        tech_csv=",".join(tags[:12]) or None,
+        # No `tech_csv`: it is the column `capability_fit` reads as a stack,
+        # and YC publishes none (see the `operates_in` claim above).
+        tech_csv=None,
         # A source-native identifier is a blocking key nothing else can derive,
         # and it is what makes a second run of this source match its own rows
         # even if the company renamed itself.

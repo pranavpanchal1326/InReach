@@ -138,6 +138,6 @@ def spec_for(source_key: str) -> SourceSpec:
 
 def load_sources() -> list[str]:
     """Import every adapter, registering it. Idempotent."""
-    from margin.ingest.sources import dpiit, mca, rss, yc  # noqa: F401
+    from margin.ingest.sources import dpiit, mca, openings, rss, yc  # noqa: F401
 
     return sorted(REGISTRY)
