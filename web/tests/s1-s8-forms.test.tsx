@@ -10,10 +10,11 @@
  *    screen echoed everything it loaded, a stale read would silently
  *    overwrite a value changed on another device — and the symptom would be a
  *    send window quietly reverting, which nobody would trace back to here.
- * 2. **S1 refuses a file it cannot read as text.** `POST /profile` takes
+ * 2. **S1 never posts a file's bytes as prose.** `POST /profile` takes
  *    `resume_text`. A PDF read as text is font tables and stream operators,
  *    and posting it would write a profile full of plausible nonsense that
- *    §7.7 would then rank against. A refusal is loud; a bad profile is not.
+ *    §7.7 would then rank against. A PDF goes to the converter instead, and
+ *    `tests/s1-upload.test.tsx` asserts that path end to end.
  *
  * Both are asserted against the real request, by stubbing `fetch` and reading
  * what the screen actually sent.
@@ -124,20 +125,16 @@ describe('S8 — settings', () => {
 });
 
 describe('S1 — intake', () => {
-  it('refuses a PDF instead of posting its bytes as prose', async () => {
+  it('refuses an old .doc in place, before uploading anything', async () => {
     render(<Story path="/intake" />);
     const picker = await screen.findByLabelText('Résumé file');
 
-    const pdf = new File(['%PDF-1.7 … /Font /Helvetica'], 'resume.pdf', {
-      type: 'application/pdf',
-    });
-    fireEvent.change(picker, { target: { files: [pdf] } });
+    const doc = new File(['\xd0\xcf\x11\xe0'], 'resume.doc', { type: 'application/msword' });
+    fireEvent.change(picker, { target: { files: [doc] } });
 
-    // The refusal is a toast, and nothing was sent.
-    await waitFor(() => expect(screen.getByText(/is not a plain-text file/)).toBeInTheDocument());
-    expect(to('/profile')).toBeUndefined();
-    const textarea = screen.getByLabelText(/Résumé text/);
-    expect(textarea).toHaveValue('');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/older Word file/);
+    expect(sent.filter((r) => r.url.includes('/profile'))).toHaveLength(0);
+    expect(screen.getByLabelText(/Résumé text/)).toHaveValue('');
   });
 
   it('posts the pasted text and the samples, trimmed to the route’s bounds', async () => {

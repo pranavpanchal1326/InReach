@@ -2205,6 +2205,52 @@ a.qrow[data-group='refused'] .qrow-when {
   font-size: var(--text-sm);
 }
 
+/* S1's upload target. Dashed rather than solid so it reads as a place to put
+   something, and it takes the accent only while a file is held over it. */
+.dropzone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-7);
+  border: 1px dashed var(--border-control);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  transition: background var(--t-state) var(--ease), border-color var(--t-state) var(--ease);
+}
+
+.dropzone[data-active="1"] {
+  border-color: var(--accent);
+  background: var(--accent-quiet);
+}
+
+.dropzone[aria-busy="true"] {
+  cursor: progress;
+}
+
+.dropzone__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.dropzone__title {
+  color: var(--text-1);
+  font-weight: var(--weight-medium);
+}
+
+/* The paste box is the alternative to the drop zone, not part of it. */
+.dropzone ~ label {
+  margin-top: var(--s-4);
+}
+
+.dropzone__warnings {
+  margin: var(--s-3) 0 0;
+  padding-left: var(--s-6);
+}
+
 .intake__foot {
   display: flex;
   align-items: center;

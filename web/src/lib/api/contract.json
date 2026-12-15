@@ -22,6 +22,15 @@
       "tier_floors",
       "weights"
     ],
+    "POST /profile/document": [
+      "text",
+      "format",
+      "pages",
+      "pages_total",
+      "characters",
+      "truncated",
+      "warnings"
+    ],
     "POST /profile/rescore": [
       "enqueued",
       "version"

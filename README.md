@@ -288,7 +288,7 @@ sequenceDiagram
     API-->>You: one-time sign-in link
     You->>API: GET /auth/callback
     API-->>Web: HttpOnly session + CSRF cookie
-    You->>Web: paste résumé (S1)
+    You->>Web: upload or paste résumé (S1)
     Web->>API: POST /profile
     API->>DB: profile v1, the text discarded
     Tick->>API: claim score · generate · gate
@@ -483,8 +483,10 @@ encrypted on the server, and you can disconnect at any time.
 <tr>
 <td width="50%" valign="top">
 
-**S1 · Your résumé.** Paste the words, or pick a `.txt` or `.md` file; a PDF is
-refused out loud rather than read as font names. Every field read out of it sits
+**S1 · Your résumé.** Drop in a PDF or Word file, or paste the words. The file
+becomes text you can read and fix before anything is extracted. Two-column PDFs
+come out one column at a time, links hidden behind words are recovered, and a
+scan or a password-protected file is refused with the reason. Every field read out of it sits
 next to **the quote it came from**, and low-confidence readings get their own
 *Unsure* group, so you can fix a wrong reading instead of arguing with it.
 Replacing the résumé ranks everyone again and says so first. Writing samples are
@@ -492,7 +494,7 @@ measured and then thrown away.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="web/visual/baselines/dark/s1-intake-linux.png">
-  <img alt="The résumé screen: a note that the résumé was read on 1 March 2026 and that replacing it ranks everyone again, a paste area, a file picker for .txt or .md files, and an optional writing-samples field whose samples are measured and thrown away." src="web/visual/baselines/light/s1-intake-linux.png">
+  <img alt="The résumé screen: a note that the résumé was read on 1 March 2026 and that replacing it ranks everyone again, a drop zone for PDF or Word files, a text area to check or paste the résumé, and an optional writing-samples field whose samples are measured and thrown away." src="web/visual/baselines/light/s1-intake-linux.png">
 </picture>
 
 </td>

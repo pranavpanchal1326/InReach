@@ -12,11 +12,14 @@
  *
  * Four decisions:
  *
- * 1. **Text, not a file.** The route takes `resume_text` and
- *    `margin/profile/routes.py` explains why at length. A file picker is
- *    offered anyway for the formats a browser can read as text without a
- *    parser — and it refuses PDFs out loud rather than posting their bytes as
- *    if they were prose, which would extract a profile full of font names.
+ * 1. **A file becomes text first, and the person sees the text.** A PDF or
+ *    Word file goes to `POST /profile/document`, which converts it and keeps
+ *    nothing; the text lands in the box below, and only what is in the box is
+ *    ever read into a profile. Two requests rather than one because every
+ *    claim's span is an offset into the submitted text, and this way that is
+ *    text the person has looked at and could fix (`margin/profile/document.py`).
+ *    A file the converter refuses — a scan, a password, an old `.doc` — is
+ *    refused in place, with what to do instead, and nothing is posted.
  * 2. **It shows what was read, with the quote.** Every claim is rendered next
  *    to the slice of the résumé it came from (`span`, `quote`). §5.1's
  *    argument is that a profile a person corrected is worth more than one
@@ -42,6 +45,48 @@ import { longDate } from '../../lib/format';
 
 /** Extensions a browser can read as text without a parser of our own. */
 const READABLE = ['.txt', '.md', '.markdown', '.text'];
+
+/** Extensions `POST /profile/document` converts. */
+const CONVERTIBLE = ['.pdf', '.docx'];
+
+/** What the picker offers. The MIME types are there for platforms whose file
+ * dialogs filter on type rather than extension. */
+const ACCEPT = [
+  ...CONVERTIBLE,
+  ...READABLE,
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+  'text/markdown',
+].join(',');
+
+/**
+ * `document.MAX_UPLOAD_BYTES` in `margin/profile/document.py`. Checked here
+ * too so a 30 MB scan is refused before it is uploaded, not after.
+ */
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Where the text in the box came from, said once above it. */
+interface Source {
+  name: string;
+  summary: string;
+  warnings: string[];
+}
+
+/** `FileReader` rather than `Blob.text()`: same result, and it is in every
+ * browser and test DOM this screen runs in. */
+function readText(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('unreadable'));
+    reader.readAsText(file);
+  });
+}
+
+function pages(n: number | null): string {
+  return n === null ? '' : `${n} page${n === 1 ? '' : 's'} from `;
+}
 
 /**
  * The route's own bounds, so the counters mean something and the form cannot
@@ -192,6 +237,10 @@ export function IntakeScreen(): React.ReactNode {
   const [text, setText] = useState('');
   const [samples, setSamples] = useState('');
   const [verdicts, setVerdicts] = useState<Record<string, Correction>>({});
+  const [source, setSource] = useState<Source | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => api.profile(), retry: false });
 
@@ -207,6 +256,7 @@ export function IntakeScreen(): React.ReactNode {
       setText('');
       setSamples('');
       setVerdicts({});
+      setSource(null);
       void client.invalidateQueries({ queryKey: ['profile'] });
       void client.invalidateQueries({ queryKey: ['list'] });
       // Back to the top, where the banner now offers the matches.
@@ -231,24 +281,78 @@ export function IntakeScreen(): React.ReactNode {
       say(error instanceof ApiError ? error.detail || error.title : String(error)),
   });
 
+  const convert = useMutation({
+    mutationFn: (picked: File) => api.document(picked),
+    onSuccess: (result, picked) => {
+      setText(result.text);
+      setSource({
+        name: picked.name,
+        summary: `Read ${pages(result.pages)}${picked.name}.`,
+        warnings: result.warnings,
+      });
+      // Into the box, so the next thing the person reads is what was read.
+      box.current?.focus({ preventScroll: true });
+      box.current?.setSelectionRange?.(0, 0);
+      box.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    },
+    onError: (error, picked) => {
+      setRefusal(
+        error instanceof ApiError
+          ? error.detail || error.title
+          : `${picked.name} could not be read. Paste the text instead.`,
+      );
+    },
+  });
+
   /**
-   * Reads a dropped or picked file as text, and refuses what it cannot.
+   * A dropped or picked file, into the box as text — or refused, in place.
    *
-   * A PDF read as text is a page of font tables and stream operators. Posting
-   * that would produce a profile full of plausible-looking nonsense, which is
-   * worse than a refusal because nothing downstream can tell.
+   * Plain text is read here. A PDF or `.docx` goes to the converter, which
+   * decides by the bytes and not by this extension check; the check is only
+   * so that a file nobody can read is refused before it is uploaded. A PDF
+   * read as text in the browser is font tables and stream operators, which
+   * is why there is no fallback that tries.
    */
   const take = (picked: File | undefined): void => {
-    if (!picked) return;
+    if (!picked || convert.isPending) return;
+    setRefusal(null);
     const name = picked.name.toLowerCase();
-    if (!READABLE.some((ext) => name.endsWith(ext))) {
-      say(
-        `${picked.name} is not a plain-text file. Open it, copy the words, and paste them ` +
-          'into the box instead.',
+    if (picked.size > MAX_UPLOAD_BYTES) {
+      setRefusal(
+        `${picked.name} is over 5 MB. A résumé is usually well under 1 MB: save it without ` +
+          'embedded images, or paste the text.',
       );
       return;
     }
-    void picked.text().then((body) => setText(body.slice(0, MAX_CHARS)));
+    if (READABLE.some((ext) => name.endsWith(ext))) {
+      void readText(picked).then(
+        (body) => {
+          setText(body.slice(0, MAX_CHARS));
+          setSource({ name: picked.name, summary: `Read ${picked.name}.`, warnings: [] });
+        },
+        () => setRefusal(`${picked.name} could not be opened. Paste the text instead.`),
+      );
+      return;
+    }
+    if (name.endsWith('.doc')) {
+      setRefusal(
+        `${picked.name} is an older Word file. In Word, choose Save As and pick Word ` +
+          'Document (.docx) or PDF, then upload that.',
+      );
+      return;
+    }
+    if (!CONVERTIBLE.some((ext) => name.endsWith(ext))) {
+      setRefusal(`${picked.name} is not a PDF, Word (.docx) or text file. Save it as one, or paste the text.`);
+      return;
+    }
+    setSource(null);
+    convert.mutate(picked);
+  };
+
+  const dropped = (event: React.DragEvent<HTMLDivElement>): void => {
+    event.preventDefault();
+    setDragging(false);
+    take(event.dataTransfer.files?.[0]);
   };
 
   // Signed out, the form below could only ever fail on submit — after the
@@ -304,17 +408,27 @@ export function IntakeScreen(): React.ReactNode {
         ) : null}
 
         <section>
-          <h2>{data?.version ? 'Replace it' : 'Paste it'}</h2>
-          <label htmlFor="intake-text">Résumé text</label>
-          <textarea
-            id="intake-text"
-            rows={12}
-            maxLength={MAX_CHARS}
-            value={text}
-            placeholder="Paste the words. Formatting is not needed."
-            onChange={(event) => setText(event.target.value)}
-          />
-          <div className="intake__file">
+          <h2>{data?.version ? 'Replace it' : 'Upload it'}</h2>
+          <div
+            className="dropzone"
+            data-active={dragging ? '1' : undefined}
+            aria-busy={convert.isPending || undefined}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'copy';
+            }}
+            onDragLeave={(event) => {
+              // Leaving for a child is not leaving.
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setDragging(false);
+              }
+            }}
+            onDrop={dropped}
+          >
             <input
               ref={file}
               id="intake-file"
@@ -322,27 +436,74 @@ export function IntakeScreen(): React.ReactNode {
               type="file"
               aria-label="Résumé file"
               tabIndex={-1}
-              accept={READABLE.join(',')}
+              accept={ACCEPT}
               onChange={(event) => {
                 take(event.target.files?.[0]);
                 // So picking the same file again still reads it.
                 event.target.value = '';
               }}
             />
+            <div className="dropzone__body">
+              <span className="dropzone__title">
+                {convert.isPending && convert.variables
+                  ? `Reading ${convert.variables.name}…`
+                  : dragging
+                    ? 'Drop it to read it'
+                    : 'Drop your résumé here'}
+              </span>
+              <span className="quiet">PDF or Word (.docx), up to 5 MB. A .txt file works too.</span>
+            </div>
             <button
               type="button"
               className="btn btn--secondary"
+              disabled={convert.isPending}
               onClick={() => file.current?.click()}
             >
-              Choose a file
+              {convert.isPending ? 'Reading…' : 'Choose a file'}
             </button>
-            <span className="quiet">A .txt or .md file. For a PDF or Word file, copy the text in.</span>
-            {text.length > MAX_CHARS * 0.8 ? (
+          </div>
+
+          {refusal ? (
+            <div className="banner banner--danger" role="alert">
+              <span className="grow">{refusal}</span>
+            </div>
+          ) : null}
+
+          {source ? (
+            <div className="banner banner--ok" role="status">
+              <span className="grow">
+                {source.summary} Check the text below, fix anything that came out wrong, then
+                read it.
+                {source.warnings.length > 0 ? (
+                  <ul className="dropzone__warnings">
+                    {source.warnings.map((warning) => (
+                      <li key={warning}>{warning}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </span>
+            </div>
+          ) : null}
+
+          <label htmlFor="intake-text">
+            Résumé text{source ? null : <span className="quiet"> (or paste it here)</span>}
+          </label>
+          <textarea
+            ref={box}
+            id="intake-text"
+            rows={12}
+            maxLength={MAX_CHARS}
+            value={text}
+            placeholder="Paste the words. Formatting is not needed."
+            onChange={(event) => setText(event.target.value)}
+          />
+          {text.length > MAX_CHARS * 0.8 ? (
+            <div className="intake__file">
               <span className="quiet">
                 {text.length.toLocaleString()} of {MAX_CHARS.toLocaleString()} characters
               </span>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </section>
 
         <section>
@@ -364,7 +525,7 @@ export function IntakeScreen(): React.ReactNode {
           <button
             type="button"
             className="btn btn--primary"
-            disabled={!text.trim() || upload.isPending}
+            disabled={!text.trim() || upload.isPending || convert.isPending}
             onClick={() =>
               upload.mutate({
                 text: text.trim(),

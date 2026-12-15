@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import CONTRACT from '../src/lib/api/contract.json';
 import { GATE_ORDER, TELEMETRY } from '../src/lib/api/gates';
 import {
+  DOCUMENT,
   DRAFT,
   EDITED,
   LIST,
@@ -40,6 +41,7 @@ const FIXTURES: Record<string, unknown> = {
   'POST /auth/magic-link': MAGIC_LINK,
   'GET /me': ME,
   'GET /list': LIST,
+  'POST /profile/document': DOCUMENT,
   'GET /queue': QUEUE,
   'GET /draft/{id}': DRAFT,
   'PATCH /draft/{id}/sentences/{n}': EDITED,

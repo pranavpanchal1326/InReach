@@ -30,6 +30,7 @@ import CONTRACT from './contract.json';
 import type {
   ApproveResponse,
   Correction,
+  DocumentText,
   Draft,
   EditedDraft,
   IntakeResult,
@@ -200,10 +201,15 @@ function browserZone(): string | undefined {
 async function call(
   method: Method,
   path: string,
-  options: { body?: unknown; key?: string } = {},
+  options: { body?: unknown; key?: string; raw?: Blob } = {},
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  // A file sent as itself. The browser's guess at its type goes along, and
+  // the API ignores it and reads the bytes — see `POST /profile/document`.
+  if (options.raw !== undefined) {
+    headers['Content-Type'] = options.raw.type || 'application/octet-stream';
+  }
   if (method !== 'GET') {
     // Stable per logical action when the caller supplies one, random when it
     // does not. `crypto.randomUUID` is the only randomness in this file.
@@ -225,6 +231,7 @@ async function call(
       headers,
       credentials: 'include',
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+      ...(options.raw !== undefined ? { body: options.raw } : {}),
     });
   } catch {
     // `fetch` rejects only when no response arrived at all: the API is down,
@@ -344,6 +351,20 @@ export const api = {
   /** §5.1's profile, or `{ profile: null }` before the first intake. */
   async profile(): Promise<ProfileResponse> {
     return (await call('GET', '/profile')) as ProfileResponse;
+  },
+
+  /**
+   * A PDF or Word résumé, as text. Nothing is stored and nothing changes, so
+   * the text comes back for the person to check and then goes to `intake`
+   * like anything typed — which is what keeps every extracted span pointing
+   * at words they have seen.
+   */
+  async document(file: Blob): Promise<DocumentText> {
+    return expect<DocumentText>(
+      'POST /profile/document',
+      'POST /profile/document',
+      await call('POST', '/profile/document', { raw: file }),
+    );
   },
 
   /**

@@ -15,6 +15,24 @@ does not).
 
 In progress. No exit report yet, so nothing here is closed.
 
+- **Résumés upload as PDF or Word.** S1 used to accept pasted text or a
+  `.txt` file and refuse PDFs. A new route, `POST /profile/document`, turns a
+  PDF or `.docx` into text and stores nothing. The text appears in the box,
+  and only what the person submits from there is read into a profile, so every
+  extracted span still points at words they have seen.
+  - *PDFs* go through `pdfminer.six` (new dependency, pinned). Its layout
+    analysis reads a two-column résumé one column at a time, where the raw
+    text layer interleaves them (the case `profile.extract` says no rule set
+    can recover from). Link annotations are recovered under a `Links` heading.
+  - *Word* is read with the standard library: body, tables, text boxes,
+    content controls, headers and footers. Tracked deletions and field codes
+    are skipped, and a hyperlink's address is shown when its words hide it.
+  - *Refused, with the reason and what to do:* scans with no text layer,
+    password-protected files, fonts with no character map, old `.doc`, `.odt`,
+    `.rtf`, anything over 5 MB, zip bombs and XML with a `DOCTYPE`.
+    Conversion is capped at 10 pages and 20 seconds, runs off the event loop,
+    and is limited to 30 an hour per user.
+
 - **Fit was zero for everyone, and now reads real openings.** Measured on the
   seeded stack: 234 of 234 scored rows had a fit of 0.000. YC's tags
   ("SaaS", "B2B") were filed as each company's technology, so a résumé's
