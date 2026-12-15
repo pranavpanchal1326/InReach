@@ -411,7 +411,7 @@ def capability_fit(
     elsewhere = 0
     for fact in facts:
         if fact["predicate"] == "has_open_role":
-            obj = fact.get("object_json") if isinstance(fact.get("object_json"), dict) else {}
+            obj = _as_object(fact.get("object_json"))
             title = str(obj.get("title") or "")
             if not is_a_role(title):
                 continue
@@ -925,7 +925,7 @@ def warrant(
         for fact in facts:
             if fact["predicate"] not in {"has_open_role", "uses_technology"}:
                 continue
-            obj = fact.get("object_json") if isinstance(fact.get("object_json"), dict) else {}
+            obj = _as_object(fact.get("object_json"))
             if fact["predicate"] == "has_open_role":
                 title = str(obj.get("title") or "")
                 if not is_a_role(title):
@@ -943,13 +943,13 @@ def warrant(
                 name = str(artefact.get("value", "")).strip()
                 # Whole words of the artefact's name, not letters inside it:
                 # containment found "ai" in "Companion" and "go" in "Google".
-                shared = sorted(skills_mod.mine(name.replace("-", " ").replace("_", " ")) & need)
-                if not shared:
+                overlap = sorted(skills_mod.mine(name.replace("-", " ").replace("_", " ")) & need)
+                if not overlap:
                     continue
-                said = _and(shared)
+                said = _and(overlap)
                 text_ = (
                     f"You built {name}, which uses {said}, and their "
-                    f"{title} role asks for {'it' if len(shared) == 1 else 'them'}."
+                    f"{title} role asks for {'it' if len(overlap) == 1 else 'them'}."
                     if title
                     else f"You built {name}, which uses {said}, and so do they."
                 )
@@ -1072,6 +1072,11 @@ def receptivity(
     return AxisScore(_saturate(total), tuple(reasons))
 
 
+def _as_object(value: Any) -> dict[str, Any]:
+    """A fact's object as a dict, or an empty one for any other shape."""
+    return value if isinstance(value, dict) else {}
+
+
 def _days_old(fact: dict[str, Any], today: date) -> float:
     when = _dated(fact)
     return max(0.0, float((today - when).days)) if when else 0.0
@@ -1102,7 +1107,7 @@ def _hiring_text(roles: Sequence[dict[str, Any]], company: str | None) -> str:
     "Landeed has 9 open roles on its Y Combinator job page, among them a
     Valuation Lead and a Property Advisor."
     """
-    objs = [r.get("object_json") if isinstance(r.get("object_json"), dict) else {} for r in roles]
+    objs = [_as_object(r.get("object_json")) for r in roles]
     titles = [str(o.get("title") or "").strip() for o in objs]
     titles = [t for t in dict.fromkeys(titles) if is_a_role(t)]
     who = company or "They"
