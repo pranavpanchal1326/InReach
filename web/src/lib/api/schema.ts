@@ -81,6 +81,12 @@ export interface ListResponse {
   rows: ListRow[];
   total: number;
   scored: number;
+  /**
+   * Whether a `score` sweep for this user is still queued or running. With
+   * `scored: 0` it is the difference between "not finished" (keep looking)
+   * and "finished and found nobody" (offer to look again).
+   */
+  scoring: boolean;
   capped: boolean;
   cap: number;
   profile_version: number;
@@ -88,6 +94,14 @@ export interface ListResponse {
   weights: Record<string, number>;
   fitted: boolean;
   tier_floors: { strong: number; worth: number; min_reasons: number };
+  trace_id: string;
+}
+
+/** `POST /profile/rescore`. `enqueued: false` means one was already queued this minute. */
+export interface Rescore {
+  enqueued: boolean;
+  version: number;
+  detail: string;
   trace_id: string;
 }
 

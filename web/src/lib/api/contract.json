@@ -16,9 +16,15 @@
       "tiers",
       "rows",
       "total",
+      "scored",
+      "scoring",
       "capped",
       "tier_floors",
       "weights"
+    ],
+    "POST /profile/rescore": [
+      "enqueued",
+      "version"
     ],
     "GET /queue": [
       "drafts",

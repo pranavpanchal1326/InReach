@@ -42,6 +42,7 @@ import type {
   Problem,
   ProfileResponse,
   QueueResponse,
+  Rescore,
   SettingsPatch,
   ThreadsResponse,
   Tier,
@@ -362,6 +363,20 @@ export const api = {
       body: { resume_text: resumeText, samples },
       key,
     })) as IntakeResult;
+  },
+
+  /**
+   * Runs the `score` sweep again for the current profile, for when the last
+   * one found nobody. The corpus grows on its own, so a sweep that ran before
+   * the companies were read is incomplete, not wrong. The API dedupes within
+   * the minute, so a second click queues nothing.
+   */
+  async rescore(key: string): Promise<Rescore> {
+    return expect<Rescore>(
+      'POST /profile/rescore',
+      'POST /profile/rescore',
+      await call('POST', '/profile/rescore', { key }),
+    );
   },
 
   /** §5.1's corrections. A correction bumps `profile.version`. */

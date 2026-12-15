@@ -179,6 +179,22 @@ services:
         sleep 60;
         done
     restart: unless-stopped
+    # The ticker is built from the API's image, so without this it inherits
+    # the Dockerfile's HEALTHCHECK, which probes 127.0.0.1:8000. Nothing listens
+    # there in this container, so it reported "unhealthy" while every tick
+    # succeeded. What the ticker needs is to reach the API, so that is the
+    # check. 503 is accepted for the Dockerfile's reason: a stale tick is not a
+    # dead process.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS -o /dev/null -w '%{http_code}' http://api:8000/health
+          | grep -Eq '^(200|503)$'
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
 
   # Vite's dev server, not the built bundle: this service exists so the two
   # halves can be driven together, and `vite preview` would let a stale build

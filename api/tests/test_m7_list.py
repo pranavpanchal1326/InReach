@@ -365,6 +365,79 @@ def test_the_sector_filter_is_a_subtree_and_not_a_string_match(
 # ════════════════════════════════════════════════════════════════════════
 
 
+def _settle_score_items(session: Session, user_id: str, state: str) -> None:
+    """End this user's queued `score` items the way the worker would."""
+    session.execute(
+        text(
+            "UPDATE work_item SET state = :s, finished_at = now() "
+            "WHERE kind = 'score' AND user_id = CAST(:u AS uuid)"
+        ),
+        {"s": state, "u": user_id},
+    )
+    session.commit()
+
+
+def test_an_empty_list_says_scoring_is_still_running_after_a_resume(signed_in) -> None:
+    """`POST /profile` queues the sweep, so the first `/list` after it is a
+    wait rather than an answer, and S2 must be able to tell the two apart."""
+    client, _ = signed_in
+    _profile(client)
+
+    body = client.get("/list").json()
+    assert body["scored"] == 0
+    assert body["scoring"] is True
+
+
+@pytest.mark.parametrize("ended", ["done", "failed"])
+def test_a_finished_sweep_that_found_nobody_is_not_reported_as_running(
+    signed_in, session: Session, ended: str
+) -> None:
+    """Otherwise S2 keeps saying "Still looking" about work that is not coming.
+    A failed item counts as finished: it is not retried on its own."""
+    client, user_id = signed_in
+    _profile(client)
+    _settle_score_items(session, user_id, ended)
+
+    body = client.get("/list").json()
+    assert body["scored"] == 0
+    assert body["scoring"] is False
+
+
+def test_rescore_puts_a_finished_list_back_to_scoring(signed_in, session: Session) -> None:
+    """S2's "Look again": the sweep is queued, and the list says so."""
+    client, user_id = signed_in
+    _profile(client)
+    _settle_score_items(session, user_id, "done")
+    assert client.get("/list").json()["scoring"] is False
+
+    response = client.post("/profile/rescore", headers={"Idempotency-Key": "m7-rescore-0001"})
+    assert response.status_code == 202, response.text
+    assert response.json()["enqueued"] is True
+    assert client.get("/list").json()["scoring"] is True
+
+
+def test_another_users_sweep_is_not_reported_as_this_users(client, session: Session) -> None:
+    ids = {}
+    for email in ("c@example.invalid", "d@example.invalid"):
+        link = auth.request_link(session, email)
+        session.commit()
+        client.get("/auth/callback", params={"token": link.token})
+        ids[email] = str(
+            session.execute(
+                text("SELECT user_id FROM app_user WHERE email = :e"), {"e": email}
+            ).scalar_one()
+        )
+        client.post(
+            "/profile",
+            json={"resume_text": RESUME, "samples": THICK_SAMPLES},
+            headers={"Idempotency-Key": f"k-{email}"},
+        )
+    # Only `c@`'s sweep is still queued; the client is holding `d@`'s cookie.
+    _settle_score_items(session, ids["d@example.invalid"], "done")
+
+    assert client.get("/list").json()["scoring"] is False
+
+
 def test_the_list_needs_a_profile_and_says_which_route_makes_one(
     signed_in,
 ) -> None:

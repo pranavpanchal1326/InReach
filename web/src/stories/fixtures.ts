@@ -146,6 +146,7 @@ export const LIST: ListResponse = {
   ],
   total: 3,
   scored: 26,
+  scoring: false,
   capped: false,
   cap: 2000,
   profile_version: 3,
