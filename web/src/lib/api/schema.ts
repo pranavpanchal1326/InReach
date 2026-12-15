@@ -494,6 +494,24 @@ export interface ProfileResponse {
   trace_id: string;
 }
 
+/**
+ * `POST /profile/document`'s answer: a résumé file, as text. Nothing was
+ * extracted yet and nothing was kept; `warnings` are sentences for the
+ * person (pages skipped, characters dropped), already written.
+ */
+export interface DocumentText {
+  text: string;
+  format: 'pdf' | 'docx';
+  /** PDF pages read; `null` for Word, which has no fixed pages. */
+  pages: number | null;
+  pages_total: number | null;
+  characters: number;
+  truncated: boolean;
+  warnings: string[];
+  discarded: boolean;
+  trace_id: string;
+}
+
 /** `POST /profile`'s answer. `discarded` is the promise §5.1 makes. */
 export interface IntakeResult {
   profile_id: string;

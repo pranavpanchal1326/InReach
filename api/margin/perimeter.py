@@ -236,6 +236,10 @@ BUDGETS: Final[dict[str, Budget]] = {
     "erase_ip": Budget(10, 60 * 60),
     "llm_user": Budget(60, 60 * 60),
     "auth_user": Budget(600, 60 * 60),
+    # `POST /profile/document`: a parser run on a file from the internet, and
+    # the most CPU one request can ask of this process. Thirty an hour is a
+    # person trying every export of their résumé, twice.
+    "document_user": Budget(30, 60 * 60),
 }
 
 

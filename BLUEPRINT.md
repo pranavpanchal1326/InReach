@@ -4148,6 +4148,7 @@ GET    /mailbox/callback/{provider}  finish OAuth; stores the grant sealed
 DELETE /mailbox/{id}                 revoke at provider, THEN delete locally
 
 PROFILE                                                         -- M5, built
+POST   /profile/document        a PDF or .docx, as text; stores nothing  -- M11
 POST   /profile                 résumé text → version n+1; cascades (§5.1)
 GET    /profile                 fields, the `unsure` group, what this version staled
 PATCH  /profile                 S1's corrections; bumps the version and cascades
@@ -4308,6 +4309,18 @@ corrected what this excerpt says about the `admin` role.
   Double-submit, behind `SameSite=lax` rather than instead of it. The
   exemptions are the four surfaces that have no session to protect:
   `POST /u/{token}`, `/tick`, the `/ops` routes and `/er/review`.
+- **`POST /profile/document`** turns a PDF or `.docx` résumé into text and
+  returns it, keeping nothing. It is a separate route, not a file accepted by
+  `POST /profile`, because every field §5.1 extracts is bound to a span of the
+  submitted text, and that text should be one the person has read and could
+  correct. So S1 converts, shows the text, and the person submits it. The body
+  is the file itself, so the 5 MB ceiling is enforced while reading. It takes no
+  `Idempotency-Key`: it changes nothing, so replaying it is harmless. It is
+  rate-limited per user, because it is the most CPU one request can ask for.
+  Refusals are `413`/`415`/`422` problem documents with a stable
+  `X-Document-Refusal` code. `margin/profile/document.py` explains the
+  converter's limits and why it uses pdfminer for PDFs and the standard
+  library for Word.
 - **`GET /legal` and `GET /legal/{slug}`** (M10) are public, which is the
   whole point: a login in front of the page that tells a stranger how to be
   erased would void the promise the page makes. Markdown, not HTML — the

@@ -38,6 +38,12 @@ dependencies = [
   # The same lesson as `dnspython` above, from the other direction — there,
   # a dependency the tests never exercise; here, one they always do.
   "httpx>=0.28",
+  # S1's PDF upload (`margin.profile.document`). Its layout analysis orders a
+  # two-column résumé's boxes by position, which is the one layout
+  # `profile.extract` says no rule set recovers from. Imported lazily by the
+  # converter, declared here because the route is unusable without it.
+  # Pulls in `cryptography` (encrypted PDFs) and `charset-normalizer`.
+  "pdfminer.six>=20250506",
 ]
 
 [project.optional-dependencies]

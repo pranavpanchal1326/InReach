@@ -19,6 +19,7 @@
  */
 
 import type {
+  DocumentText,
   Draft,
   EditedDraft,
   ListResponse,
@@ -663,6 +664,19 @@ export const PROFILE: ProfileResponse = {
  * the one every visual baseline and axe run sees — proving the warning path
  * and never the normal one.
  */
+/** `POST /profile/document` for a one-page PDF. */
+export const DOCUMENT: DocumentText = {
+  text: 'Aarti Deshpande\naarti.deshpande@example.invalid\n\nEXPERIENCE\nBackend Engineer | Jodo | Mar 2023 - Present',
+  format: 'pdf',
+  pages: 1,
+  pages_total: 1,
+  characters: 101,
+  truncated: false,
+  warnings: [],
+  discarded: true,
+  trace_id: 't-document-1',
+};
+
 export const MAGIC_LINK: MagicLink = {
   issued: true,
   expires_at: '2026-03-02T09:20:00+05:30',

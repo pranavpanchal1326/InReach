@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 from margin.account import auth
 from margin.app import app
 from margin.generate import gates
+from tests.documents import make_docx, p
 from tests.sending import DEFAULT_SENTENCES, a_draft, connect_mailbox, open_window
 from tests.world import RESUME, THICK_SAMPLES, build_world, give_address
 
@@ -118,6 +119,11 @@ CONTRACT_EMAIL = "contract-probe@example.invalid"
 SECOND_SENTENCE = DEFAULT_SENTENCES[1]
 
 
+def _a_docx() -> bytes:
+    """The world's résumé as a Word file, one paragraph per line."""
+    return make_docx("".join(p(line) for line in RESUME.splitlines()))
+
+
 def _responses(client, draft_id: str, person_id: str) -> dict[str, Any]:
     """Every route in the contract, driven in the order the interface drives it.
 
@@ -135,6 +141,9 @@ def _responses(client, draft_id: str, person_id: str) -> dict[str, Any]:
         ("POST /auth/magic-link", "/auth/magic-link", "POST", {"email": CONTRACT_EMAIL}, 202),
         ("GET /me", "/me", "GET", None, 200),
         ("GET /list", "/list", "GET", None, 200),
+        # S1's file picker. The body is the file, not JSON, so it is the one
+        # entry whose `body` is bytes.
+        ("POST /profile/document", "/profile/document", "POST", _a_docx(), 200),
         # S2's "Look again", when a finished sweep found nobody.
         ("POST /profile/rescore", "/profile/rescore", "POST", None, 202),
         ("GET /queue", "/queue", "GET", None, 200),
@@ -160,6 +169,8 @@ def _responses(client, draft_id: str, person_id: str) -> dict[str, Any]:
             response = client.patch(path, headers=KEY, json=body)
         elif body is None:
             response = client.post(path, headers=KEY)
+        elif isinstance(body, bytes):
+            response = client.post(path, content=body)
         else:
             response = client.post(path, headers=KEY, json=body)
         assert response.status_code == expected, f"{route}: {response.text}"

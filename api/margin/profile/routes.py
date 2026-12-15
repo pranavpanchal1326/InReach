@@ -1,6 +1,7 @@
-"""§5.1's data — four routes, all additions to Appendix C.
+"""§5.1's data — five routes, all additions to Appendix C.
 
 ```
+POST   /profile/document   a PDF or .docx résumé, as text; nothing stored
 POST   /profile            extract a résumé; version 1, or n+1
 GET    /profile            the "what we read" panel, and what is stale
 PATCH  /profile            S1's corrections; bumps the version, cascades
@@ -20,13 +21,14 @@ So they are added in the same way `/auth/logout`, `/mailbox/callback` and
 specify, named here, and added to Appendix C's text rather than left as
 implementation detail below it.
 
-**`POST /profile` takes text, not a file.** A PDF parser is a dependency, an
-attack surface and a second extraction problem — a two-column PDF's text layer
-interleaves its columns, and no rule set recovers from that (`extract`'s
-docstring). The honest boundary is that the client extracts text and this
-route extracts meaning. `extract._layout_warning` is what tells the person
-when the first half went wrong, which is far more useful than a server-side
-parser that fails the same way silently.
+**`POST /profile` takes text, not a file — and `POST /profile/document` is
+how a file becomes text.** The boundary is that one route converts and the
+other extracts meaning, and the person reads the converted text in between.
+That keeps every span an offset into words the person has seen and could
+fix, which a single convert-and-extract request could not promise. The
+converter, its limits and why it uses pdfminer are in `document`'s docstring;
+`extract._layout_warning` is still what tells the person when a layout went
+wrong anyway.
 
 **The raw document is never stored, and the route proves it rather than
 promising it.** The response carries `resume_ref`, which is `sha256:…` of what
@@ -53,11 +55,13 @@ from fastapi import APIRouter, Header, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from starlette.concurrency import run_in_threadpool
 
-from margin import work
+from margin import perimeter, work
 from margin.account import rls, web
 from margin.db import session as db_session
 from margin.problem import problem
+from margin.profile import document
 from margin.profile import store as profile_store
 from margin.profile.extract import FIELD_KINDS
 
@@ -197,6 +201,113 @@ async def post_profile(
         },
         status_code=status.HTTP_201_CREATED,
     )
+
+
+@router.post("/profile/document")
+async def post_profile_document(request: Request) -> JSONResponse:
+    """A PDF or Word résumé, turned into the text `POST /profile` takes.
+
+    **The body is the file itself**, not a multipart form: `Content-Type` is
+    whatever the browser says the file is, and is ignored, because
+    `document.sniff` decides from the bytes. A raw body is what lets the
+    upload limit be enforced *while reading* — a multipart parser spools the
+    whole part to disk before a handler sees it, so a limit checked afterwards
+    is a limit on what is kept rather than on what is accepted.
+
+    **It changes nothing, so it takes no `Idempotency-Key`.** Appendix C asks
+    for one on mutations; this is a function from bytes to text with no row,
+    no file and no queue entry behind it, and replaying it is harmless by
+    construction. It is a `POST` because the input is a body, and so it is
+    still CSRF-checked like every other cookie-authenticated `POST`.
+
+    **It answers with text, not a profile.** The text goes back into S1's box
+    for the person to read before they submit it; see `document`'s docstring
+    for why converting and extracting are two requests rather than one.
+    """
+    principal = web.principal(request)
+    if principal is None:
+        return web.unauthorised(request)
+    if (refusal := perimeter.check(request, "document_user", principal.user_id)) is not None:
+        return refusal
+
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > document.MAX_UPLOAD_BYTES:
+        return _document_problem(
+            request, document.DocumentError("too_large", document.too_large_detail())
+        )
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > document.MAX_UPLOAD_BYTES:
+            return _document_problem(
+                request, document.DocumentError("too_large", document.too_large_detail())
+            )
+
+    try:
+        # pdfminer is pure Python and CPU-bound: run it off the event loop so
+        # one large PDF does not stall every other request on this worker.
+        converted = await run_in_threadpool(
+            document.convert, bytes(body), max_chars=MAX_RESUME_CHARS
+        )
+    except document.DocumentError as exc:
+        return _document_problem(request, exc)
+    except Exception as exc:  # noqa: BLE001
+        log.exception("document conversion failed", extra={"trace": request.state.trace_id})
+        return _document_problem(
+            request,
+            document.DocumentError(
+                "corrupt",
+                f"That file could not be read ({type(exc).__name__}). Export it again, "
+                "or paste the text.",
+            ),
+        )
+    finally:
+        # Nothing else holds the bytes; drop this buffer too, so the one copy
+        # of the person's document is released before the response is sent.
+        body.clear()
+
+    return JSONResponse(
+        {
+            **converted.as_dict(),
+            "discarded": True,
+            "trace_id": request.state.trace_id,
+        }
+    )
+
+
+#: Each refusal's HTTP status. A file that is too big is 413; one in a format
+#: this route does not read is 415; one in the right format that is unreadable
+#: is 422, because the request was understood and its content was not usable.
+_DOCUMENT_STATUS: dict[str, int] = {
+    "too_large": status.HTTP_413_CONTENT_TOO_LARGE,
+    "unsupported": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    "legacy_or_protected": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+}
+
+_DOCUMENT_TITLE: dict[str, str] = {
+    "empty": "That file is empty",
+    "too_large": "That file is too large",
+    "unsupported": "That file type cannot be read",
+    "legacy_or_protected": "That Word file cannot be read",
+    "protected": "That PDF is password-protected",
+    "no_text": "No text in that file",
+    "unmapped_fonts": "That PDF's text cannot be read",
+    "timeout": "That file took too long to read",
+    "corrupt": "That file could not be read",
+}
+
+
+def _document_problem(request: Request, exc: document.DocumentError) -> JSONResponse:
+    response = problem(
+        request,
+        code=_DOCUMENT_STATUS.get(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT),
+        title=_DOCUMENT_TITLE.get(exc.code, "That file could not be read"),
+        detail=exc.detail,
+    )
+    # The stable code, for a client that wants to branch on the reason rather
+    # than on the sentence.
+    response.headers["X-Document-Refusal"] = exc.code
+    return response
 
 
 @router.get("/profile")
