@@ -161,6 +161,23 @@ _SIGNAL = text(
 )
 
 
+#: Whether M5's `score` stage still owes this user an answer: an item queued
+#: or leased and not yet done. Without it an empty list cannot tell "scoring
+#: has not finished" from "scoring finished and found nobody", and S2 would
+#: either stop looking too early or keep looking for work that is not coming.
+#: `failed` is not pending: a failed item is not retried on its own.
+_SCORING = text(
+    """
+    SELECT EXISTS (
+      SELECT 1 FROM work_item
+       WHERE kind = 'score'
+         AND user_id = CAST(:u AS uuid)
+         AND state IN ('ready', 'leased')
+    )
+    """
+)
+
+
 def _sparkline(session: Any, entities: list[str]) -> dict[str, list[int]]:
     """`entity_id -> [count per bucket]`, oldest bucket first."""
     out: dict[str, list[int]] = {}
@@ -218,6 +235,7 @@ async def get_list(
                 title="No profile",
                 detail="No profile yet. POST /profile with your résumé text first: the list ranks every founder against it.",
             )
+        scoring = bool(s.execute(_SCORING, {"u": principal.user_id}).scalar_one())
         with rls.as_user(s, principal.user_id, role=principal.role) as scoped:
             rows = [
                 dict(r)
@@ -316,6 +334,9 @@ async def get_list(
             "rows": page,
             "total": len(filtered),
             "scored": len(assembled),
+            # True while a `score` item for this user is queued or running, so
+            # the screen knows whether an empty list is final. See `_SCORING`.
+            "scoring": scoring,
             # True when the user has more scored candidates than one request
             # tiers. See the module docstring: the counts are then counts over
             # the top `MAX_SCORED`, and a reader must be able to tell.

@@ -18,7 +18,7 @@
  * which is the input that changes the answer.
  */
 
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -40,6 +40,36 @@ import {
 
 const PAGE = 200;
 
+/**
+ * How often an empty list looks again. Scoring runs on the next tick after a
+ * résumé is read, so the first answer is usually "nobody yet" and the real one
+ * arrives a minute later. Without this the screen kept saying "Still looking"
+ * until a reload, long after the people were there. Four seconds is the
+ * interval the other waits in the client use (Review's count, S3's draft).
+ */
+export const STILL_LOOKING_POLL_MS = 4_000;
+
+/**
+ * What an unfiltered list with nobody scored is waiting for, if anything.
+ *
+ * - `scoring`: a sweep is queued or running, so people are on their way and
+ *   the screen keeps looking.
+ * - `found-nobody`: the last sweep finished and found no one. Nothing else is
+ *   coming on its own, so polling would wait forever; the screen says so and
+ *   offers to look again instead. This is the account whose résumé was read
+ *   before the companies were, which the corpus growing later does not fix.
+ *
+ * `null` means there is a list to show, or a filter matched nobody, which is
+ * an answer and not a wait.
+ */
+export type ListWait = 'scoring' | 'found-nobody' | null;
+
+export function listWait(head: ListResponse | undefined, search: Record<string, unknown>): ListWait {
+  if (!head || head.scored > 0) return null;
+  if (Object.values(search).some((v) => v !== undefined && v !== '')) return null;
+  return head.scoring ? 'scoring' : 'found-nobody';
+}
+
 export function ListScreen(): React.ReactNode {
   const search = useSearch({ from: '/' });
   const navigate = useNavigate();
@@ -59,6 +89,19 @@ export function ListScreen(): React.ReactNode {
       const seen = pages.reduce((sum, page) => sum + page.rows.length, 0);
       return seen < last.total ? seen : undefined;
     },
+    // Only while a sweep is still running for an empty list; once anyone is
+    // scored, or the sweep has finished, the list stops asking. React Query
+    // skips the interval while the tab is hidden, so a forgotten tab does not
+    // keep calling the API.
+    refetchInterval: (q) =>
+      listWait(q.state.data?.pages[0], search) === 'scoring' ? STILL_LOOKING_POLL_MS : false,
+  });
+
+  const lookAgain = useMutation({
+    mutationFn: () => api.rescore('rescore'),
+    // The sweep is queued now, so the next answer says `scoring` and the
+    // interval above takes over.
+    onSuccess: () => query.refetch(),
   });
 
   const head = query.data?.pages[0];
@@ -161,12 +204,39 @@ export function ListScreen(): React.ReactNode {
     );
   }
 
-  const filtered = Object.values(search).some((v) => v !== undefined && v !== '');
-  if (head.scored === 0 && !filtered) {
+  const wait = listWait(head, search);
+  if (wait === 'scoring') {
     return (
-      <div className="empty">
+      <div className="empty" role="status" aria-live="polite">
         <h2>Still looking</h2>
-        <p>People appear here a minute or two after your résumé is read.</p>
+        <p>
+          People appear here a minute or two after your résumé is read. This page updates on its
+          own; there is no need to reload.
+        </p>
+      </div>
+    );
+  }
+  if (wait === 'found-nobody') {
+    return (
+      <div className="empty" role="status" aria-live="polite">
+        <h2>Nobody yet</h2>
+        <p>
+          The last search found no one to rank against your résumé. InReach keeps reading new
+          companies, so a search now can find people the last one could not.
+        </p>
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => lookAgain.mutate()}
+          disabled={lookAgain.isPending}
+        >
+          {lookAgain.isPending ? 'Looking…' : 'Look again'}
+        </button>
+        {lookAgain.isError ? (
+          <p className="quiet" role="alert">
+            That did not go through. Try again in a moment.
+          </p>
+        ) : null}
       </div>
     );
   }

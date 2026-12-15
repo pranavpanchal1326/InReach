@@ -135,6 +135,8 @@ def _responses(client, draft_id: str, person_id: str) -> dict[str, Any]:
         ("POST /auth/magic-link", "/auth/magic-link", "POST", {"email": CONTRACT_EMAIL}, 202),
         ("GET /me", "/me", "GET", None, 200),
         ("GET /list", "/list", "GET", None, 200),
+        # S2's "Look again", when a finished sweep found nobody.
+        ("POST /profile/rescore", "/profile/rescore", "POST", None, 202),
         ("GET /queue", "/queue", "GET", None, 200),
         ("GET /draft/{id}", f"/draft/{draft_id}", "GET", None, 200),
         # The sentence S4 would save, unchanged: the no-op path answers with

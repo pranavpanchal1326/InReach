@@ -30,8 +30,11 @@ import {
  * its body. S4 reads only the 200-vs-409 distinction, and the Python contract
  * test covers the body. Named here rather than silently absent, so the
  * coverage assertion below stays a real assertion.
+ *
+ * `POST /profile/rescore` is the same: S2's "Look again" reads nothing from
+ * the body and refetches the list, whose `scoring` says what happened.
  */
-const NO_FIXTURE = ['POST /draft/{id}/approve'];
+const NO_FIXTURE = ['POST /draft/{id}/approve', 'POST /profile/rescore'];
 
 const FIXTURES: Record<string, unknown> = {
   'POST /auth/magic-link': MAGIC_LINK,

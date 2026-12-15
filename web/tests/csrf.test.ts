@@ -27,6 +27,8 @@ const LISTED = {
   tiers: {},
   rows: [],
   total: 0,
+  scored: 0,
+  scoring: false,
   capped: false,
   tier_floors: {},
   weights: {},
