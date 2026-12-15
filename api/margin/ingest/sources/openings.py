@@ -489,7 +489,7 @@ def _rescore(session: Session, stamp: str) -> int:
         if work.enqueue(
             session,
             "score",
-            user_id=user_id,
+            user_id=str(user_id),
             payload="{}",
             dedupe_key=f"score:{user_id}:openings:{stamp}",
         ):

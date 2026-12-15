@@ -52,7 +52,7 @@ isn't written.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/numbers-dark.svg">
-  <img alt="At a glance: 11 milestones closed, 1,493 backend tests against a real Postgres, 128 client tests, 38 tables over 13 forward-only migrations, 8 generation gates, 7 of 9 screens built, 4 public sources, and 0 emails ever sent." src="docs/assets/readme/numbers-light.svg" width="100%">
+  <img alt="At a glance: 11 milestones closed, 1,538 backend tests against a real Postgres, 128 client tests, 38 tables over 14 forward-only migrations, 8 generation gates, 7 of 9 screens built, 5 public sources, and 0 emails ever sent." src="docs/assets/readme/numbers-light.svg" width="100%">
 </picture>
 
 ---
@@ -664,7 +664,7 @@ docker compose up --build
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/stack-dark.svg">
-  <img alt="What docker compose up starts, in dependency order: db (Postgres 16 with pgvector, ltree and pg_trgm, port 55433); once healthy, migrate runs alembic upgrade head over 13 forward-only migrations and exits; then seed loads 131 YC companies in India and their 251 founders and exits, and api (FastAPI, the control plane, GET /health shows every switch, port 8000) starts. ticker calls POST /tick every 60 seconds with a 20-second budget. web (the React client, Vite with live reload, port 5173) fetches from api; site (the public site, port 4321) links into web. An optional --profile local-model adds ollama with qwen2.5:7b-instruct, about 4.7 GB." src="docs/assets/readme/stack-light.svg" width="100%">
+  <img alt="What docker compose up starts, in dependency order: db (Postgres 16 with pgvector, ltree and pg_trgm, port 55433); once healthy, migrate runs alembic upgrade head over 14 forward-only migrations and exits; then seed loads 131 YC companies in India and their 251 founders and exits, and api (FastAPI, the control plane, GET /health shows every switch, port 8000) starts. ticker calls POST /tick every 60 seconds with a 20-second budget. web (the React client, Vite with live reload, port 5173) fetches from api; site (the public site, port 4321) links into web. An optional --profile local-model adds ollama with qwen2.5:7b-instruct, about 4.7 GB." src="docs/assets/readme/stack-light.svg" width="100%">
 </picture>
 
 | Service | URL | What it is |
@@ -804,12 +804,12 @@ Every change runs all of these. They mean something only together:
 
 ```text
 All checks passed!                                            (ruff)
-Success: no issues found in 101 source files                  (mypy)
-1492 passed, 1 skipped                                        (pytest, with a database)
+Success: no issues found in 102 source files                  (mypy)
+1538 passed, 1 skipped                                        (pytest, with a database)
 No new upgrade operations detected.                           (alembic check)
 ok  Appendix B and appendix_b.lock.json match
     `alembic upgrade head` (38 tables)                        (schema_summary)
-ok  13 migration(s) unchanged since they were frozen          (freeze_migrations)
+ok  14 migration(s) unchanged since they were frozen          (freeze_migrations)
 128 passed                                                    (vitest)
 PASS  5 of 5 rules enforced; 1 extra check beyond §6.6        (gate.mjs)
 INF no leaks found                                            (gitleaks, whole history)
@@ -996,8 +996,8 @@ fault keeps its trace id.
 InReach/
 ├── api/                  the control plane, the schema of record, and every stage of the pipeline
 │   ├── margin/           ingest · facts · er · emails · retrieval · profile · generate · deliver · replies · ops
-│   ├── migrations/       13 forward-only migrations, frozen by hash
-│   └── tests/            74 test modules, run against a real Postgres
+│   ├── migrations/       14 forward-only migrations, frozen by hash
+│   └── tests/            75 test modules, run against a real Postgres
 ├── web/                  the React client and the five-rule design gate
 │   ├── src/screens/      s0-connect · s1-intake · s2-list · s3-profile · s4-review · s5-outbox · s8-settings
 │   └── visual/baselines/ the screenshots CI diffs, and this README shows
@@ -1013,7 +1013,7 @@ InReach/
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 38-table schema of record, 14 migrations, five ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop · about 39,300 lines of code and 26,900 of tests, across 74 test modules | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 38-table schema of record, 14 migrations, five ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop · about 40,500 lines of code and 27,600 of tests, across 75 test modules | §7, §11.13, Appendix B |
 | [web/](web/) | the React client (S0, S1, S2, S3, S4, S5, S8, the keymap registry, Search) and the five-rule CI design gate · 128 tests | §6, §6.6 |
 | [site/](site/) | the public site, built with Vite: the home page and its film, sign-in, early access, and the four legal documents rendered as pages | [24 · Deployment](docs/24-deployment.md) |
 | [data/seed/](data/seed/) | `india-startups.json`, the sample a fresh database starts with, and how it was built | [its README](data/seed/README.md) |
