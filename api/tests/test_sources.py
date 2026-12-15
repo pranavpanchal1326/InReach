@@ -41,11 +41,13 @@ def _feed(name: str) -> str:
 def test_all_four_sources_register_with_the_cadence_7_4_gives_them() -> None:
     """§7.4's table, as data. A cadence written in the document and not in the
     spec is a cadence that will not run."""
-    assert set(load_sources()) == {"dpiit", "mca", "rss_funding", "yc"}
+    assert set(load_sources()) == {"dpiit", "mca", "openings", "rss_funding", "yc"}
     hours = {k: spec_for(k).cadence.total_seconds() / 3600 for k in load_sources()}
     assert hours["rss_funding"] == 1
     assert hours["yc"] == 24
     assert hours["mca"] == hours["dpiit"] == 24 * 30
+    # Not §7.4's: openings is G4's board tier, and a role closes in days.
+    assert hours["openings"] == 6
 
 
 def test_every_source_declares_a_tier_from_7_3s_vocabulary() -> None:
@@ -55,6 +57,7 @@ def test_every_source_declares_a_tier_from_7_3s_vocabulary() -> None:
     assert tiers == {
         "dpiit": "registry",
         "mca": "registry",
+        "openings": "company_site",
         "rss_funding": "press",
         "yc": "aggregator",
     }

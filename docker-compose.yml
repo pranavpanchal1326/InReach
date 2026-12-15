@@ -128,6 +128,10 @@ services:
       # suite turns them off: bringing up a dev environment should not begin
       # by crawling somebody else's newsroom. Turn it on deliberately.
       INGEST_ENABLED: 'false'
+      # Except openings: it reads the job boards of the companies already in
+      # the database (YC job pages, and the boards their own sites link to),
+      # every six hours, so a role that closes leaves the list. No newsroom.
+      INGEST_SOURCES: ${INGEST_SOURCES:-openings}
       # `.env.example`'s switches, passed through. Compose reads `.env` only
       # to interpolate this file; a variable that is not named here never
       # reaches the container, so these were documented and inert. Empty

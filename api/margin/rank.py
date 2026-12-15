@@ -67,6 +67,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import math
+import re
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Any, Final
@@ -117,6 +118,7 @@ RECEPTIVITY: Final[dict[str, tuple[float, float, str]]] = {
     "in_the_news": (0.45, 21.0, "press mention"),
 }
 
+
 def affirms(predicate: str, obj: Any) -> bool:
     """False for a fact that records the *absence* of what its predicate names.
 
@@ -139,6 +141,32 @@ def _and(items: Sequence[str]) -> str:
     return f"{', '.join(items[:-1])} and {items[-1]}"
 
 
+#: Initial letters an acronym is read with a vowel sound: "an SDE", "an ML
+#: Engineer", "an HR Lead".
+_VOWEL_SOUNDING_LETTERS: Final = frozenset("AEFHILMNORSX")
+
+
+def with_article(noun: str) -> str:
+    """`a Founding Engineer`, `an Intern`, `an AI Engineer`, `an SDE`, `a UX Lead`.
+
+    By sound, as near as spelling allows: "a Intern" is the kind of slip that
+    makes a reader stop trusting the rest of the sentence. An acronym is read
+    letter by letter; a word is read as one, so a "u" that sounds like "you"
+    takes "a" ("a User Researcher", "a Unity Developer").
+    """
+    word = noun.strip()
+    if not word:
+        return word
+    head = re.split(r"[\s/,(-]", word, maxsplit=1)[0]
+    if len(head) > 1 and head.isupper():
+        vowel = head[0] in _VOWEL_SOUNDING_LETTERS
+    elif head[:1].lower() == "u":
+        vowel = not re.match(r"u(?:ni|s[aeu]|ti|r[aeio])", head, re.IGNORECASE)
+    else:
+        vowel = head[:1].lower() in "aeio" or head.lower().startswith(("hour", "honest", "heir"))
+    return f"{'an' if vowel else 'a'} {word}"
+
+
 def _age_text(days: int) -> str:
     """`today`, `yesterday`, `12 days ago`: how a reason says when."""
     if days <= 0:
@@ -155,6 +183,7 @@ RECEPTIVITY_UNAVAILABLE: Final[tuple[str, ...]] = (
     "changelog activity spike",
     "conference talk",
 )
+
 
 #: Receptivity saturates rather than summing without bound: four funding
 #: rounds in a month is not four times as receptive as one, and an unbounded
@@ -181,6 +210,11 @@ class Reason:
     text: str
     fact_id: str
     weight: float
+    #: Other facts this one sentence speaks for, each with its own weight: a
+    #: company's open roles are one reason on S2, and each role is still a
+    #: fact `generate.evidence` may cite. Not part of `as_dict`, because the
+    #: list shows the sentence and not what it summarises.
+    covers: tuple[tuple[str, float], ...] = ()
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -331,8 +365,15 @@ def capability_fit(
     otherwise.
 
     Abstains when either side names no technology. A company with no
-    `tech_csv` and no `uses_technology` fact has not stated a need, and the
-    honest answer to "does this match" is "there is nothing to match against".
+    `tech_csv`, no `uses_technology` fact and no open role has not stated a
+    need, and the honest answer to "does this match" is "there is nothing to
+    match against".
+
+    **A role is scored as a role.** The company's stack is one need and each
+    open role is another, and the axis is the best of them. Pooling eleven
+    roles into one denominator would score a backend engineer against the
+    union of a designer's, an analyst's and an ML engineer's needs — so the
+    more a company hired, the worse every applicant would fit it.
     """
     mine = {
         f["value"]
@@ -344,7 +385,7 @@ def capability_fit(
         return AxisScore(None, (), note="the profile names no skills")
 
     theirs: dict[str, list[dict[str, Any]]] = {}
-    # How the company wrote each skill ("B2B", "Fintech"), for the sentence.
+    # How the company wrote each skill ("Go", "Postgres"), for the sentence.
     # The canonical form is for matching; it is lower-case and reads as such.
     shown: dict[str, str] = {}
 
@@ -359,85 +400,293 @@ def capability_fit(
 
     for skill in skills_mod.skill_set((company or {}).get("tech_csv")):
         add(skill, None)
+    # The lines of work the résumé's own titles are in. Empty when it names
+    # none we can classify, and then no role is excluded for its family.
+    wanted = {
+        fam
+        for f in profile_store.live_fields(profile, kind="role")
+        if (fam := role_family(str(f.get("value") or "")))
+    }
+    roles: list[tuple[dict[str, Any], frozenset[str]]] = []
+    elsewhere = 0
     for fact in facts:
-        if fact["predicate"] not in {"uses_technology", "has_open_role"}:
+        if fact["predicate"] == "has_open_role":
+            obj = fact.get("object_json") if isinstance(fact.get("object_json"), dict) else {}
+            title = str(obj.get("title") or "")
+            if not is_a_role(title):
+                continue
+            family = role_family(title)
+            if wanted and family and family not in wanted:
+                # A sales role whose description mentions LLMs is not a match
+                # for an engineer who knows LLMs. Counted, so that a company
+                # hiring only in other lines of work scores zero, not "unknown".
+                elsewhere += 1
+                continue
+            need = _role_need(obj)
+            if need:
+                roles.append((fact, need))
             continue
-        obj = fact.get("object_json") or {}
-        raw: list[str] = []
-        if isinstance(obj, dict):
-            for key in ("tags", "technologies", "stack", "skills", "roles"):
-                value = obj.get(key)
-                if isinstance(value, list):
-                    raw.extend(str(x) for x in value)
-                elif isinstance(value, str):
-                    raw.append(value)
-            for key in ("title", "role", "value"):
-                if isinstance(obj.get(key), str):
-                    raw.append(obj[key])
-        elif isinstance(obj, list):
-            raw.extend(str(x) for x in obj)
-        elif isinstance(obj, str):
-            raw.append(obj)
-        for token in raw:
+        if fact["predicate"] != "uses_technology":
+            continue
+        for token in _object_tokens(fact.get("object_json")):
             parts = skills_mod.skill_set(token)
             for skill in parts:
                 add(skill, fact, token if len(parts) == 1 else "")
 
-    if not theirs:
+    if not theirs and not roles:
+        if elsewhere:
+            return AxisScore(
+                0.0, (), note=f"{elsewhere} open role(s), none in the résumé's line of work"
+            )
         return AxisScore(None, (), note="the company names no technology or role")
 
-    overlap = sorted(set(theirs) & mine)
-    if not overlap:
-        return AxisScore(0.0, (), note="no shared technology")
-
-    # One reason per *fact*, naming every skill it shares with the résumé.
-    # One per skill read badly ("They name b2b in Fintech, SaaS, B2B… · They
-    # name fintech in Fintech, SaaS, B2B…") and, worse, let a single tag list
-    # count as three of the reasons `MIN_REASONS_TO_RECOMMEND` asks for.
-    grouped: dict[str, tuple[dict[str, Any], list[str]]] = {}
-    for skill in overlap:
-        for fact in theirs[skill][:1]:
-            grouped.setdefault(fact["fact_id"], (fact, []))[1].append(shown.get(skill, skill))
     reasons: list[Reason] = []
-    for fact, names in grouped.values():
-        listed = _and(names)
-        if fact["predicate"] == "has_open_role":
-            text_ = (
-                f"They are hiring: {_object_text(fact['predicate'], fact.get('object_json'))}"
-                f" — and {listed} {'is' if len(names) == 1 else 'are'} on your résumé."
+    stack_value = 0.0
+    note = None
+    stack_overlap = sorted(set(theirs) & mine)
+    if stack_overlap:
+        stack_value = len(stack_overlap) / len(theirs)
+        # One reason per *fact*, naming every skill it shares with the résumé.
+        # One per skill read badly ("They name go in Go, Postgres, Rust… ·
+        # They name postgres in Go, Postgres, Rust…") and, worse, let a single
+        # tag list count as three of the reasons `MIN_REASONS_TO_RECOMMEND`
+        # asks for.
+        grouped: dict[str, tuple[dict[str, Any], list[str]]] = {}
+        for skill in stack_overlap:
+            for fact in theirs[skill][:1]:
+                grouped.setdefault(fact["fact_id"], (fact, []))[1].append(shown.get(skill, skill))
+        for fact, names in grouped.values():
+            reasons.append(
+                Reason(
+                    axis="fit",
+                    text=(
+                        f"They list {_and(names)}, and your résumé has "
+                        f"{'it' if len(names) == 1 else 'them'} too."
+                    )[:300],
+                    fact_id=fact["fact_id"],
+                    weight=round(len(names) / len(theirs), 4),
+                )
             )
-        else:
-            text_ = (
-                f"They list {listed}, and your résumé has "
-                f"{'it' if len(names) == 1 else 'them'} too."
+        if not reasons:
+            # The overlap came entirely from `company.tech_csv`, which is a
+            # column and not a fact, so there is no `fact_id` to bind a reason
+            # to. The score stands — the overlap is real — and the note says
+            # why no sentence came with it, because a sentence that cites a
+            # column cannot be defended if the founder asks where it came from.
+            note = (
+                "the overlap is from company.tech_csv, which carries no fact_id; "
+                "no citable sentence"
             )
+
+    # The role the résumé covers best. Ties go to the role that asks more of
+    # it, because "4 of 5" says more about a match than "1 of 1".
+    best: tuple[float, int, dict[str, Any], list[str]] | None = None
+    for fact, need in roles:
+        shared = sorted(need & mine)
+        if not shared:
+            continue
+        share = len(shared) / len(need)
+        if best is None or (share, len(shared)) > (best[0], best[1]):
+            best = (share, len(shared), fact, shared)
+    role_value = 0.0
+    if best is not None:
+        role_value, _, fact, shared = best
+        title = _object_text(fact["predicate"], fact.get("object_json"))
         reasons.append(
             Reason(
                 axis="fit",
-                text=text_[:300],
+                text=(
+                    f"They are hiring {hiring_phrase(title)}, and {_and(shared)} "
+                    f"{'is' if len(shared) == 1 else 'are'} on your résumé."
+                )[:300],
                 fact_id=fact["fact_id"],
-                weight=round(len(names) / len(theirs), 4),
+                weight=round(role_value, 4),
             )
         )
 
-    value = len(overlap) / len(theirs)
-    note = None
-    if not reasons:
-        # The overlap came entirely from `company.tech_csv`, which is a column
-        # and not a fact, so there is no `fact_id` to bind a reason to. The
-        # score stands — the overlap is real — and the note says why no
-        # sentence came with it, because a sentence that cites a column cannot
-        # be defended if the founder asks where it came from.
-        note = (
-            "the overlap is from company.tech_csv, which carries no fact_id; "
-            "no citable sentence"
-        )
+    value = max(stack_value, role_value)
+    if value == 0.0:
+        return AxisScore(0.0, (), note="no shared technology")
     return AxisScore(min(1.0, value), tuple(reasons), note=note)
+
+
+def _object_tokens(obj: Any) -> list[str]:
+    """The skill-bearing strings of a fact's object, in the shapes sources use."""
+    raw: list[str] = []
+    if isinstance(obj, dict):
+        for key in ("tags", "technologies", "stack", "skills", "roles"):
+            value = obj.get(key)
+            if isinstance(value, list):
+                raw.extend(str(x) for x in value)
+            elif isinstance(value, str):
+                raw.append(value)
+        for key in ("role", "value"):
+            if isinstance(obj.get(key), str):
+                raw.append(obj[key])
+    elif isinstance(obj, list):
+        raw.extend(str(x) for x in obj)
+    elif isinstance(obj, str):
+        raw.append(obj)
+    return raw
+
+
+def _role_need(obj: Any) -> frozenset[str]:
+    """What one open role asks for: its tags, and the skills its title names.
+
+    The title is mined, not split. "Senior Full Stack Engineer" names
+    `fullstack` and nothing else; split as a skills line it would be one
+    skill nobody's résumé has, and it would sit in every role's denominator.
+    """
+    need: set[str] = set()
+    for token in _object_tokens(obj):
+        need |= skills_mod.skill_set(token)
+    if isinstance(obj, dict) and isinstance(obj.get("title"), str):
+        need |= skills_mod.mine(obj["title"])
+    return frozenset(need)
+
+
+#: Lines of work, by the words a job title uses for them, checked in order:
+#: "Product Engineer" is engineering and "Product Manager" is product, so
+#: product's narrow pattern goes first and engineering's broad one second.
+_FAMILIES: Final[tuple[tuple[str, re.Pattern[str]], ...]] = tuple(
+    (name, re.compile(pattern, re.IGNORECASE))
+    for name, pattern in (
+        ("product", r"\bproduct (?:manager|owner|lead|head)\b|\bprogram manager\b|\bpm\b"),
+        (
+            "engineering",
+            r"engineer|developer|\bsde\b|\bsdet\b|programmer|devops|\bsre\b|architect"
+            r"|full[- ]?stack|back[- ]?end|front[- ]?end|\bml\b|machine learning|\bai\b"
+            r"|data scien|scientist|technical staff|tech lead|software|firmware|embedded"
+            r"|\bqa\b|android|\bios\b|python|\bjava\b|research",
+        ),
+        ("design", r"design|\bux\b|\bui\b"),
+        (
+            "gtm",
+            r"sales|account (?:executive|manager)|business development|\bbdr\b|\bsdr\b"
+            r"|\bgtm\b|go[- ]to[- ]market|partnership|customer success|growth|marketing"
+            r"|brand|community",
+        ),
+        (
+            "operations",
+            r"operations|\bops\b|admin|\bhr\b|human resources|recruit|talent|finance"
+            r"|accountant|accounting|legal|compliance|customer care|support|executive"
+            r"|advisor|relationship manager|valuation|chief of staff|founders? office",
+        ),
+    )
+)
+
+#: Postings that are a door rather than a role: they name no work to match.
+_NOT_A_ROLE: Final = re.compile(
+    r"^\s*(?:open|general|spontaneous)\s+application\b|^\s*don'?t see", re.IGNORECASE
+)
+
+
+def role_family(title: str) -> str | None:
+    """The line of work a job title is in, or None when it does not say.
+
+    Used so that a developer's fit is not scored against a sales role whose
+    description mentions LLMs. None is "unknown", not "no family": an unknown
+    title is still scored, because excluding what we cannot classify would
+    hide real matches to save us from a few wrong ones.
+    """
+    for name, pattern in _FAMILIES:
+        if pattern.search(title or ""):
+            return name
+    return None
+
+
+def is_a_role(title: str) -> bool:
+    """False for "Open Application" and the like."""
+    return bool((title or "").strip()) and not _NOT_A_ROLE.search(title)
+
+
+#: Words that make a title name a person, so it takes an article ("an
+#: Intern"). A title without one names a team ("IT & Compliance Operations"),
+#: and "hiring an IT & Compliance Operations" is not English.
+_PERSON_NOUNS: Final = frozenset(
+    [
+        "engineer",
+        "engineers",
+        "developer",
+        "developers",
+        "manager",
+        "lead",
+        "intern",
+        "interns",
+        "designer",
+        "scientist",
+        "analyst",
+        "associate",
+        "executive",
+        "head",
+        "director",
+        "officer",
+        "architect",
+        "specialist",
+        "consultant",
+        "advisor",
+        "representative",
+        "coordinator",
+        "administrator",
+        "recruiter",
+        "partner",
+        "writer",
+        "researcher",
+        "owner",
+        "sdet",
+        "sde",
+        "vp",
+        "president",
+        "accountant",
+        "operator",
+        "technician",
+        "staff",
+        "member",
+        "programmer",
+        "strategist",
+        "marketer",
+        "editor",
+        "agent",
+        "counsel",
+        "expert",
+        "generalist",
+        "trainee",
+        "apprentice",
+        "fellow",
+        "principal",
+        "founding",
+        "cto",
+        "ceo",
+        "coo",
+        "cfo",
+        "hacker",
+        "tester",
+    ]
+)
+
+
+def hiring_phrase(title: str) -> str:
+    """What follows "hiring": `an Intern`, or `for IT & Compliance Operations`."""
+    words = {w.casefold() for w in re.findall(r"[A-Za-z]+", title)}
+    return with_article(title) if words & _PERSON_NOUNS else f"for {title.strip()}"
+
+
+def _named_role(title: str) -> str:
+    """A title in a list: `a Valuation Lead`, or `IT & Compliance Operations`."""
+    words = {w.casefold() for w in re.findall(r"[A-Za-z]+", title)}
+    return with_article(title) if words & _PERSON_NOUNS else title.strip()
 
 
 # ════════════════════════════════════════════════════════════════════════
 # axis 2 — warrant
 # ════════════════════════════════════════════════════════════════════════
+
+
+#: Skills too broad for a project to be "about" what a company needs: every
+#: AI project shares "ai" with every AI role, which says nothing.
+_TOO_BROAD_TO_WARRANT: Final = frozenset(
+    {"ai", "backend", "frontend", "fullstack", "web", "mobile", "cloud", "api"}
+)
 
 
 # The shortest string allowed to establish a shared repository in `warrant`'s
@@ -643,10 +892,9 @@ def warrant(
         reasons.append(
             Reason(
                 axis="warrant",
-                text=(
-                    f"They have commits in {target}, which is also in your "
-                    f"own work ({shared})."
-                )[:300],
+                text=(f"They have commits in {target}, which is also in your own work ({shared}).")[
+                    :300
+                ],
                 fact_id=fact["fact_id"],
                 weight=0.25,
             )
@@ -677,29 +925,39 @@ def warrant(
         for fact in facts:
             if fact["predicate"] not in {"has_open_role", "uses_technology"}:
                 continue
-            need = skills_mod.skill_set(
-                _object_text(fact["predicate"], fact.get("object_json"))
-            )
+            obj = fact.get("object_json") if isinstance(fact.get("object_json"), dict) else {}
+            if fact["predicate"] == "has_open_role":
+                title = str(obj.get("title") or "")
+                if not is_a_role(title):
+                    continue
+                need = _role_need(obj) - _TOO_BROAD_TO_WARRANT
+            else:
+                title = ""
+                need = (
+                    frozenset(s for t in _object_tokens(obj) for s in skills_mod.skill_set(t))
+                    - _TOO_BROAD_TO_WARRANT
+                )
             if not need:
                 continue
             for artefact in artefacts:
-                slug = str(artefact.get("value", "")).rsplit("/", 1)[-1]
-                if not slug or len(slug) < 3:
+                name = str(artefact.get("value", "")).strip()
+                # Whole words of the artefact's name, not letters inside it:
+                # containment found "ai" in "Companion" and "go" in "Google".
+                shared = sorted(skills_mod.mine(name.replace("-", " ").replace("_", " ")) & need)
+                if not shared:
                     continue
-                if any(tok in slug.casefold() for tok in need):
-                    reasons.append(
-                        Reason(
-                            axis="warrant",
-                            text=(
-                                f"You published {artefact['value']}, which is about "
-                                f"{_object_text(fact['predicate'], fact.get('object_json'))}."
-                            )[:300],
-                            fact_id=fact["fact_id"],
-                            weight=0.25,
-                        )
-                    )
-                    hits += 0.25
-                    break
+                said = _and(shared)
+                text_ = (
+                    f"You built {name}, which uses {said}, and their "
+                    f"{title} role asks for {'it' if len(shared) == 1 else 'them'}."
+                    if title
+                    else f"You built {name}, which uses {said}, and so do they."
+                )
+                reasons.append(
+                    Reason(axis="warrant", text=text_[:300], fact_id=fact["fact_id"], weight=0.25)
+                )
+                hits += 0.25
+                break
             if hits >= 1.0:
                 break
 
@@ -721,7 +979,10 @@ def warrant(
 
 
 def receptivity(
-    facts: Sequence[dict[str, Any]], *, today: date | None = None
+    facts: Sequence[dict[str, Any]],
+    *,
+    today: date | None = None,
+    company: str | None = None,
 ) -> AxisScore:
     """Is now the moment? §7.7's decaying sum, saturated into 0–1.
 
@@ -736,11 +997,27 @@ def receptivity(
     total = 0.0
     looked_for = 0
 
+    # A company's open roles are one event — "they are hiring" — and not one
+    # per listing. Summed, a company with nine listings outscored one that
+    # had just raised, and S2 printed nine reasons that said the same thing.
+    # The freshest role carries the weight; the rest are named in its reason.
+    # Known roles also make a directory's "hiring" flag redundant.
+    roles = sorted(
+        (f for f in facts if f["predicate"] == "has_open_role" and _dated(f) is not None),
+        key=lambda f: _dated(f) or today,
+        reverse=True,
+    )
+    lead_role = roles[0]["fact_id"] if roles else None
+
     for fact in facts:
         row = RECEPTIVITY.get(fact["predicate"])
         if row is None:
             continue
         looked_for += 1
+        if fact["predicate"] == "has_open_role" and fact["fact_id"] != lead_role:
+            continue
+        if fact["predicate"] == "is_hiring" and roles:
+            continue
         if not affirms(fact["predicate"], fact.get("object_json")):
             # Looked for and found absent: the axis measured it, so it is not
             # an abstention, and it adds nothing.
@@ -761,15 +1038,23 @@ def receptivity(
             total += decayed
             continue
         total += decayed
+        said = (
+            _hiring_text(roles, company)
+            if fact["fact_id"] == lead_role
+            else fact.get("evidence_span")
+            or f"{event.capitalize()}: {_object_text(fact['predicate'], fact.get('object_json'))}."
+        )
+        covers: tuple[tuple[str, float], ...] = ()
+        if fact["fact_id"] == lead_role:
+            covers = tuple(
+                (str(r["fact_id"]), round(weight * math.exp(-_days_old(r, today) / tau), 4))
+                for r in roles[1:]
+            )
         reasons.append(
             Reason(
                 axis="receptivity",
-                text=(
-                    fact.get("evidence_span")
-                    or f"{event.capitalize()}: "
-                    f"{_object_text(fact['predicate'], fact.get('object_json'))}."
-                )[:300]
-                + f" ({_age_text(int(age))})",
+                text=said[:300] + f" ({_age_text(int(age))})",
+                covers=covers,
                 fact_id=fact["fact_id"],
                 weight=round(decayed, 4),
             )
@@ -785,6 +1070,56 @@ def receptivity(
             ),
         )
     return AxisScore(_saturate(total), tuple(reasons))
+
+
+def _days_old(fact: dict[str, Any], today: date) -> float:
+    when = _dated(fact)
+    return max(0.0, float((today - when).days)) if when else 0.0
+
+
+def _dated(fact: dict[str, Any]) -> date | None:
+    valid_from = fact.get("valid_from")
+    if isinstance(valid_from, datetime):
+        return valid_from.date()
+    return valid_from if isinstance(valid_from, date) else None
+
+
+#: Where a role was listed, as a reason says it. The keys are `openings`'s
+#: board names; rank does not import an ingest source to read them.
+_BOARD_WORDS: Final[dict[str, str]] = {
+    "yc": "its Y Combinator job page",
+    "ashby": "its Ashby job board",
+    "lever": "its Lever job board",
+    "greenhouse": "its Greenhouse job board",
+}
+
+
+def _hiring_text(roles: Sequence[dict[str, Any]], company: str | None) -> str:
+    """One sentence for all of a company's open roles, newest first.
+
+    "Coulomb AI is hiring a Senior Backend Engineer (Bangalore), listed on its
+    Y Combinator job page." for one; for more, the count and two titles:
+    "Landeed has 9 open roles on its Y Combinator job page, among them a
+    Valuation Lead and a Property Advisor."
+    """
+    objs = [r.get("object_json") if isinstance(r.get("object_json"), dict) else {} for r in roles]
+    titles = [str(o.get("title") or "").strip() for o in objs]
+    titles = [t for t in dict.fromkeys(titles) if is_a_role(t)]
+    who = company or "They"
+    boards = {str(o.get("board") or "") for o in objs}
+    where = _BOARD_WORDS.get(next(iter(boards)), "") if len(boards) == 1 else ""
+    if len(titles) <= 1:
+        if not titles:
+            return str(roles[0].get("evidence_span") or f"{who} is hiring.")
+        loc = str(objs[0].get("location") or "").strip()
+        return (
+            f"{who} is hiring {hiring_phrase(titles[0])}"
+            + (f" ({loc})" if loc else "")
+            + (f", listed on {where}." if where else ".")
+        )
+    named = _and([_named_role(t) for t in titles[:2]])
+    on = f" on {where}" if where else ""
+    return f"{who} has {len(titles)} open roles{on}, among them {named}."
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -819,16 +1154,14 @@ def score_person(
     today: date | None = None,
 ) -> Scored:
     """Score one (profile, person) pair on all three axes."""
-    context = (
-        session.execute(_PERSON_CONTEXT, {"people": [person_id]}).mappings().first()
-    )
+    context = session.execute(_PERSON_CONTEXT, {"people": [person_id]}).mappings().first()
     ctx = dict(context) if context else {}
     entities = [e for e in (ctx.get("person_entity"), ctx.get("company_entity")) if e]
     facts = live_facts(session, [str(e) for e in entities])
 
     axis_fit = capability_fit(profile, ctx, facts)
     axis_warrant = warrant(profile, ctx, facts)
-    axis_receptivity = receptivity(facts, today=today)
+    axis_receptivity = receptivity(facts, today=today, company=ctx.get("company_name"))
     blended, abstentions = fuse(axis_fit, axis_warrant, axis_receptivity)
 
     return Scored(
@@ -892,7 +1225,7 @@ def score_many(
                 facts.extend(by_entity.get(str(entity), ()))
         axis_fit = capability_fit(profile, ctx, facts)
         axis_warrant = warrant(profile, ctx, facts)
-        axis_receptivity = receptivity(facts, today=today)
+        axis_receptivity = receptivity(facts, today=today, company=ctx.get("company_name"))
         blended, abstentions = fuse(axis_fit, axis_warrant, axis_receptivity)
         out.append(
             Scored(
@@ -999,8 +1332,7 @@ def sent_letters_for_fitting(session: Session) -> dict[str, int]:
     so" is checkable from outside rather than being a comment in this file.
     """
     sent = int(
-        session.execute(text("SELECT count(*) FROM draft WHERE state = 'sent'")).scalar_one()
-        or 0
+        session.execute(text("SELECT count(*) FROM draft WHERE state = 'sent'")).scalar_one() or 0
     )
     return {
         "sent_letters": sent,

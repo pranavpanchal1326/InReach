@@ -15,6 +15,45 @@ does not).
 
 In progress. No exit report yet, so nothing here is closed.
 
+- **Fit was zero for everyone, and now reads real openings.** Measured on the
+  seeded stack: 234 of 234 scored rows had a fit of 0.000. YC's tags
+  ("SaaS", "B2B") were filed as each company's technology, so a résumé's
+  "python" never met anything. Three changes:
+  - *YC tags are categories.* `yc-v2` files them as `operates_in` and leaves
+    `tech_csv` empty; migration 0014 retracts the 125 facts `yc-v1` wrote.
+  - *Openings, kept current.* A new source, `openings`, reads each company's
+    YC job page and any Ashby, Lever or Greenhouse board its own site links
+    to (never one found by guessing a name), every six hours. Each role
+    lands as `has_open_role` with the skills its description names; a role
+    the board stops listing is retracted. On 2026-12-15, 29 of the 131
+    seeded companies listed 191 roles on YC. Compose schedules it through
+    the new `INGEST_SOURCES`, with `INGEST_ENABLED` still off.
+  - *Fit scores the best role*, not the union of every role a company lists,
+    and its reason names the role ("They are hiring a DevOps Engineer, and
+    docker and kubernetes are on your résumé").
+  - *A company's open roles are one hiring signal.* Summed per listing, nine
+    roles outscored a funding round, S2 printed nine near-identical reasons,
+    and those reasons counted toward the two a row needs to be recommended.
+    The freshest role now carries the weight and one sentence names the rest
+    ("Landeed has 9 open roles on its Y Combinator job page, among them a
+    Valuation Lead and a Property Advisor"); the directory's "hiring" flag
+    adds nothing once roles are known. Fewer rows clear the bar, and the ones
+    that do have two different reasons rather than one said nine times.
+  - *"a Intern" is "an Intern".* Reasons choose the article by sound,
+    acronyms included ("an SDE", "a UX Lead"), and a title that names a team
+    is hired *for* ("hiring for IT & Compliance Operations").
+  - *A role is matched in the résumé's line of work.* A developer was matched
+    to a Sales Manager whose description mentioned LLMs. Titles are sorted
+    into engineering, product, design, GTM and operations, and a role outside
+    the families the résumé's own titles are in is not scored; a title that
+    fits none is still scored. "Open Application" is not a role.
+  - *A project warrants a letter by a skill it shares, said plainly.*
+    Warrant matched letters inside a project's name ("ai" in "Companion")
+    and wrote "You published ORBY…, which is about Product Manager - AI". It
+    now matches whole skills, ignores ones too broad to mean anything ("ai",
+    "backend"), and says which: "You built kafka-stream-replayer, which uses
+    apache kafka, and their Backend Engineer role asks for it."
+
 - **Seven defects found by driving the composed stack in a browser**, each
   invisible to the suites because none of them signs out, loses the network,
   or presses a key the interface advertises:

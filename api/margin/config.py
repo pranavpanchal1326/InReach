@@ -111,6 +111,14 @@ class Settings(BaseSettings):
     That is the useful shape for a dev machine too — nothing happens unless you
     ask for it."""
 
+    ingest_sources: str = Field("", alias="INGEST_SOURCES")
+    """Source keys scheduled even when `INGEST_ENABLED` is off, comma-separated.
+
+    Compose sets `openings`: that source reads the job boards of companies the
+    database already holds, so it is how a dev stack's openings stay current,
+    and it opens no newsroom. Empty — the default, and the suite's value —
+    schedules nothing extra."""
+
     # ── M3, retrieval (§7.6) ───────────────────────────────────────────
     embed_provider: str = Field("hashing", alias="EMBED_PROVIDER")
     """`bge` or `hashing`. §7.6 specifies `bge`; the default here is

@@ -131,6 +131,7 @@ _SOURCE_OFFSETS: Final[dict[str, timedelta]] = {
     "yc": timedelta(hours=2, minutes=20),
     "mca": timedelta(hours=3, minutes=40),
     "dpiit": timedelta(hours=4, minutes=50),
+    "openings": timedelta(minutes=50),
 }
 
 
@@ -156,9 +157,16 @@ def source_cadences() -> tuple[Cadence, ...]:
     from margin.config import settings
     from margin.ingest import REGISTRY, load_sources
 
-    if not settings().ingest_enabled:
+    cfg = settings()
+    # `INGEST_SOURCES` names sources that run even with ingest off — compose
+    # sets `openings`, which reads boards of companies already held and opens
+    # no newsroom. A key nobody registered is ignored rather than raised:
+    # the registry's own list is what `/ingest/status` reports against.
+    allowed = {k.strip() for k in cfg.ingest_sources.split(",") if k.strip()}
+    if not cfg.ingest_enabled and not allowed:
         return ()
     load_sources()
+    keys = sorted(REGISTRY) if cfg.ingest_enabled else sorted(allowed & set(REGISTRY))
     return tuple(
         Cadence(
             source_key=spec.key,
@@ -167,7 +175,7 @@ def source_cadences() -> tuple[Cadence, ...]:
             offset=_SOURCE_OFFSETS.get(spec.key, timedelta()),
             payload=json.dumps({"source_key": spec.key}),
         )
-        for spec in (REGISTRY[k] for k in sorted(REGISTRY))
+        for spec in (REGISTRY[k] for k in keys)
     )
 
 

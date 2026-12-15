@@ -1013,7 +1013,7 @@ InReach/
 
 | Tree | Holds | Specified by |
 | --- | --- | --- |
-| [api/](api/) | the control plane (`POST /tick`), the 38-table schema of record, 13 migrations, four ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop · about 39,300 lines of code and 26,900 of tests, across 74 test modules | §7, §11.13, Appendix B |
+| [api/](api/) | the control plane (`POST /tick`), the 38-table schema of record, 14 migrations, five ingest adapters, the fact ledger, entity resolution, generation and its gate stack, the send path, the reply loop · about 39,300 lines of code and 26,900 of tests, across 74 test modules | §7, §11.13, Appendix B |
 | [web/](web/) | the React client (S0, S1, S2, S3, S4, S5, S8, the keymap registry, Search) and the five-rule CI design gate · 128 tests | §6, §6.6 |
 | [site/](site/) | the public site, built with Vite: the home page and its film, sign-in, early access, and the four legal documents rendered as pages | [24 · Deployment](docs/24-deployment.md) |
 | [data/seed/](data/seed/) | `india-startups.json`, the sample a fresh database starts with, and how it was built | [its README](data/seed/README.md) |

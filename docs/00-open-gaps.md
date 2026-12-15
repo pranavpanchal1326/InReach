@@ -372,3 +372,22 @@ to put the thread back in front of them on the right day. Composing a
 follow-up needs a draft bound to the *earlier conversation* rather than to
 public facts, which is a §7.9 question — what warrants a second letter — and
 not a scheduling one.
+
+## Status of G4 (2026-12-15)
+
+**Half closed, by the boards that already publish roles in a form a program can
+read.** `margin.ingest.sources.openings` reads each company's YC job page and
+any Ashby, Lever or Greenhouse board its own site links to, every six hours,
+and lands each role as `has_open_role` with the skills its description names.
+A role the board stops listing is retracted. Measured on the 131 seeded
+companies: 29 list 191 roles on YC, and 2 more link an ATS board.
+
+What this did not close, stated so the half is not read as the whole:
+
+- **A careers page of the company's own** (27 of the 131) is not read. That
+  is the LLM-extraction tier this gap describes, and it is still undesigned.
+- **Keka, Darwinbox and Zoho Recruit** boards (6 of the 131 link one) have no
+  public listing format this module reads.
+- **A board is never found by guessing its name.** Guessing `apollo` on Ashby
+  finds 28 roles at a different Apollo. A board counts only when the
+  company's own page links to it, which costs recall and is the right trade.

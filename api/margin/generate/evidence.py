@@ -500,9 +500,15 @@ def select(
     # open role is relevant whether or not the sender's résumé matches it.
     by_fact: dict[str, rank.Reason] = {}
     for reason in reasons:
-        prior = by_fact.get(reason.fact_id)
-        if prior is None or reason.weight > prior.weight:
-            by_fact[reason.fact_id] = reason
+        # One sentence can speak for several facts — a company's open roles
+        # are one reason — and each of them is as relevant as it was alone.
+        spoken = [(reason.fact_id, reason.weight), *reason.covers]
+        for fact_id, weight in spoken:
+            prior = by_fact.get(fact_id)
+            if prior is None or weight > prior.weight:
+                by_fact[fact_id] = dataclasses.replace(
+                    reason, fact_id=fact_id, weight=weight, covers=()
+                )
 
     banned = [b.strip().casefold() for b in never_mention if b and b.strip()]
     warrants = {w for w in warrant_fact_ids if w}
@@ -538,14 +544,15 @@ def select(
                 WARRANT_RELEVANCE
                 if fact["fact_id"] in warrants
                 else round(
-                    RELEVANCE_WITH_REASON
-                    + RELEVANCE_REASON_RANGE * min(1.0, best_reason.weight),
+                    RELEVANCE_WITH_REASON + RELEVANCE_REASON_RANGE * min(1.0, best_reason.weight),
                     4,
                 )
                 if best_reason
                 else RELEVANCE_WITHOUT_REASON
             ),
-            specificity=_idf(index.get((fact["predicate"], _canonical(fact.get("object_json"))), 1), total),
+            specificity=_idf(
+                index.get((fact["predicate"], _canonical(fact.get("object_json"))), 1), total
+            ),
             recency=_recency(fact["predicate"], fact.get("valid_from"), today),
             provenance=_provenance(fact.get("source_kind"), fact.get("evidence_span") or ""),
             reason=best_reason.text if best_reason else None,
