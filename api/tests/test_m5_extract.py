@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import hashlib
 
+import pytest
+
 from margin.profile import skills
 from margin.profile.extract import FIELD_KINDS, extract_resume
 from tests.world import RESUME
@@ -228,3 +230,75 @@ def test_a_bracketed_range_does_not_cut_the_institution() -> None:
     """The ` - ` inside `(2018 - 2022)` is not a clause separator."""
     ex = extract_resume(BRACKETED)
     assert [f.value for f in ex.by_kind("institution")] == ["IIT Bombay"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "skill"),
+    [
+        ("Tools & Cloud: Docker", "docker"),
+        ("Frameworks: React", "react"),
+        ("Databases:  Postgres", "postgresql"),
+        # A colon with no space after it is part of a name, and stays.
+        ("node:alpine", "node:alpine"),
+    ],
+)
+def test_a_second_lists_label_left_on_its_first_value_is_dropped(raw: str, skill: str) -> None:
+    """A PDF's text can put two labelled lists on one line ("Tailwind CSS
+    Tools & Cloud: Docker, Git"): the line-start label is dropped by the
+    extractor, and the second one was kept as "tools & cloud: docker", so
+    the ranker never saw Docker. Fixed where every skill is read, so a
+    résumé already stored is repaired too."""
+    assert skills.normalise_skill(raw) == skill
+
+
+#: Two shapes a real PDF résumé produced, as `POST /profile/document` now
+#: returns them: a title that ends in a full stop over its own dates, and a
+#: link label left on a line of its own at the end of a project.
+PUNCTUATED = """Meera Kulkarni
+meera.kulkarni@example.invalid
+
+PROJECTS
+Ledgerline Reconciliation Engine | Python, FastAPI, PostgreSQL
+• Matched bank statements against invoices with a rules engine.
+[GitHub]
+Tideway Offline Notes App | TypeScript, React
+• Synced notes between devices without a server.
+Demo
+
+EXPERIENCE
+Northwind Analytics Pvt. Ltd. | Data Engineering Intern.
+Jun 2025 – Aug 2025
+• Wrote the nightly load that replaced a spreadsheet.
+"""
+
+
+def test_a_title_ending_in_a_full_stop_keeps_its_employer_and_role() -> None:
+    """The full stop after `Intern` made the line fail the title test, so the
+    date range below it was read as a position of its own: a period with no
+    employer and no role. A line that is not a bullet, with nothing but a date
+    range under it, is a title however it is punctuated."""
+    ex = extract_resume(PUNCTUATED)
+    assert "Northwind Analytics Pvt. Ltd." in {f.value for f in ex.by_kind("employer")}
+    # The role loses the closing full stop; the employer keeps its own.
+    assert "Data Engineering Intern" in {f.value for f in ex.by_kind("role")}
+    assert "Jun 2025 – Aug 2025" in {f.value for f in ex.by_kind("employment_period")}
+    for field in ex.fields:
+        start, end = field.span
+        assert PUNCTUATED[start:end] == field.quote
+
+
+def test_a_bullet_sentence_over_a_date_is_still_not_a_title() -> None:
+    """The relaxation above is for title lines only. A bullet that names a
+    role and ends in a full stop is a sentence about the job, and a date line
+    under it does not make it one."""
+    text = "EXPERIENCE\n• Mentored a junior software engineer.\n2023 - 2024\n"
+    assert not extract_resume(text).by_kind("role")
+
+
+@pytest.mark.parametrize("label", ["[GitHub]", "Demo", "(Code)", "[Live Demo]", "Repository"])
+def test_a_link_label_in_a_projects_section_is_not_a_project(label: str) -> None:
+    """`[GitHub]` marks where a project's link was. Read as a project name,
+    it is the one artefact a letter could cite that the person never made."""
+    text = PUNCTUATED.replace("Demo\n", f"{label}\n").replace("[GitHub]\n", f"{label}\n")
+    names = {f.value for f in extract_resume(text).by_kind("artefact")}
+    assert names == {"Ledgerline Reconciliation Engine", "Tideway Offline Notes App"}

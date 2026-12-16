@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 
 from margin.generate import compose as compose_mod
 from margin.generate import gates as gates_mod
+from margin.generate import sender as sender_mod
 from margin.generate import store as draft_store
 from margin.profile import store as profile_store
 
@@ -163,8 +164,13 @@ def composition_of(stored: dict[str, Any]) -> compose_mod.Composition:
 
 def gate_inputs(
     session: Session, *, user_id: str, person_id: str
-) -> tuple[list[dict[str, Any]], tuple[str, ...], dict[str, Any]]:
-    """The facts, the never-mention list and the voice a draft is gated against.
+) -> tuple[list[dict[str, Any]], tuple[str, ...], dict[str, Any], sender_mod.Sender]:
+    """The facts, the never-mention list, the voice and the sender a draft is
+    gated against.
+
+    The sender is the same material generation held the draft to, so a letter
+    that passed G1 with "I built NEMESIS" in it is not held on re-gate for
+    the same sentence.
 
     The never-mention list is the profile's **and** the settings', the same
     union generation uses. The re-gate path used to read the profile's alone,
@@ -188,7 +194,12 @@ def gate_inputs(
             [*(constraints.get("never_mention") or ()), *(user.get("never_mention") or ())]
         )
     )
-    return facts, never_mention, profile.get("voice") or {}
+    sender = sender_mod.from_profile(
+        profile,
+        display_name=user.get("display_name") or None,
+        signature=user.get("signature"),
+    ).addressed_to(recipient.get("person_name"), recipient.get("company_name"))
+    return facts, never_mention, profile.get("voice") or {}, sender
 
 
 def regate(
@@ -203,9 +214,15 @@ def regate(
     stored = draft_store.read_draft(session, draft_id)
     if stored is None:
         return None
-    facts, never_mention, voice = gate_inputs(session, user_id=user_id, person_id=person_id)
+    facts, never_mention, voice, sender = gate_inputs(
+        session, user_id=user_id, person_id=person_id
+    )
     report = gates_mod.run(
-        composition_of(stored), facts=facts, never_mention=never_mention, voice=voice
+        composition_of(stored),
+        facts=facts,
+        never_mention=never_mention,
+        voice=voice,
+        sender=sender,
     )
     session.execute(_CLEAR_GATES, {"d": draft_id, "gates": list(_RUN_GATES)})
     draft_store._write_gates(session, draft_id, report.verdicts)

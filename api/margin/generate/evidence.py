@@ -62,7 +62,7 @@ from __future__ import annotations
 import dataclasses
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from statistics import median
 from typing import Any, Final
@@ -77,6 +77,11 @@ MAX_FACTS: Final = 8
 
 #: docs/06's diversification rule, verbatim.
 MAX_PER_PREDICATE: Final = 2
+
+#: The ranker's axes whose reasons are about this sender, not the company:
+#: "your résumé has them", "you built X", "you both worked at Y". Receptivity
+#: ("they have 4 open roles") is true of everyone who writes to them.
+SENDER_AXES: Final = frozenset({"fit", "warrant"})
 
 #: docs/06 ②: "fewer than two facts clear `strong`" is a refusal.
 MIN_STRONG_FACTS: Final = 2
@@ -251,6 +256,14 @@ class Candidate:
     strong: bool = False
     selected: bool = False
     dropped_for: str | None = None
+    #: The ranker found something in this fact about *this* sender: a fit or
+    #: warrant reason, or an open role whose need the résumé meets. Shown to
+    #: the model as `fits_sender`, so it writes about the role that fits.
+    fits: bool = False
+    #: For choosing between facts of equal score, and nothing else: how well
+    #: this one fits the sender (`rank.RoleFit.order`, or above it for a fact
+    #: the ranker wrote a reason about). 0.0 says nothing either way.
+    fit: float = 0.0
 
     @property
     def score(self) -> float:
@@ -280,6 +293,7 @@ class Candidate:
             "selected": self.selected,
             "dropped_for": self.dropped_for,
             "reason": self.reason,
+            "fits_sender": self.fits,
         }
 
 
@@ -457,6 +471,109 @@ def _provenance(source_kind: str | None, evidence_span: str) -> float:
     return base
 
 
+#: Predicates whose `evidence_span` is a fixed-width window rather than a
+#: sentence. `classify.classify` cuts sector evidence at forty characters
+#: either side of the match, so the span starts and ends mid-word —
+#: "rward-deployed engineers. Lab0 builds agentic systems that automate this
+#: layer, compr" — and a composer handed that copies it.
+WINDOWED: Final[frozenset[str]] = frozenset({"focus_sector"})
+
+_SENTENCE_BREAK = re.compile(r"[.!?][\"”’)]*\s+")
+_CLAUSE_BREAK = re.compile(r"[\"”’]?[,;:]\s+|[\"”’]\s+")
+
+
+#: `classify.classify` cuts `blob[m.start() - 40 : m.end() + 40].strip()`
+#: around the rule match. So a side with exactly 40 characters beyond the
+#: match was cut mid-word or at a word's edge; 39 means the cut landed on a
+#: space that `.strip()` removed, so it is mid-sentence but between words;
+#: fewer means the window reached the end of the text and that side is whole.
+_WINDOW: Final = 40
+
+#: How a side of a window ends.
+WHOLE, BETWEEN_WORDS, MID_WORD = 0, 1, 2
+
+
+def _cut_sides(text: str) -> tuple[int, int]:
+    """How `classify`'s window cut this span, on the left and on the right.
+
+    Found by matching the classifier's own rules again: the first rule that
+    matches the span is the one that placed the company (an earlier rule
+    matching inside the span would have matched the whole text first). A span
+    no rule matches came from somewhere else — a registry's sector column, a
+    tag list — and is whole.
+    """
+    from margin.classify import RULES
+
+    def side(extra: int) -> int:
+        return MID_WORD if extra == _WINDOW else BETWEEN_WORDS if extra == _WINDOW - 1 else WHOLE
+
+    for _path, pattern in RULES:
+        m = pattern.search(text)
+        if m is not None:
+            return side(m.start()), side(len(text) - m.end())
+    return WHOLE, WHOLE
+
+
+_CONJUNCTION = re.compile(r"^(?:and|but|so|or|while|which)\s+")
+_DANGLING = re.compile(
+    r"(?:[\s,;:]+(?:and|or|for|of|to|in|on|at|with|by|from|the|a|an|&|such as))+\s*$",
+    re.IGNORECASE,
+)
+
+
+def readable_window(span: str) -> str:
+    """A window cut mid-word, trimmed to the whole words and sentences inside it.
+
+    The ledger keeps the window as it was observed (it is the evidence, and
+    G6 entails against it); this is only the text a letter is offered, and
+    every word of it is still a substring of the evidence, so a sentence
+    quoting it is entailed exactly as before. Only a side the window actually
+    cut is trimmed (`_cut_sides`): a whole tagline with no full stop, "Battery
+    Observability Platform for Electric Vehicles", keeps its last word, and a
+    side cut between words loses no word. Measured on the dev database's 138
+    sector spans: every output is a substring of its span. Falls back to the
+    window itself when trimming would leave fewer than four words.
+    """
+    text = re.sub(r"\s+", " ", span or "").strip()
+    if len(text.split(" ")) < 5:
+        return text
+    left, right = _cut_sides(text)
+    out = text
+    if left != WHOLE and out[:1].islower():
+        # Starts mid-sentence: begin at the next sentence if there is one,
+        # else after the partial first word.
+        m = _SENTENCE_BREAK.search(out)
+        rest = out[m.end() :] if m else ""
+        if len(rest.split()) >= 4:
+            out = rest
+        elif left == MID_WORD:
+            out = " ".join(out.split(" ")[1:])
+        # "inute, and Cardboard's AI agent…": the conjunction that joined the
+        # cut clause is not part of the next one.
+        out = _CONJUNCTION.sub("", out)
+        # Still mid-sentence: start after the first clause break, if it is
+        # near the start, and without the conjunction that joined it.
+        if out[:1].islower():
+            m = _CLAUSE_BREAK.search(" ".join(out.split(" ")[:6]))
+            if m:
+                rest = _CONJUNCTION.sub("", out[m.end() :])
+                if len(rest.split()) >= 4:
+                    out = rest
+    if right == MID_WORD and out[-1:] not in {".", "!", "?", '"', "”", "’", ")"}:
+        # Ends mid-word: end at the last full sentence, else drop the partial
+        # last word.
+        ends = list(_SENTENCE_BREAK.finditer(out + " "))
+        head = out[: ends[-1].start() + 1] if ends else ""
+        out = head if len(head.split()) >= 4 else " ".join(out.split(" ")[:-1])
+    # "…stablecoin platform for": a connector left dangling by a cut promises
+    # a noun the window no longer has. Not only on a side `_cut_sides` saw
+    # cut: no whole tagline ends in "with", and one span in the dev database
+    # does, from a window whose rule matched twice.
+    out = _DANGLING.sub("", out)
+    out = out.strip(" ,;:-–—")
+    return out if len(out.split()) >= 4 else text
+
+
 def _same_words(text: str) -> str:
     """A fact's text reduced to its words, for spotting two that say one thing."""
     return " ".join(re.findall(r"[\w']+", text.casefold()))
@@ -470,6 +587,7 @@ def select(
     never_mention: Sequence[str] = (),
     today: date | None = None,
     warrant_fact_ids: Sequence[str] = (),
+    role_fit: Mapping[str, rank.RoleFit] | None = None,
 ) -> Selection:
     """Score every candidate fact, diversify, cap, and decide ② (docs/06).
 
@@ -483,6 +601,11 @@ def select(
     does and why. A warrant that is in `never_mention` is still dropped: the
     user's blocklist outranks the reason for the letter, because a letter the
     sender would not have written is not improved by being warranted.
+
+    `role_fit` is `rank.role_fits`: how each open role fits the sender. It
+    changes no score, so no Don't-Send decision. It decides which of two facts
+    of equal score is kept, which for a company's open roles, that all score
+    alike, is which two roles the letter can be about.
 
     `never_mention` is `profile.constraints.never_mention`, applied **here**
     as well as in G1. docs/06 says it is "a hard blocklist checked in gate 1,
@@ -499,6 +622,13 @@ def select(
     # could write a sentence about is weak, not forbidden — the founder's own
     # open role is relevant whether or not the sender's résumé matches it.
     by_fact: dict[str, rank.Reason] = {}
+    # The best reason about *this sender* (fit, warrant) for each fact, kept
+    # apart from the best of all. Relevance is the best of all, as it was. But
+    # a company's open roles share one receptivity reason that outweighs any
+    # one role's fit, so keeping only the heaviest told the model, on the one
+    # role that fit, "they have 4 open roles, among them a Lead Product
+    # Designer and a Senior Product Manager", and never which role fit.
+    own: dict[str, rank.Reason] = {}
     for reason in reasons:
         # One sentence can speak for several facts — a company's open roles
         # are one reason — and each of them is as relevant as it was alone.
@@ -509,6 +639,13 @@ def select(
                 by_fact[fact_id] = dataclasses.replace(
                     reason, fact_id=fact_id, weight=weight, covers=()
                 )
+            if reason.axis in SENDER_AXES:
+                mine = own.get(fact_id)
+                if mine is None or weight > mine.weight:
+                    own[fact_id] = dataclasses.replace(
+                        reason, fact_id=fact_id, weight=weight, covers=()
+                    )
+    fits_by_role = dict(role_fit or {})
 
     banned = [b.strip().casefold() for b in never_mention if b and b.strip()]
     warrants = {w for w in warrant_fact_ids if w}
@@ -522,12 +659,24 @@ def select(
         object_text = (fact.get("evidence_span") or "").strip() or rank._object_text(
             fact["predicate"], fact.get("object_json")
         )
+        if fact["predicate"] in WINDOWED:
+            object_text = readable_window(object_text)
         haystack = f"{object_text} {rank._object_text(fact['predicate'], fact.get('object_json'))}".casefold()
         hit = next((b for b in banned if b in haystack), None)
         # Not `reason`: that name is the loop variable above, typed
         # `rank.Reason`, and reusing it here for an optional made the two
         # meanings share one declaration.
         best_reason = by_fact.get(fact["fact_id"])
+        own_reason = own.get(fact["fact_id"])
+        role = fits_by_role.get(fact["fact_id"])
+        # What the model reads as `why_it_matters`: the sentence about this
+        # sender when there is one, else the strongest reason of any kind.
+        said_why = (
+            own_reason.text
+            if own_reason
+            else (role.sentence if role is not None and role.fits else None)
+            or (best_reason.text if best_reason else None)
+        )
         candidate = Candidate(
             fact_id=fact["fact_id"],
             predicate=fact["predicate"],
@@ -555,8 +704,14 @@ def select(
             ),
             recency=_recency(fact["predicate"], fact.get("valid_from"), today),
             provenance=_provenance(fact.get("source_kind"), fact.get("evidence_span") or ""),
-            reason=best_reason.text if best_reason else None,
+            reason=said_why,
             dropped_for=f"never_mention:{hit}" if hit else None,
+            fits=own_reason is not None or (role is not None and role.fits),
+            fit=(
+                2.0 + own_reason.weight
+                if own_reason is not None
+                else (role.order if role is not None else 0.0)
+            ),
         )
         scored.append(candidate)
 
@@ -602,9 +757,12 @@ def select(
             )
         )
 
+    # Ties go to the fact that fits the sender (`fit`), and only then to the
+    # stable order. Without `fit`, ties went to `fact_id`, a hash: which two of
+    # a company's roles a letter could be about was a coin toss.
     ranked = sorted(
         (c for c in marked if c.dropped_for is None),
-        key=lambda c: (-c.score, c.predicate, c.fact_id),
+        key=lambda c: (-c.score, -c.fit, c.predicate, c.fact_id),
     )
     per_predicate: dict[str, int] = {}
     chosen: list[Candidate] = []

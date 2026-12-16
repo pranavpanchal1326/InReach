@@ -308,15 +308,33 @@ def conditioning_lines(voice: dict[str, object] | None) -> list[str]:
     out: list[str] = []
     mean = voice.get("mean_sentence_tokens")
     if isinstance(mean, int | float):
-        out.append(f"mean sentence length {round(float(mean))} tokens")
+        # Words, not tokens: `_TOKEN` counts words, and "tokens" in a prompt
+        # reads to a model as its own sub-word unit.
+        out.append(f"mean sentence length about {round(float(mean))} words")
     rate = voice.get("contraction_rate")
     if isinstance(rate, int | float):
         out.append(
             "use contractions" if float(rate) >= 0.5 else "do not use contractions"
         )
     hedging = voice.get("hedging_per_100")
-    if isinstance(hedging, int | float) and float(hedging) < 0.5:
-        out.append("no hedging")
+    if isinstance(hedging, int | float):
+        if float(hedging) < 0.5:
+            out.append("no hedging")
+        elif float(hedging) >= 2.0:
+            # A writer who hedges reads as evasive when the letter does not:
+            # the register a founder recognises is the one this person uses.
+            out.append("hedge lightly where the sender would ('I think', 'probably')")
+    lower = voice.get("lowercase_sentence_starts")
+    if isinstance(lower, int | float) and float(lower) >= 0.3:
+        out.append("lowercase starts are fine, as the sender uses them")
+    asides = voice.get("dash_paren_per_100")
+    if isinstance(asides, int | float):
+        if float(asides) >= 1.0:
+            out.append("dashes and brackets for asides are fine")
+        elif float(asides) <= 0:
+            out.append("no dashes or brackets")
+    if voice.get("informal") is True:
+        out.append("a casual register is fine")
     forms = voice.get("greeting_forms")
     if isinstance(forms, dict):
         greetings = forms.get("greetings") or []

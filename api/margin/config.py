@@ -212,7 +212,12 @@ class Settings(BaseSettings):
     `/health` reports which one is live."""
 
     perplexity_provider: str = Field("", alias="PERPLEXITY_PROVIDER")
-    """`gpt2`, or empty — and empty makes G8 **abstain** rather than pass.
+    """`gpt2`, `gpt2-torch`, or empty — and empty makes G8 **abstain** rather
+    than pass.
+
+    `gpt2` is the numpy forward pass of §8.11's checkpoint (`generate/gpt2.py`,
+    weights in `GPT2_DIR`); `gpt2-torch` is the same model through
+    `transformers`. They agree token for token, so the floor below is theirs.
 
     §8.11 measured G8 at AUC 0.955 with an independent scorer and AUC 1.000
     with one from the generator's own family, and called the second reading

@@ -337,3 +337,59 @@ def test_two_facts_that_read_the_same_are_cited_once(session: Session, make_user
     assert len(chosen) == 1
     dropped = [c for c in picked.considered if c.object_text.strip() == span and not c.selected]
     assert dropped and all(c.dropped_for == "same_text" for c in dropped)
+
+
+# ── M11: a ±40-character window, offered to a letter as whole words ──
+
+
+def _window(blob: str) -> str:
+    """The span `classify` stores: forty characters either side of the match."""
+    from margin import classify
+
+    verdict = classify.classify(blob)
+    assert verdict.evidence, "the blob must place the company for this test to mean anything"
+    return verdict.evidence
+
+
+def test_a_window_cut_mid_word_is_offered_as_whole_words_and_sentences() -> None:
+    """The dev database's real Lab0 span was "rward-deployed engineers. Lab0
+    builds agentic systems that automate this layer, compr", and a composer
+    handed it copied the fragments."""
+    window = _window(
+        "Most firms hire forward-deployed engineers. Lab0 builds agentic systems that "
+        "automate this layer, compressing weeks of integration work into hours."
+    )
+    assert window.startswith("forward-deployed") and window.endswith("compr")
+    out = evidence.readable_window(window)
+    assert out == "Lab0 builds agentic systems that automate this layer"
+    assert out in window, "every offered word is still a substring of the evidence"
+
+
+def test_a_window_cut_between_words_mid_sentence_starts_at_its_next_clause() -> None:
+    window = _window(
+        "Editors spend days on a first cut. We learned from these interviews, and "
+        "Cardboard's AI agent, Director, builds a first cut in minutes from raw footage."
+    )
+    out = evidence.readable_window(window)
+    assert out == "Cardboard's AI agent, Director, builds a first cut", "no dangling 'in'"
+    assert out in window
+
+
+@pytest.mark.parametrize(
+    "span",
+    [
+        # Whole taglines with no full stop: the window reached both ends, so
+        # the last word is a word. Trimming these was a regression the first
+        # version of this function had.
+        "Battery Observability Platform for Electric Vehicles",
+        "Monetisation tool for the Indian creator economy",
+        "Education Recruiting Edtech Education",  # a tag list no rule matches
+        "AI for logistics",  # too short to trim
+    ],
+)
+def test_a_whole_span_is_left_alone(span: str) -> None:
+    assert evidence.readable_window(span) == span
+
+
+def test_only_windowed_predicates_are_trimmed() -> None:
+    assert frozenset({"focus_sector"}) == evidence.WINDOWED

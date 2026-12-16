@@ -160,3 +160,27 @@ def test_the_samples_do_not_survive_the_measurement() -> None:
     # is a measurement of the opener. Anything longer than that is the text.
     assert "webhook" not in payload
     assert "Razorpay" not in payload
+
+
+def test_the_new_conditioning_lines_follow_the_measurements() -> None:
+    """M11. Words not tokens, and each register feature in both directions:
+    a hedger is told to hedge, a lowercase writer that lowercase is fine."""
+    from margin.profile.voice import conditioning_lines
+
+    base = {"conditions_generation": True, "mean_sentence_tokens": 11.6}
+    assert "mean sentence length about 12 words" in conditioning_lines(base)
+
+    hedger = conditioning_lines(
+        {**base, "hedging_per_100": 2.5, "lowercase_sentence_starts": 0.4, "dash_paren_per_100": 1.5, "informal": True}
+    )
+    assert any(line.startswith("hedge lightly") for line in hedger)
+    assert "lowercase starts are fine, as the sender uses them" in hedger
+    assert "dashes and brackets for asides are fine" in hedger
+    assert "a casual register is fine" in hedger
+
+    plain = conditioning_lines({**base, "hedging_per_100": 0.0, "lowercase_sentence_starts": 0.0, "dash_paren_per_100": 0.0})
+    assert "no hedging" in plain and "no dashes or brackets" in plain
+    assert not any("lowercase" in line for line in plain)
+
+    middling = conditioning_lines({**base, "hedging_per_100": 1.0, "dash_paren_per_100": 0.5})
+    assert not any("hedg" in line or "dash" in line for line in middling), "no instruction is the neutral one"

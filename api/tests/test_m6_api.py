@@ -252,6 +252,56 @@ def test_the_queue_reports_counts_and_whether_it_is_clear(
     assert client.get("/queue", params={"state": "nonsense"}).status_code == 422
 
 
+def test_an_attempt_its_retry_superseded_is_not_still_being_written(
+    signed_in, session: Session
+) -> None:
+    """Real letters retry. An attempt the gates refused waits in `gating` for
+    its regeneration and is kept, as it was, once that has written its own
+    draft (§7.9's rejection set). S4 listed every such attempt under "Being
+    written" for good: three attempts at one founder read as two letters
+    being written and one refusal."""
+    client, user_id = signed_in
+    body = _intake(client)
+    world = build_world(session)
+    session.commit()
+
+    def attempt(state: str, minutes_ago: int) -> str:
+        draft_id = _draft_row(session, user_id, body["profile_id"], world.person_id, state)
+        # Each attempt is its own job, so its own transaction and its own now().
+        session.execute(
+            text(
+                "UPDATE draft SET created_at = now() - make_interval(mins => :m) "
+                " WHERE draft_id = CAST(:d AS uuid)"
+            ),
+            {"m": minutes_ago, "d": draft_id},
+        )
+        session.commit()
+        return draft_id
+
+    attempt("gating", 3)
+    queue = client.get("/queue").json()
+    assert queue["counts"] == {"gating": 1}, "its retry is queued: that is being written"
+
+    attempt("gating", 2)
+    last = attempt("rejected", 1)
+    queue = client.get("/queue").json()
+    assert queue["counts"] == {"rejected": 1}
+    assert [d["draft_id"] for d in queue["drafts"]] == [last]
+    assert client.get("/queue", params={"state": "gating"}).json()["drafts"] == []
+
+    kept = session.execute(
+        text("SELECT count(*) FROM draft WHERE person_id = CAST(:p AS uuid)"),
+        {"p": world.person_id},
+    ).scalar_one()
+    assert kept == 3, "the attempts are history, not deleted"
+
+    # A retry that passed is the one letter there is.
+    passed = attempt("review", 0)
+    queue = client.get("/queue").json()
+    assert queue["counts"] == {"rejected": 1, "review": 1}
+    assert {d["draft_id"] for d in queue["drafts"]} == {last, passed}
+
+
 def test_approve_refuses_a_draft_a_gate_rejected(signed_in, session: Session) -> None:
     """§7.9's refusal is a verdict, not advice.
 
@@ -556,3 +606,118 @@ def test_the_pipeline_runs_end_to_end_through_the_queue(
             assert binding["retracted"] is False
             start, end = binding["span"]
             assert sentence["text"][start:end].strip()
+
+
+def test_a_broken_contract_is_retried_with_the_parsers_own_words(
+    signed_in, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M11. An `Unusable` answer used to end the recipient's draft: one
+    malformed reply from a model cost them their letter. It is now a G1
+    rejection with a targeted retry, like any other, and the retry's feedback
+    is the parser's sentence — which is exactly what the model has to fix.
+
+    The composer is faked twice over: broken on the first call, `template@1`
+    after. The sender rides in the brief, built from the résumé."""
+    from margin.generate import compose
+
+    template = compose.TemplateComposer()
+    seen: list = []
+
+    class Flaky:
+        name = "flaky@1"
+
+        def compose(self, brief: compose.Brief) -> compose.Composition:
+            seen.append(brief)
+            if len(seen) == 1:
+                raise compose.Unusable(
+                    "sentence 1 quotes 'Series B', which is not in its own text; "
+                    "a quote must copy the sentence's words exactly"
+                )
+            return template.compose(brief)
+
+    flaky = Flaky()
+    monkeypatch.setattr(compose, "composer", lambda: flaky)
+
+    client, user_id = signed_in
+    _intake(client)
+    world = build_world(session)
+    give_address(session, world.person_id)
+    session.commit()
+
+    tick = {"Authorization": f"Bearer {TEST_TOKEN}"}
+    for label in ("embed",):
+        client.post("/tick", headers={**tick, "Idempotency-Key": f"u-{label}"})
+    client.post("/profile/rescore", headers={"Idempotency-Key": "u-rescore"})
+    client.post("/tick", headers={**tick, "Idempotency-Key": "u-score"})
+    filled = client.post(
+        "/queue/fill", json={"person_ids": [world.person_id]}, headers={"Idempotency-Key": "u-fill"}
+    ).json()
+    assert filled["queued"] == 1
+    for i in range(5):
+        response = client.post("/tick", headers={**tick, "Idempotency-Key": f"u-tick-{i}"})
+        assert response.status_code == 200, response.text
+
+    assert len(seen) == 2, "one broken attempt, one retry"
+    assert seen[0].sender is not None and not seen[0].sender.empty, "the résumé reaches the brief"
+    assert any("not in its own text" in line for line in seen[1].feedback), seen[1].feedback
+
+    rows = session.execute(
+        text(
+            "SELECT state, regenerations FROM draft "
+            " WHERE user_id = CAST(:u AS uuid) ORDER BY regenerations"
+        ),
+        {"u": user_id},
+    ).all()
+    assert [(r.state, r.regenerations) for r in rows][-1] == ("review", 1), rows
+
+
+def test_a_rewritten_letter_is_replaced_not_kept_beside_its_rewrite(
+    signed_in, session: Session
+) -> None:
+    """"Rewrite letter" wrote a second draft and left the first in review:
+    S4 showed two letters to one founder, and both could be approved. Two is
+    §11.7's lifetime cap, so that would have spent it on one letter twice."""
+    client, user_id = signed_in
+    body = _intake(client)
+    world = build_world(session)
+    give_address(session, world.person_id, "founder@jodo.in")
+    connect_mailbox(session, user_id, address="me@example.invalid")
+    session.commit()
+
+    def letter(state: str, minutes_ago: int) -> str:
+        draft_id = _draft_row(session, user_id, body["profile_id"], world.person_id, state)
+        session.execute(
+            text(
+                "UPDATE draft SET created_at = now() - make_interval(mins => :m) "
+                " WHERE draft_id = CAST(:d AS uuid)"
+            ),
+            {"m": minutes_ago, "d": draft_id},
+        )
+        session.execute(
+            text("INSERT INTO draft_sentence (draft_id, ordinal, text) VALUES (CAST(:d AS uuid), 1, :t)"),
+            {"d": draft_id, "t": f"You moved billing to Razorpay ({state}, {minutes_ago})."},
+        )
+        session.commit()
+        return draft_id
+
+    first = letter("review", 5)
+    # A rewrite the gates refused hides nothing: the letter they had is kept.
+    letter("rejected", 4)
+    queue = client.get("/queue").json()
+    assert first in {d["draft_id"] for d in queue["drafts"]}
+    assert queue["counts"].get("review") == 1
+
+    rewrite = letter("review", 1)
+    queue = client.get("/queue").json()
+    assert [d["draft_id"] for d in queue["drafts"] if d["state"] == "review"] == [rewrite]
+    assert queue["counts"].get("review") == 1, "the sidebar counts one letter, not two"
+    # Still readable as history, but it is not a letter that can go out.
+    assert client.get(f"/draft/{first}").status_code == 200
+    refused = client.post(f"/draft/{first}/approve", headers=KEY)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["title"] == "Replaced by a newer draft"
+    assert rewrite in refused.json()["detail"]
+
+    approved = client.post(f"/draft/{rewrite}/approve", headers={"Idempotency-Key": "approve-rewrite-1"})
+    assert approved.status_code == 200, approved.text
+    assert session.execute(text("SELECT count(*) FROM outbox")).scalar_one() == 1

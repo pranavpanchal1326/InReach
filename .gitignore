@@ -17,6 +17,11 @@ backups/
 *.dump
 *.dump.gz
 
+# ── model weights ─────────────────────────────────────────────────────
+# G8's GPT-2 (`python -m margin.generate.gpt2 fetch .models/gpt2`): 550 MB,
+# pinned by digest in code, and fetched rather than committed.
+.models/
+
 # ── build and tooling ─────────────────────────────────────────────────
 __pycache__/
 *.py[cod]

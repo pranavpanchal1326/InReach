@@ -86,12 +86,14 @@ import functools
 import logging
 import re
 import statistics
+import threading
 import time
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Any, Final, Protocol, runtime_checkable
 
 from margin.generate.compose import MAX_SENTENCES, MAX_WORDS, Composition
+from margin.generate.sender import Sender
 
 log = logging.getLogger("margin.generate.gates")
 
@@ -222,7 +224,7 @@ class GateReport:
             if not v.rejected:
                 continue
             parts = [f"gate={v.gate}"]
-            for key in ("sentence", "hit", "span", "fact", "claim", "need", "why"):
+            for key in ("sentence", "hit", "span", "fact", "claim", "unsupported", "need", "why", "error", "fix"):
                 if key in v.detail:
                     parts.append(f"{key}={v.detail[key]!r}")
             if v.score is not None:
@@ -331,8 +333,16 @@ def g1_structural(
     *,
     never_mention: Sequence[str] = (),
     voice: dict[str, Any] | None = None,
+    sender: Sender | None = None,
 ) -> Verdict:
     """Length, sentence count, unbound claims, and the hard blocklist.
+
+    **Claims about the sender are held to the résumé** when `sender` is given
+    (`margin.generate.sender`). An unbound sentence that speaks in the first
+    person and addresses nobody else is checked there instead of against the
+    ledger: every name, number and skill in it must be on the résumé. Without
+    `sender` the rule is §7.8's alone, which is the behaviour every caller had
+    before the composer was told anything about the person writing.
 
     Four refusals, and the order is the order of how hard they are to fix: a
     length overrun is a trim, an unbound claim is a rewrite, a `never_mention`
@@ -373,6 +383,53 @@ def g1_structural(
         )
 
     for i, sentence in enumerate(sentences):
+        if sender is not None and not sentence.bindings:
+            impostor = sender.signs_as_someone_else(sentence.text)
+            if impostor:
+                return done(
+                    "reject",
+                    detail={
+                        "why": "signed with a name that is not the sender's",
+                        "sentence": i,
+                        "claim": sentence.text[:200],
+                        "unsupported": impostor[:4],
+                        "fix": "do not sign the letter: end with the ask; the sign-off is added for you",
+                    },
+                )
+        if sender is not None and not sentence.bindings and sender.is_about_sender(sentence.text):
+            missing = sender.unsupported(sentence.text)
+            if missing:
+                return done(
+                    "reject",
+                    detail={
+                        "why": "a claim about the sender that the résumé does not support",
+                        "sentence": i,
+                        "claim": sentence.text[:200],
+                        "unsupported": missing[:8],
+                        "fix": (
+                            f"remove {', '.join(missing[:8])} from this sentence; the "
+                            "sender's material does not say it"
+                        ),
+                    },
+                )
+            tied = sender.tied_to_work(sentence.text)
+            if tied:
+                return done(
+                    "reject",
+                    detail={
+                        "why": "a project or job tied to a skill the résumé never ties to it",
+                        "sentence": i,
+                        "claim": sentence.text[:200],
+                        "unsupported": tied[:8],
+                        "fix": (
+                            "the résumé lists projects and skills apart and never says "
+                            "which project used which skill: name the project for what "
+                            "its name says, and the skills in a clause of their own, "
+                            "as in '…, and I work in Python and SQL'"
+                        ),
+                    },
+                )
+            continue
         if makes_claim(sentence.text) and not sentence.bindings:
             return done(
                 "reject",
@@ -397,7 +454,10 @@ def g1_structural(
             )
 
     # docs/06: "exactly one ask, exactly one link maximum".
-    links = len(re.findall(r"https?://|\bwww\.", composition.body(), re.IGNORECASE))
+    # One match per link: the alternation used to count "https://" and "www."
+    # separately, so a single `https://www.` address was two links and every
+    # letter citing a YC page was refused for it.
+    links = len(re.findall(r"(?:https?://|\bwww\.)\S+", composition.body(), re.IGNORECASE))
     if links > 1:
         return done(
             "reject",
@@ -812,7 +872,22 @@ def redact(composition: Composition) -> str:
     return "\n".join(t for t in out if t)
 
 
-def g7_swap(composition: Composition) -> Verdict:
+#: What redaction leaves of a cited sentence: the opener and the pronoun.
+#: "I saw you're ." is scaffolding — `makes_claim` sees a second-person word
+#: and three words, but nothing is asserted once the cited span is gone.
+_SCAFFOLD_WORDS: Final[frozenset[str]] = frozenset(
+    ["i", "i'm", "i’m", "i've", "i’ve", "saw", "see", "seen", "seeing", "noticed", "notice", "spotted", "read", "heard", "you", "you're", "you’re", "your", "yours", "they", "they're", "they’re", "their", "it's", "it’s", "that", "a", "an", "the", "and", "so", "also", "just"]
+)
+
+
+def _scaffold(line: str) -> bool:
+    """A redaction remainder made only of opener words, so it asserts nothing."""
+    words = [w.strip(".,;:!?—–-'’\"").casefold() for w in (line or "").split()]
+    words = [w for w in words if w]
+    return bool(words) and all(w in _SCAFFOLD_WORDS for w in words)
+
+
+def g7_swap(composition: Composition, *, sender: Sender | None = None) -> Verdict:
     """Redact every bound span; if the remainder is still a letter, it is generic.
 
     The number this produces is the **only-for-them** meter (docs/06's UI
@@ -838,7 +913,16 @@ def g7_swap(composition: Composition) -> Verdict:
     only_for_them = min(1.0, bound_words / total_words)
 
     remainder = redact(composition)
-    surviving = [line for line in remainder.splitlines() if makes_claim(line)]
+    # A sentence about the sender that the résumé supports survives redaction
+    # by design: it is the one part of the letter that is about somebody else,
+    # and G1 has already held it to the sender's own material.
+    surviving = [
+        line
+        for line in remainder.splitlines()
+        if makes_claim(line)
+        and not _scaffold(line)
+        and not (sender is not None and sender.supports(line))
+    ]
 
     duration = int((time.perf_counter() - started) * 1000)
     detail: dict[str, Any] = {
@@ -877,6 +961,10 @@ def g7_swap(composition: Composition) -> Verdict:
                 **detail,
                 "why": "a claim survives redaction, so it was never cited",
                 "claim": surviving[0][:200],
+                "fix": (
+                    "these words are about them and no fact supports them: say only "
+                    "what the cited fact says, and quote all of it"
+                ),
             },
         )
     return Verdict(
@@ -939,11 +1027,33 @@ class GptTwoScorer:  # pragma: no cover - needs the extra
         return float(torch.exp(loss))
 
 
-PERPLEXITY_PROVIDERS: Final[dict[str, Any]] = {"gpt2": GptTwoScorer}
+def _numpy_gpt2() -> Scorer:
+    from margin.generate.gpt2 import NumpyGptTwo
+
+    return NumpyGptTwo()
+
+
+#: `gpt2` is the numpy forward pass of the same checkpoint (`gpt2.py`), so the
+#: API image needs numpy and the weights rather than torch; it matches the
+#: torch path token for token and to 1.4e-5 in perplexity on real letters.
+#: `gpt2-torch` is the measured path itself, kept for the comparison.
+PERPLEXITY_PROVIDERS: Final[dict[str, Any]] = {"gpt2": _numpy_gpt2, "gpt2-torch": GptTwoScorer}
+
+
+#: `scorer()` builds a 550 MB model on first use, and since M11 `/tick` runs
+#: in a worker thread while `/health` reads `providers()` on the event loop.
+#: Two first calls at once would each load it; the lock makes it one.
+_SCORER_LOCK: Final = threading.Lock()
+
+
+def scorer() -> Scorer | None:
+    """The configured scorer, or `None` — which makes G8 abstain. Built once."""
+    with _SCORER_LOCK:
+        return _scorer()
 
 
 @functools.lru_cache(maxsize=1)
-def scorer() -> Scorer | None:
+def _scorer() -> Scorer | None:
     """The configured scorer, or `None` — which makes G8 abstain.
 
     `None` is the default and it is a position rather than a gap. See the
@@ -967,7 +1077,7 @@ def scorer() -> Scorer | None:
 
 
 def reset_scorer() -> None:
-    scorer.cache_clear()
+    _scorer.cache_clear()
 
 
 def g8_perplexity(
@@ -1114,6 +1224,7 @@ def run(
     today: date | None = None,
     entailment: Entailment | None = None,
     perplexity: Scorer | None = None,
+    sender: Sender | None = None,
 ) -> GateReport:
     """Run §7.9's stack, cheap to expensive, short-circuiting on the first
     rejection — then run the two telemetry statistics regardless.
@@ -1128,11 +1239,13 @@ def run(
     only_for_them = 0.0
 
     stack = (
-        lambda: g1_structural(composition, never_mention=never_mention, voice=voice),
+        lambda: g1_structural(
+            composition, never_mention=never_mention, voice=voice, sender=sender
+        ),
         lambda: g2_blocklist(composition),
         lambda: g5_currency(composition, facts, today=today),
         lambda: g6_entailment(composition, facts, provider=entailment),
-        lambda: g7_swap(composition),
+        lambda: g7_swap(composition, sender=sender),
         lambda: g8_perplexity(composition, provider=perplexity),
     )
     for step in stack:

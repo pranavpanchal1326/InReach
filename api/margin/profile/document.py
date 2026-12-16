@@ -64,7 +64,7 @@ import re
 import time
 import unicodedata
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Final
 from xml.etree import ElementTree as ET
 
@@ -284,8 +284,8 @@ def _pdf_text(data: bytes, started: float) -> tuple[str, int, int | None, list[s
             layout = device.get_result()
             if not isinstance(layout, LTPage):
                 raise TypeError(f"pdfminer returned {type(layout).__name__}, not a page")
-            boxes = [el.get_text() for el in layout if isinstance(el, LTTextContainer)]
-            pages.append("\n".join(b.strip("\n") for b in boxes if b.strip()))
+            boxes = [el for el in layout if isinstance(el, LTTextContainer)]
+            pages.append(_page_text(boxes))
             links.extend(_pdf_links(page))
             read += 1
     except Exception as exc:  # noqa: BLE001
@@ -309,6 +309,185 @@ def _pdf_text(data: bytes, started: float) -> tuple[str, int, int | None, list[s
 
     text = strip_unmapped("\n\n".join(p for p in pages if p), warnings)
     return _append_links(text, links), read, total, warnings
+
+
+#: A right-hand fragment that belongs to the row it sits on: a year or a date
+#: range, or a link label such as `[GitHub]`. See `_page_text`.
+_SATELLITE_DATE: Final = re.compile(r"\b(?:19|20)\d{2}\b|\b(?:present|current|now)\b", re.I)
+_SATELLITE_LABEL: Final = re.compile(
+    r"\[[^\[\]]{1,24}\]|(?:github|gitlab|linkedin|portfolio|website|demo|live demo|"
+    r"code|repo|repository|source|paper|video|link|links)",
+    re.I,
+)
+#: Longest fragment that can be a satellite. A date range with months, or a
+#: city and state, fits; a sentence does not.
+_SATELLITE_MAX_CHARS: Final = 40
+#: Lines in one satellite box. A date over a location is two; pdfminer merges
+#: the right-hand column of a compact education section, two schools on
+#: consecutive rows, into one box of four.
+_SATELLITE_MAX_LINES: Final = 6
+#: How close two fragments' edges must be to count as aligned, in points.
+_ALIGN_SLACK: Final = 8.0
+#: The least gap between a fragment and the line to its left, in points.
+_SATELLITE_GAP: Final = 12.0
+
+
+def _page_text(boxes: Sequence[object]) -> str:
+    """One page's text, with right-hand fragments put back beside their rows.
+
+    `boxes_flow` orders pdfminer's boxes by position, which is what keeps a
+    sidebar after the main column instead of through it. But it orders a
+    right-aligned date the same way: `DES Pune University` on the left and
+    `2024 – 2027` on the right of one row are two boxes, and the date came out
+    after *both* schools. A résumé of four dated achievements read as four
+    titles followed by `2026`, `2026`, `2026`, `2026`, and a `[GitHub]` label
+    printed at the end of a project's last line landed under the next
+    section's heading, where `extract` read it as a project.
+
+    So a box is moved, and nothing else is, when it is unmistakably a
+    **satellite** of a row:
+
+    - it is at most six short lines;
+    - every line is a link label, or ends on the right edge of a column of
+      dates and is right-aligned there: it ends where another fragment ends,
+      and starts somewhere else;
+    - every line shares its row with a line of some other box, which ends at
+      least `_SATELLITE_GAP` points to its left.
+
+    Each of its lines is then written directly **below** that partner line.
+    Below, not beside: a degree pattern reads `[A-Za-z&\\s]` after `in`, and
+    `B.Tech in Computer Science & Technology Pune` is what gluing would have
+    made of the degree. A dated title over its dates is also the layout
+    `extract` already reads as one position. The words are unchanged and no
+    separator is invented; only the order moves.
+
+    A sidebar is never a satellite. Its lines are left-aligned in their own
+    column, so they share a left edge rather than a right one, and a box of
+    more than six lines is not considered at all. A fragment with no other
+    to align with stays where pdfminer put it, which is no worse than before.
+    """
+    from pdfminer.layout import LTChar, LTTextLine
+
+    def lines_of(box: object) -> list[LTTextLine]:
+        if isinstance(box, LTTextLine):
+            return [box]
+        return [ln for ln in box if isinstance(ln, LTTextLine)]  # type: ignore[attr-defined]
+
+    def measure(line: LTTextLine) -> tuple[float, float] | None:
+        """Left and right edge of the line's visible glyphs. pdfminer counts
+        leading space glyphs in `x0`, and a right-aligned label is often set
+        with a run of them."""
+        xs = [(c.x0, c.x1) for c in line if isinstance(c, LTChar) and c.get_text().strip()]
+        if not xs:
+            return None
+        return min(x0 for x0, _ in xs), max(x1 for _, x1 in xs)
+
+    per_box = [lines_of(b) for b in boxes]
+    inks = {id(ln): measure(ln) for lines in per_box for ln in lines}
+
+    def ink(line: LTTextLine) -> tuple[float, float] | None:
+        return inks[id(line)]
+
+    def short(line: LTTextLine) -> bool:
+        text = line.get_text().strip()
+        return bool(text) and len(text) <= _SATELLITE_MAX_CHARS and ink(line) is not None
+
+    short_boxes = {
+        i
+        for i, lines in enumerate(per_box)
+        if lines and len(lines) <= _SATELLITE_MAX_LINES and all(short(ln) for ln in lines)
+    }
+    # Every short fragment, whatever pdfminer boxed it with: a location set
+    # under a date is one box on one page and its own box on the next, and
+    # the same layout should read the same way either way.
+    fragments = [(e, ln.get_text().strip()) for i in short_boxes for ln in per_box[i] if (e := ink(ln))]
+    dated_ends = [e[1] for e, text in fragments if _SATELLITE_DATE.search(text)]
+
+    def satellite(line: LTTextLine) -> bool:
+        """A link label; or a line on the date column's right edge that is
+        right-aligned there with another fragment.
+
+        Right-aligned means another fragment ends where this one does but
+        starts elsewhere: `2026`, `2024 – 2027` and `Pune, Maharashtra` end
+        within a point of each other and start 50 points apart. A left-aligned
+        sidebar is the opposite, its lines share a left edge. A page's right
+        *margin* does not work as the test, because justified and overrunning
+        body lines end anywhere in its last 15 points.
+        """
+        text, edge = line.get_text().strip(), ink(line)
+        if edge is None:
+            return False
+        if _SATELLITE_LABEL.fullmatch(text):
+            return True
+        if not any(abs(end - edge[1]) <= _ALIGN_SLACK for end in dated_ends):
+            return False
+        return any(
+            abs(other[1] - edge[1]) <= _ALIGN_SLACK and abs(other[0] - edge[0]) > _ALIGN_SLACK
+            for other, _ in fragments
+        )
+
+    candidates = {i for i in short_boxes if all(satellite(ln) for ln in per_box[i])}
+    located = [
+        (i, ln, edge)
+        for i, lines in enumerate(per_box)
+        for ln in lines
+        if (edge := ink(ln)) is not None
+    ]
+
+    def partner(line: LTTextLine, among: set[int]) -> LTTextLine | None:
+        """The line of a box in `among` that shares `line`'s row, to its left."""
+        edge = ink(line)
+        if edge is None:
+            return None
+        best: tuple[float, float, LTTextLine] | None = None
+        for i, other, (_ox0, ox1) in located:
+            if i not in among:
+                continue
+            if ox1 > edge[0] - _SATELLITE_GAP:
+                continue
+            overlap = min(line.y1, other.y1) - max(line.y0, other.y0)
+            if overlap < 0.5 * min(line.height, other.height):
+                continue
+            # The most overlap wins; between equals, the nearest on the left.
+            key = (overlap, ox1)
+            if best is None or key > best[:2]:
+                best = (overlap, ox1, other)
+        return best[2] if best else None
+
+    # A candidate with nothing at all to its left cannot move, so it stays an
+    # anchor for the others. `TASE-CLP | ICETCI 2026 — Accepted` is short and
+    # dated, which makes it a candidate; it is also the row its own `2026`
+    # has to go back to.
+    everything = set(range(len(per_box)))
+    stays = {i for i in candidates if any(partner(ln, everything - {i}) is None for ln in per_box[i])}
+    anchors = everything - (candidates - stays)
+
+    below: dict[int, list[str]] = {}
+    moved: set[int] = set()
+    for i in sorted(candidates - stays):
+        found = [partner(ln, anchors) for ln in per_box[i]]
+        if any(p is None for p in found):
+            continue  # not every line has a row to go back to: leave it
+        for ln, p in zip(per_box[i], found, strict=True):
+            below.setdefault(id(p), []).append(ln.get_text().strip())
+        moved.add(i)
+
+    out: list[str] = []
+    for i, box in enumerate(boxes):
+        if i in moved:
+            continue
+        lines = per_box[i]
+        if not lines or not any(id(ln) in below for ln in lines):
+            text = box.get_text()  # type: ignore[attr-defined]
+            if text.strip():
+                out.append(text.strip("\n"))
+            continue
+        parts: list[str] = []
+        for ln in lines:
+            parts.append(ln.get_text().rstrip("\n"))
+            parts.extend(below.get(id(ln), []))
+        out.append("\n".join(parts))
+    return "\n".join(out)
 
 
 def strip_unmapped(text: str, warnings: list[str]) -> str:

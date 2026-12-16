@@ -393,8 +393,15 @@ def test_the_documented_switches_reach_the_api_container() -> None:
         "SEND_TRANSPORT",
         "GROQ_API_KEY",
         "OLLAMA_URL",
+        "OLLAMA_NUM_CTX",
+        "OLLAMA_KEEP_ALIVE",
     ):
         assert f"{name}: ${{{name}:-" in api_block, f"{name} is documented and not passed"
+    # G8's weights: a fixed path in the container, mounted read-only from the
+    # host directory `.env.example` documents. PERPLEXITY_PROVIDER=gpt2 with
+    # no weights there fails loudly (`gpt2.NumpyGptTwo`), it never passes.
+    assert "GPT2_DIR: /models/gpt2" in api_block
+    assert "${GPT2_HOST_DIR:-./.models/gpt2}:/models/gpt2:ro" in api_block
 
 
 def test_the_local_model_is_opt_in() -> None:

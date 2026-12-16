@@ -41,6 +41,7 @@ difference is the whole distance between a budget and a measurement, and
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 from typing import Any, Final
@@ -53,6 +54,7 @@ from margin.generate import compose as compose_mod
 from margin.generate import evidence as evidence_mod
 from margin.generate import gates as gates_mod
 from margin.generate import revise
+from margin.generate import sender as sender_mod
 from margin.generate import store as draft_store
 from margin.handlers import register
 from margin.profile import store as profile_store
@@ -137,9 +139,22 @@ def _brief(
         reasons=scored.reasons,
         never_mention=never_mention,
         warrant_fact_ids=warrant_fact_ids,
+        # Which of the company's open roles fit this sender, so the two a
+        # letter has room for are the right two (`rank.role_fits`).
+        role_fit=rank.role_fits(profile, live),
     )
 
-    sender_name = user.get("display_name") or None
+    # The sender's own material, from the same live fields the ranker read,
+    # with the skills this recipient's reasons name shown first. G1 holds
+    # every sentence about the sender to it (`margin.generate.sender`).
+    sender = sender_mod.from_profile(
+        profile,
+        display_name=user.get("display_name") or None,
+        prefer_skills=sender_mod.skills_in_reasons(r.text for r in scored.reasons),
+        prefer_projects=sender_mod.projects_in_reasons(r.text for r in scored.reasons),
+        signature=user.get("signature"),
+    ).addressed_to(ctx.get("person_name"), ctx.get("company_name"))
+    sender_name = sender.name
     if not sender_name:
         names = profile_store.live_fields(profile, kind="name")
         sender_name = names[0]["value"] if names else None
@@ -154,6 +169,7 @@ def _brief(
         voice_lines=tuple(voice_mod.conditioning_lines(voice)),
         never_mention=tuple(never_mention),
         signature=user.get("signature"),
+        sender=sender,
     )
     return brief, selection, all_facts, voice
 
@@ -226,19 +242,7 @@ def generate(session: Session, lease: Lease) -> dict[str, Any]:
 
     composer = compose_mod.composer()
     try:
-        composition = composer.compose(
-            compose_mod.Brief(
-                recipient_name=brief.recipient_name,
-                recipient_role=brief.recipient_role,
-                company_name=brief.company_name,
-                facts=brief.facts,
-                sender_name=brief.sender_name,
-                voice_lines=brief.voice_lines,
-                never_mention=brief.never_mention,
-                signature=brief.signature,
-                feedback=feedback,
-            )
-        )
+        composition = composer.compose(dataclasses.replace(brief, feedback=feedback))
     except compose_mod.Unusable as exc:
         # §7.8's contract was broken. That is a structural failure of the
         # draft, not of the infrastructure, so it is recorded as a G1
@@ -266,8 +270,21 @@ def generate(session: Session, lease: Lease) -> dict[str, Any]:
             report=report,
             regenerations=regenerations,
         )
+        out_unusable: dict[str, Any] = {
+            "generated": 0,
+            "draft_id": draft_id,
+            "unusable": str(exc),
+        }
+        # A broken contract gets the same targeted retry a gate rejection
+        # gets. It used to end here, so one malformed answer from a model
+        # cost the recipient their letter; the feedback is the parser's own
+        # sentence ("sentence 2 quotes '…', which is not in its own text"),
+        # which is exactly what the next attempt has to fix.
+        if regenerations < MAX_REGENERATIONS:
+            _enqueue_regeneration(session, draft_id, user_id, regenerations, report)
+            out_unusable["enqueued"] = "gate"
         session.commit()
-        return {"generated": 0, "draft_id": draft_id, "unusable": str(exc)}
+        return out_unusable
 
     if composition.tokens:
         quota.consume(session, "groq_tokens", composition.tokens)
@@ -277,6 +294,7 @@ def generate(session: Session, lease: Lease) -> dict[str, Any]:
         facts=all_facts,
         never_mention=brief.never_mention,
         voice=voice,
+        sender=brief.sender,
     )
     draft_id = draft_store.write_draft(
         session,
@@ -308,24 +326,34 @@ def generate(session: Session, lease: Lease) -> dict[str, Any]:
         }
 
     if not report.passed and regenerations < MAX_REGENERATIONS:
-        # §7.1: the retry is a row. Deduped on the draft so two ticks cannot
-        # queue two regenerations for one rejection.
-        work.enqueue(
-            session,
-            "gate",
-            subject_id=draft_id,
-            user_id=user_id,
-            payload=json.dumps(
-                {
-                    "regenerations": regenerations + 1,
-                    "feedback": list(report.feedback()),
-                }
-            ),
-            dedupe_key=f"gate:{draft_id}:{regenerations + 1}",
-        )
+        _enqueue_regeneration(session, draft_id, user_id, regenerations, report)
         out["enqueued"] = "gate"
     session.commit()
     return out
+
+
+def _enqueue_regeneration(
+    session: Session,
+    draft_id: str,
+    user_id: str,
+    regenerations: int,
+    report: gates_mod.GateReport,
+) -> None:
+    """§7.1: the retry is a row. Deduped on the draft so two ticks cannot
+    queue two regenerations for one rejection."""
+    work.enqueue(
+        session,
+        "gate",
+        subject_id=draft_id,
+        user_id=user_id,
+        payload=json.dumps(
+            {
+                "regenerations": regenerations + 1,
+                "feedback": list(report.feedback()),
+            }
+        ),
+        dedupe_key=f"gate:{draft_id}:{regenerations + 1}",
+    )
 
 
 @register("gate")
