@@ -405,7 +405,7 @@ stack as a generated one, which answers the provenance question G12 raised.
 ## Status of letter quality (2026-12-16)
 
 **Letters are written by llama3.1:8b on the machine, about the real sender,
-and G8 runs** (CHANGELOG, Unreleased — M11). What that did not close:
+and G8 runs** (CHANGELOG, M11). What that did not close:
 
 - **G8's floor was measured on the wrong genre.** 26.01 is the 5th percentile
   of *human YC prose* under `gpt2`. Real cold letters by people are not in any

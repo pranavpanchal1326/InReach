@@ -1,0 +1,167 @@
+{
+  "milestone": "M11",
+  "criterion": "CORS for the credentialed case · rate limits · CSRF double submit · the lifetime cap · a lockfile and an image that boots · S0, S1 and S8",
+  "generated_at": "20261216T064629Z",
+  "commit": "ee65ff5dcca077482452a7a5859cad0afdbca88b",
+  "tracked_changes_uncommitted": false,
+  "clauses": {
+    "a lockfile and an image that boots": {
+      "result": "pass",
+      "image": "inreach-api:m11-exit",
+      "image_id": "sha256:bf8f865672e763ae70fbc48839a58f08c8a9bdc9154fdf18923dec04c13a88e0",
+      "image_bytes": 112902806,
+      "built_seconds": 57.4,
+      "seconds_from_build_to_first_health": 14.5,
+      "runs_as_uid": 10001,
+      "lockfile": {
+        "pins": 41,
+        "installed_at_a_different_version": {},
+        "installed_but_not_pinned": [
+          "margin-api",
+          "opentelemetry-api"
+        ]
+      },
+      "modules_imported": 104,
+      "import_failures": [],
+      "health": {
+        "http": 200,
+        "status": "ok",
+        "send_enabled": false,
+        "perimeter": {
+          "cors_origins": [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173"
+          ],
+          "cors_invalid": null,
+          "cross_origin_ready": true,
+          "rate_limit_enabled": true,
+          "csrf_enabled": true,
+          "trust_proxy_header": false,
+          "cookie_secure": false
+        }
+      }
+    },
+    "CORS for the credentialed case": {
+      "result": "pass",
+      "origin": "http://localhost:5173",
+      "checks": {
+        "preflight_ok": true,
+        "origin_echoed_not_wildcard": true,
+        "credentials_allowed": true,
+        "spa_headers_allowed": true,
+        "vary_origin": true,
+        "unlisted_origin_gets_no_allow_origin": true,
+        "trace_id_exposed": true
+      },
+      "preflight_status": 200,
+      "unlisted_preflight_status": 400
+    },
+    "CSRF double submit": {
+      "result": "pass",
+      "checks": {
+        "session_cookie_httponly": true,
+        "session_cookie_samesite_lax": true,
+        "csrf_cookie_readable_by_the_spa": true,
+        "mutation_without_token_403": true,
+        "mutation_with_wrong_token_403": true,
+        "safe_method_needs_no_token": true,
+        "mutation_with_token_succeeds": true,
+        "the_drill_account_is_gone": true
+      },
+      "refusal_title": "CSRF token missing or invalid",
+      "cookie_secure": false,
+      "note": "COOKIE_SECURE is false here because the drill is plain HTTP; a reachable deployment sets it true (docs/24)."
+    },
+    "rate limits": {
+      "result": "pass",
+      "checks": {
+        "three_per_address_allowed": true,
+        "fourth_for_one_address_429": true,
+        "address_bucket_retry_after_one_hour": true,
+        "new_address_from_spent_ip_429": true,
+        "ip_bucket_retry_after_fifteen_minutes": true
+      },
+      "by_address": [
+        {
+          "status": 202,
+          "title": null,
+          "retry_after": null
+        },
+        {
+          "status": 202,
+          "title": null,
+          "retry_after": null
+        },
+        {
+          "status": 202,
+          "title": null,
+          "retry_after": null
+        },
+        {
+          "status": 429,
+          "title": "Too many requests",
+          "retry_after": "3600"
+        }
+      ],
+      "by_ip": {
+        "status": 429,
+        "title": "Too many requests",
+        "retry_after": "900"
+      },
+      "limit": "in memory, per process: two workers would each allow the full budget, and a restart forgets it (margin.perimeter)"
+    },
+    "the lifetime cap": {
+      "result": "pass",
+      "live": {
+        "cap": 2,
+        "people_ever_written_to": 0,
+        "most_letters_to_one_person": 0,
+        "over_the_cap_without_a_reply": []
+      },
+      "suite": {
+        "files": [
+          "tests/test_m11_lifetime_cap.py"
+        ],
+        "exit": 0,
+        "summary": "25 passed in 27.77s"
+      }
+    },
+    "S0, S1 and S8": {
+      "result": "pass",
+      "vitest": {
+        "exit": 0,
+        "tail": "    at Object.get (D:\\AI Cold mailing\\web\\node_modules\\axe-core\\axe.js:15329:23)\n    at _isIconLigature (D:\\AI Cold mailing\\web\\node_modules\\axe-core\\axe.js:21333:41)\n    at D:\\AI Cold mailing\\web\\node_modules\\axe-core\\axe.js:21423:37\n    at Array.map (<anonymous>)\n    at visibleVirtual (D:\\AI Cold mailing\\web\\node_modules\\axe-core\\axe.js:21417:35)\n    at D:\\AI Cold mailing\\web\\node_modules\\axe-core\\axe.js:21432:18 \u001b[90mundefined\u001b[39m"
+      },
+      "playwright": {
+        "exit": 0,
+        "tail": "[32/36] [light] › visual\\screens.spec.ts:19:3 › S5 — the outbox\n[33/36] [light] › visual\\screens.spec.ts:19:3 › S1 — résumé intake\n[34/36] [light] › visual\\screens.spec.ts:19:3 › S0 — mailbox\n[35/36] [light] › visual\\screens.spec.ts:19:3 › S8 — settings\n[36/36] [light] › visual\\screens.spec.ts:19:3 › S0 — signing in\n  36 passed (51.0s)"
+      },
+      "s0_s1_s8_baselines_on_this_platform": [
+        "dark/s0-connect-win32",
+        "dark/s0-signin-win32",
+        "dark/s1-intake-win32",
+        "dark/s8-settings-win32",
+        "light/s0-connect-win32",
+        "light/s0-signin-win32",
+        "light/s1-intake-win32",
+        "light/s8-settings-win32"
+      ]
+    }
+  },
+  "suites": {
+    "files": [
+      "tests/test_m11_perimeter.py",
+      "tests/test_m11_packaging.py",
+      "tests/test_m11_deployment.py",
+      "tests/test_m12_return_to_client.py"
+    ],
+    "exit": 0,
+    "summary": "83 passed, 1 skipped, 1 warning in 46.04s"
+  },
+  "unrun": [
+    "a deployment on real infrastructure: behind a real proxy, over TLS with COOKIE_SECURE=true and TRUST_PROXY_HEADER set, with a real mailer instead of AUTH_LINK_IN_RESPONSE (docs/24-deployment.md)"
+  ],
+  "pass": true
+}

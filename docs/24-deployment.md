@@ -6,6 +6,12 @@
 > `docs/23-release-readiness-gaps.md` P0.2 recorded the absence; this document
 > is what closed it, and the remaining claim — "it works on a real host" — is
 > not yet evidence.
+>
+> M11 is closed (`docs/milestones/m11-exit-report.md`). Its exit test,
+> `python -m tools.m11 exit-test`, builds the image below from the commit it
+> runs on, boots it beside the compose database and checks the perimeter over
+> HTTP, so the claims in *What `up` actually did* can be re-run rather than
+> trusted. It carries "a deployment on real infrastructure" as unrun.
 
 ## What there is
 
@@ -73,9 +79,12 @@ Decisions in the file worth knowing before changing it:
 
 - **Two stages.** `psycopg[binary]` and `PyNaCl` pull in a compiler.
   `build-essential` must not survive into the image that faces the internet.
-- **`pip install --no-deps .`** The lock *is* the resolution. Without
-  `--no-deps`, pip re-resolves from `pyproject.toml`'s ranges and silently
-  undoes the pinning.
+- **`--no-deps` on both installs, then `pip check`.** The lock *is* the
+  resolution. Without `--no-deps` on the package, pip re-resolves from
+  `pyproject.toml`'s ranges and silently undoes the pinning; without it on the
+  lock, pip fills any gap in the lock at that day's newest version. Until M11's
+  exit test the lock install had no `--no-deps`, and `opentelemetry-api`
+  shipped unpinned that way. `pip check` is what makes a gap fail the build.
 - **Non-root.** `useradd --uid 10001 margin`, and `USER margin` after the last
   `COPY`.
 - **One worker.** §7.11's leasing makes concurrent ticks safe, but
