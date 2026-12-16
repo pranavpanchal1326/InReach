@@ -227,6 +227,58 @@ class Lifetime:
         return {**dataclasses.asdict(self), "cap": LIFETIME_CAP, "capped": self.capped}
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class Inbox:
+    """How many letters one **address** has received, and whether it answered.
+
+    No address in it, so `as_dict` is safe to log (§11.11): the caller has the
+    address already and nothing downstream needs it back.
+    """
+
+    contacts: int
+    replied: bool
+
+    @property
+    def capped(self) -> bool:
+        return not self.replied and self.contacts >= LIFETIME_CAP
+
+    def as_dict(self) -> dict[str, Any]:
+        return {**dataclasses.asdict(self), "cap": LIFETIME_CAP, "capped": self.capped}
+
+
+def inbox_contacts(session: Session, address: str) -> Inbox:
+    """§11.7's count for one **inbox**, across every user and every person row.
+
+    P3.5. The per-person count assumes one human is one `person` row, and the
+    corpus breaks that both ways. Guessed addresses collide — the dev corpus
+    has fourteen, `choraria@…` and `agarwal@…` among them, each guessed for two
+    co-founders who share a surname — and those are different people who must
+    not be merged, yet a letter to either lands in one mailbox. The cap is a
+    promise to whoever reads that mailbox, so it is counted here as well.
+
+    A reply is an inbound message **from this address**, matched the way the
+    count is, case and surrounding space aside. Same states as the person
+    count, for the same reasons (`CONTACT_STATES`).
+    """
+    row = session.execute(
+        text(
+            """
+            SELECT
+              (SELECT count(*)
+                 FROM outbox o
+                WHERE lower(btrim(o.recipient)) = :a
+                  AND o.state = ANY(:states))                      AS contacts,
+              EXISTS (SELECT 1
+                        FROM message m
+                       WHERE m.direction = 'inbound'
+                         AND lower(btrim(m.from_address)) = :a)    AS replied
+            """
+        ),
+        {"a": (address or "").strip().lower(), "states": list(CONTACT_STATES)},
+    ).one()
+    return Inbox(contacts=int(row.contacts), replied=bool(row.replied))
+
+
 def lifetime_contacts(session: Session, person_id: str) -> Lifetime:
     """§11.7's count for one person, **across every user of the platform**.
 
@@ -338,6 +390,23 @@ def assert_sendable(
                 f"This person has been contacted {life.contacts} times across the "
                 f"platform and has not replied. The lifetime cap is {LIFETIME_CAP}.",
             )
+        # P3.5: the same cap per inbox, for a mailbox reached through more than
+        # one person row. Skipped once *this* person has replied — "unless they
+        # reply" is theirs to lift, and an inbox count must not take it back.
+        if not life.replied:
+            inbox = inbox_contacts(session, clean)
+            if inbox.capped:
+                record_block(
+                    session, address=clean, reason="lifetime_cap", user_id=user_id,
+                    actor=actor, trace_id=trace_id,
+                )
+                raise Blocked(
+                    "lifetime_cap",
+                    f"This address has received {inbox.contacts} letters across the "
+                    "platform, addressed to more than one person on file, and has not "
+                    f"replied. The lifetime cap is {LIFETIME_CAP} per inbox as well as "
+                    "per person.",
+                )
 
 
 # ════════════════════════════════════════════════════════════════════════

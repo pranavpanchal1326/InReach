@@ -1277,8 +1277,9 @@ class SectorNode(Base):
 class PersonTombstone(Base):
     """§9.6's erasure record. **Shared corpus**, because it guards `person`.
 
-    One hash and no personal data: `sha256(company_id || 0x1f || lower(name))`,
-    which is the identity `corpus._land_person` resolves on. Migration 0011 has
+    One hash and no personal data: `sha256(company_id || 0x1f || person_key(name))`,
+    which is the identity `corpus.find_person_at_company` resolves on (rows
+    written before P3.5 hold `lower(name)`; `ops.erase` reads both). Migration 0011 has
     the argument for why the name, the company and the address are all absent —
     a tombstone that recorded what was erased would be a second copy of it.
     """
