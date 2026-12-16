@@ -391,3 +391,56 @@ What this did not close, stated so the half is not read as the whole:
 - **A board is never found by guessing its name.** Guessing `apollo` on Ashby
   finds 28 roles at a different Apollo. A board counts only when the
   company's own page links to it, which costs recall and is the right trade.
+
+## Status of G12 (2026-12-16)
+
+**Half closed, and this list had not said so.** `e` in S4 edits a sentence:
+`PATCH /draft/{id}/sentences/{ordinal}` (`generate/revise.py`, since
+`d06bed5`). A citation survives only where the characters it covered are
+still in the sentence, and the edited letter is re-gated against the same
+stack as a generated one, which answers the provenance question G12 raised.
+`x` in S2 is still absent: a dismissal that becomes a training label needs a
+`candidate_feedback` verb, and none exists.
+
+## Status of letter quality (2026-12-16)
+
+**Letters are written by llama3.1:8b on the machine, about the real sender,
+and G8 runs** (CHANGELOG, Unreleased — M11). What that did not close:
+
+- **G8's floor was measured on the wrong genre.** 26.01 is the 5th percentile
+  of *human YC prose* under `gpt2`. Real cold letters by people are not in any
+  corpus this project holds. On model letters it refused nothing (minimum
+  42.1) and it catches 17% of template letters, so the floor is safe and
+  probably loose. A corpus of letters people actually sent would settle it.
+- **The sender check reads specifics, not verbs.** Names, numbers and skills
+  must be on the résumé; "I led" against a résumé that says "I built" passes,
+  and so does a common-noun invention ("for a bank"). The person reading the
+  draft is the check for those, and that is stated rather than assumed.
+- **The People list still names the first-listed roles.** A letter now
+  pitches a role that fits the résumé (`rank.role_fits`), but `receptivity`'s
+  one reason for all open roles ("X has 9 open roles…, among them A and B")
+  names the first two in the source's order, which can be roles far from
+  the résumé.
+- **Letters lean on one project.** All 16 letters in the 18-founder run
+  named ARGUS-PRISM, the résumé's first project. The résumé lists projects
+  and skills apart, so nothing says which project suits which role, and a
+  letter may not say which skills a project used (G1 refuses it).
+  Per-project skills need each project's bullets extracted, and the document
+  is not kept, so that needs a re-upload.
+- **No name, no sign-off.** The extractor's `_name` reads only the header
+  before the first section, 8 characters on the dev résumé, so it found
+  nothing; no user has a display name. Letters end with the ask, and the
+  program adds the sign-off once there is one: Settings → Signature, or a
+  display name. The résumé screens do not say that a name is missing.
+- **One opening from two sources is two facts.** Cardboard's role came from
+  two sources, and both facts were chosen for one letter. The letter names
+  one role, so only the brief is padded.
+- **Area words read as tools.** "backend" and "Full-Stack" are skills on the
+  résumé and tags on job posts, so a letter can say "I work in AWS, backend,
+  Docker".
+- **Voice is measured but rarely steers.** Conditioning needs 150 words of the
+  person's own writing; no profile in the dev database has them.
+- **The golden set (E3) already drifted before this work.** It passes at the
+  M5–M6 commit and fails from `d06bed5` on, with selection and prose
+  differences in five of eight cases. This work changes none of its output
+  (byte-identical to HEAD). Re-baselining it is a decision, not a fix.

@@ -15,6 +15,90 @@ does not).
 
 In progress. No exit report yet, so nothing here is closed.
 
+- **Letters are written by a local model, about the person sending them,
+  and G8 runs.** Until now every letter came from the `template` composer,
+  the sender was a name and nothing else, and G8 abstained on every draft
+  because its scorer needed torch. Measured on 2026-12-16 with llama3.1:8b on
+  18 founders in the dev database, nothing sent: G0 refused 2 for too little
+  evidence, and each of the other 16 got a letter that passed every gate, 15
+  of them on the first attempt.
+  - *Citations are quoted, and the span is computed.* Asked for character
+    offsets, the model wrote overlapping spans, `[0, 0]` and spans over the
+    wrong words. It now quotes the words and `parse` locates them, falling
+    back to the longest run the quote shares with its sentence, and `widen`
+    extends a short quote over neighbouring words its own fact contains, so
+    G7 no longer reads them as uncited. Ollama decodes against a JSON Schema
+    whose fact refs are an enum, so a citation to a fact outside the brief
+    cannot be written at all.
+  - *The sender is held to their résumé* (`generate/sender.py`). The brief
+    carries their roles, projects, skills and education from the profile's
+    live fields (never phone or email), ordered by what the ranker said this
+    recipient's roles ask for. A first-person sentence needs no fact binding
+    when every name, number and skill in it is on the résumé, and G1 refuses
+    one that is not, naming the words, so the retry knows what to drop. A
+    sign-off in someone else's name ("Best, Alex", the recipient's own) is
+    refused; with no name on file the letter ends with the ask.
+  - *G8 runs, with the measured scorer* (`generate/gpt2.py`). GPT-2 small's
+    forward pass in numpy (new dependency) instead of torch, reading the same
+    checkpoint at the revision §8.11 used. Token ids identical to
+    `transformers` on 63 texts and perplexity within 1.4e-5, so the 26.01
+    floor stands. On real letters it refused none (minimum 42.1) and would
+    have refused 17% of template letters. Weights in `.models/gpt2`, checked
+    by digest.
+  - *A broken answer is retried, not final.* An `Unusable` reply now gets the
+    same targeted regeneration as a gate rejection, and its feedback is the
+    parser's own sentence.
+  - *A letter pitches a role the sender fits.* Every open role scored the
+    same for selection, so the two chosen were picked by fact id, a hash:
+    letters offered a backend engineer the UPSC Educator and Lead Product
+    Designer roles. Selection now reads `rank.role_fits`, the per-role half
+    of `capability_fit`: a role whose skills meet the résumé's ranks first,
+    its reason names the shared skills, and the brief marks it
+    `fits_sender`. Scores, G0 and what is sendable are unchanged. With no
+    fitting role, the prompt says to write about what the company builds.
+  - *The program signs the letter, not the model.* The prompt said "the
+    sender has no name on file: end with the ask", and five of seven real
+    letters ended with that sentence. The model now stops at the ask, and
+    `sign` drops any closing it wrote ("Best,", "Thanks, Alex") and appends
+    the sender's own signature or first name. A sentence that copies six or
+    more words of the instructions is refused.
+  - *A project is never tied to a skill.* The résumé lists projects and
+    skills apart, so "ARGUS-PRISM, using LLM and natural language
+    processing" joined two true fields into a claim neither makes. G1 now
+    refuses a skill in the clause that names a project or employer, unless
+    the name itself says it, as the ranker's "You built
+    kafka-stream-replayer, which uses apache kafka" does. The prompt's own
+    example taught "I built ledger-sync in Go and Postgres"; it now shows
+    the two-clause form.
+  - *Skills are written the way the résumé writes them.* The prompt showed
+    canonical forms, and letters said "I work in aws, backend, fullstack,
+    node.js". The brief and the facts' reasons now use the résumé's spelling
+    (AWS, Node.js, PostgreSQL, RAG). A label a two-column PDF leaves on a
+    skill ("Tools & Cloud: Docker") is dropped wherever skills are read, so
+    stored résumés are repaired and the ranker sees Docker.
+  - *Writing a letter no longer freezes the app.* `/tick` ran the composer
+    on the event loop, so every screen hung while a letter was written (5–6
+    s an attempt). It runs in a worker thread now, and the G8 scorer's first
+    load is locked.
+  - *A retried letter is one letter in the queue.* An attempt the gates
+    refused waits in `gating` for its retry and is kept once the retry has
+    written its own draft (§7.9's rejection set), so S4 listed every such
+    attempt under "Being written" for good: three attempts at one founder
+    read as two letters being written and one refusal. The queue and its
+    counts now leave a superseded attempt out; the row is untouched.
+  - *Fixed on the way:* G1 counted one `https://www.` address as two links,
+    so every template letter citing a YC page was refused; G7 read the
+    scaffold redaction leaves ("I saw you're .") as a claim; sector evidence
+    cut mid-word ("…layer, compr") is offered to the model as whole words,
+    trimmed only on a side the classifier's window really cut; the voice
+    lines say "words", not "tokens", and gained hedging, lowercase and aside
+    rules in both directions; the sender check refused a sentence that began
+    with an ordinary word ("My main tools are…", "At Ledgerly I…",
+    "Recently I built…") and the short forms "Postgres" and "Sklearn" of
+    skills on the résumé; a citation whose quote is not in its sentence is
+    dropped when the sentence keeps another, instead of costing the whole
+    attempt; `widen` crosses "or" ("New Delhi or Gurugram").
+
 - **Résumés upload as PDF or Word.** S1 used to accept pasted text or a
   `.txt` file and refuse PDFs. A new route, `POST /profile/document`, turns a
   PDF or `.docx` into text and stores nothing. The text appears in the box,

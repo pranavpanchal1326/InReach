@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import hashlib
 
+import pytest
+
 from margin.profile import skills
 from margin.profile.extract import FIELD_KINDS, extract_resume
 from tests.world import RESUME
@@ -228,3 +230,22 @@ def test_a_bracketed_range_does_not_cut_the_institution() -> None:
     """The ` - ` inside `(2018 - 2022)` is not a clause separator."""
     ex = extract_resume(BRACKETED)
     assert [f.value for f in ex.by_kind("institution")] == ["IIT Bombay"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "skill"),
+    [
+        ("Tools & Cloud: Docker", "docker"),
+        ("Frameworks: React", "react"),
+        ("Databases:  Postgres", "postgresql"),
+        # A colon with no space after it is part of a name, and stays.
+        ("node:alpine", "node:alpine"),
+    ],
+)
+def test_a_second_lists_label_left_on_its_first_value_is_dropped(raw: str, skill: str) -> None:
+    """A PDF's text can put two labelled lists on one line ("Tailwind CSS
+    Tools & Cloud: Docker, Git"): the line-start label is dropped by the
+    extractor, and the second one was kept as "tools & cloud: docker", so
+    the ranker never saw Docker. Fixed where every skill is read, so a
+    résumé already stored is repaired too."""
+    assert skills.normalise_skill(raw) == skill

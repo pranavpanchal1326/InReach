@@ -10,7 +10,7 @@ candidate (from M5, carrying reasons bound to fact ids)
  ② G0 ───────────▶ DON'T SEND   (fewer than two strong facts)
       │
       ▼
- ③ compose       constrained JSON: sentences each bound to fact ids
+ ③ compose       constrained JSON: sentences each citing facts by quote
       │
       ▼
  ④ gates         G1 G2 G5 G6 G7 G8, cheap → expensive, short-circuiting
@@ -29,6 +29,14 @@ Four modules, split by what each is allowed to decide:
 - `gates` — ④. Six gates that decide, two statistics that only report, and
   two provider-backed gates that say which implementation judged.
 - `store` — ⑤ and the read paths §5.4 and §5.6 need.
+
+Two more since M11, each owning one thing the gates read:
+
+- `sender` — what a letter may say about the person sending it: the
+  profile's live fields, and the check that holds a first-person sentence to
+  them the way a recipient sentence is held to its facts.
+- `gpt2` — G8's scorer: GPT-2 small in numpy, the same function §8.11
+  measured through torch, so the gate runs without torch in the image.
 
 **What M6 deliberately did not do, and M8 since did.**
 `POST /draft/{id}/approve` moved a draft to `approved` and wrote the audit

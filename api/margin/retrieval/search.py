@@ -47,10 +47,10 @@ What is applied here, and what is not:
   of whose known addresses is suppressed is excluded too. A company with no
   discovered address yet is *not* excluded, because "we have not looked" and
   "there is nobody to write to" are different states.
-- **§11.7's lifetime cap of two messages per recipient** — **not applied here**,
-  because nothing has been sent yet: `outbox` is M8's. It belongs in the same
-  place as these two and is marked `TODO(M8)` in `exclusions_sql()` rather than
-  left to be remembered.
+- **§11.7's lifetime cap of two messages per recipient** — applied since M11,
+  as the third clause of `_NOT_SUPPRESSED` beside these two, with the cap and
+  the contact states imported from `deliver.guard` rather than retyped. It
+  stood here as a `TODO(M8)` until `outbox` had rows to count.
 """
 
 from __future__ import annotations

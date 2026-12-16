@@ -212,15 +212,7 @@ async def get_queue(
             limit=max(1, min(limit, 200)),
             offset=max(0, offset),
         )
-        counts = {
-            r.state: int(r.n)
-            for r in scoped.execute(
-                text(
-                    "SELECT state, count(*) AS n FROM draft "
-                    " WHERE user_id = margin_current_user() GROUP BY state"
-                )
-            ).all()
-        }
+        counts = draft_store.counts(scoped)
     return JSONResponse(
         {
             "state": state,

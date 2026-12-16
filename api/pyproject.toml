@@ -44,6 +44,11 @@ dependencies = [
   # converter, declared here because the route is unusable without it.
   # Pulls in `cryptography` (encrypted PDFs) and `charset-normalizer`.
   "pdfminer.six>=20250506",
+  # M11. G8's scorer (`margin.generate.gpt2`): GPT-2 small's forward pass in
+  # numpy, the same function §8.11 measured through torch, so the gate can run
+  # in the image without a gigabyte of torch. Imported lazily, and only when
+  # `PERPLEXITY_PROVIDER=gpt2`; declared because that is the shipped setting.
+  "numpy>=2.1",
 ]
 
 [project.optional-dependencies]

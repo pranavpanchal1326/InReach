@@ -696,6 +696,28 @@ That adds an Ollama server and pulls `OLLAMA_MODEL` (default
 `qwen2.5:7b-instruct`, about 4.7 GB) before the API asks it for anything.
 `COMPOSE_PROVIDER=groq` with `GROQ_API_KEY` in `.env` is the hosted path.
 
+The letters in the CHANGELOG were written by `llama3.1:8b` from an Ollama
+already running on the machine. On an 8 GB GPU, keep `OLLAMA_NUM_CTX` at its
+default of 4096: the model's own default asks for more memory than the card
+has. To point the API at that Ollama instead of the profile's, in `.env`:
+
+```bash
+OLLAMA_URL=http://host.docker.internal:11434/api/chat
+OLLAMA_MODEL=llama3.1:8b
+```
+
+G8, the perplexity gate, abstains until it has its scorer. Download GPT-2
+small (about 550 MB, checked against pinned SHA-256 digests) and switch it on:
+
+```bash
+cd api && python -m margin.generate.gpt2 fetch ../.models/gpt2
+# then, in .env:
+PERPLEXITY_PROVIDER=gpt2
+```
+
+Compose mounts `.models/gpt2` into the API read-only. With the switch on and
+the folder empty, letter writing fails loudly rather than pass G8 unmeasured.
+
 > [!TIP]
 > **Ports already taken?** Set `API_PORT`, `WEB_PORT`, `SITE_PORT` or `DB_PORT`
 > in `.env`, or on the command line: `API_PORT=8010 WEB_PORT=5180 docker compose up`.
@@ -898,10 +920,10 @@ worth reading:
   labelled set, and the extractor now scores 1.000 on it, so the set no longer
   tells good from bad.
 - **M6**'s second clause is **unrun**. "Calibrated against E2" needs 80 real
-  cold emails collected with permission, and there is no such corpus here. Two
-  of the eight gates also don't decide anything: G8 abstains because there is no
-  independent perplexity scorer, and G6 runs an offline word-overlap check
-  instead of NLI.
+  cold emails collected with permission, and there is no such corpus here. G6
+  runs an offline word-overlap check instead of NLI. G8 abstains in a default
+  checkout; with `PERPLEXITY_PROVIDER=gpt2` it now runs §8.11's scorer, but its
+  floor was measured on YC prose, not on cold letters, so it is probably loose.
 - **M7**'s first clause is **unrun**: nobody outside this repository has opened
   these screens. The other half did land: S2 (virtualised and tested at 220,347
   rows), S4, the keymap registry, the palette, and **all five rules of the §6.6

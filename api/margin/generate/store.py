@@ -447,10 +447,42 @@ _QUEUE = text(
       LEFT JOIN gate_result g ON g.draft_id = d.draft_id AND g.gate = 'G7'
      WHERE d.user_id = margin_current_user()
        AND (CAST(:state AS text) IS NULL OR d.state = CAST(:state AS text))
+       -- A failed attempt waits in `gating` for its regeneration, and is
+       -- kept as it was once the regeneration has written a draft of its
+       -- own: §7.9's rejection set. From then on it is history, not a letter
+       -- being written, and S4 listed every such attempt under "Being
+       -- written" for good: three attempts at one founder read as two
+       -- letters being written and one refusal. `_COUNTS` says the same.
+       AND NOT (d.state = 'gating' AND EXISTS (
+             SELECT 1 FROM draft later
+              WHERE later.user_id = d.user_id
+                AND later.person_id = d.person_id
+                AND later.created_at > d.created_at))
      ORDER BY d.created_at DESC, d.draft_id
      LIMIT :limit OFFSET :offset
     """
 )
+
+#: The queue's count per state, which the sidebar shows. A superseded
+#: attempt is left out, as `_QUEUE` leaves it out and for the same reason.
+_COUNTS = text(
+    """
+    SELECT d.state, count(*) AS n
+      FROM draft d
+     WHERE d.user_id = margin_current_user()
+       AND NOT (d.state = 'gating' AND EXISTS (
+             SELECT 1 FROM draft later
+              WHERE later.user_id = d.user_id
+                AND later.person_id = d.person_id
+                AND later.created_at > d.created_at))
+     GROUP BY d.state
+    """
+)
+
+
+def counts(session: Session) -> dict[str, int]:
+    """The queue's count per state (`_COUNTS`), scoped like `queue`."""
+    return {r.state: int(r.n) for r in session.execute(_COUNTS).all()}
 
 
 def queue(

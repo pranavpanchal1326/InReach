@@ -21,6 +21,7 @@ rather than inventing when the facts will not carry a letter.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 
 import pytest
@@ -29,7 +30,9 @@ from margin.generate import compose
 from margin.generate.compose import (
     MAX_SENTENCES,
     MAX_WORDS,
+    Binding,
     Brief,
+    Sentence,
     TemplateComposer,
     Unusable,
     parse,
@@ -203,25 +206,53 @@ def test_the_system_prompt_is_a_constant_so_caching_is_structural() -> None:
     assert "{recipient" not in compose.SYSTEM_PROMPT
     assert "Jodo" not in compose.SYSTEM_PROMPT
     assert str(MAX_WORDS) in compose.SYSTEM_PROMPT
-    assert str(MAX_SENTENCES) in compose.SYSTEM_PROMPT
+    # One fewer than the letter may have: `sign` appends the sign-off line.
+    assert f"At most {MAX_SENTENCES - 1} sentences" in compose.SYSTEM_PROMPT
 
     a = compose.user_prompt(_brief(_candidate(FACT_A, "backend engineer")))
     b = compose.user_prompt(_brief(_candidate(FACT_A, "platform engineer")))
     assert a != b, "the fact block is the varying part"
 
 
-def test_the_fact_block_carries_the_id_the_model_must_cite() -> None:
-    """And the rarity, which is the one scoring term the model can act on.
+def test_the_fact_block_carries_the_ref_the_model_must_cite() -> None:
+    """A short ref, which `parse` maps back to the fact it stands for.
 
-    The other three terms decided whether the fact is here at all. Rarity is
-    handed over because "say the specific thing" is an instruction a model can
-    follow, and because it is the term docs/06's UI reports back.
+    The block used to carry the 64-character `fact_id`, and a model copies a
+    hash with typos; a typo is a citation to a fact that does not exist, which
+    `parse` refuses, so the letter was lost to a transcription error. `F1` is
+    copied correctly, and the mapping back to the fact is `parse`'s.
+
+    And the rarity, which is the one scoring term the model can act on: "say
+    the specific thing" is an instruction a model can follow. The ranker's
+    reason rides along as `why_it_matters`, because it names which of the
+    sender's skills the fact is about.
     """
     block = json.loads(compose.fact_block([_candidate(FACT_A, "backend engineer")]))
-    assert block[0]["fact_id"] == FACT_A
+    assert block[0]["ref"] == "F1"
+    assert "fact_id" not in block[0]
     assert block[0]["source"] == "https://example.invalid/careers"
     assert "rarity" in block[0]
+    assert block[0]["why_it_matters"] == "They are hiring for Go, which the sender writes."
     assert "relevance" not in block[0], "relevance is ours, not the model's"
+
+    parsed = parse(
+        json.dumps(
+            {
+                "subject": "the role",
+                "sentences": [
+                    {
+                        "text": "Saw you are hiring a backend engineer.",
+                        "cites": [{"ref": "F1", "quote": "hiring a backend engineer"}],
+                    }
+                ],
+            }
+        ),
+        model="m@1",
+        allowed_facts=[FACT_A],
+    )
+    (binding,) = parsed.sentences[0].bindings
+    assert binding.fact_id == FACT_A
+    assert parsed.sentences[0].text[slice(*binding.span)] == "hiring a backend engineer"
 
 
 def test_feedback_reaches_the_prompt_verbatim() -> None:
@@ -334,3 +365,413 @@ def test_an_unknown_provider_name_fails_at_startup_not_at_generation() -> None:
         compose.reset_composer()
 
     assert compose.composer().name == "template@1", "the default needs no key"
+
+
+# ════════════════════════════════════════════════════════════════════════
+# M11 — quoted citations, computed spans, and the local provider's contract
+# ════════════════════════════════════════════════════════════════════════
+#
+# On 2026-12-16 llama3.1:8b was asked for character offsets and produced
+# overlapping spans, `[0, 0]` and spans over the wrong words on most letters.
+# A model can copy words; it cannot count characters. So a cite now carries a
+# quote and `parse` computes the span, and these tests pin each step of that.
+
+
+def _cited(text: str, *cites: dict, extra: list[dict] | None = None) -> str:
+    sentences = [{"text": text, "cites": list(cites)}, *(extra or [])]
+    return json.dumps({"subject": "the role", "sentences": sentences})
+
+
+def test_a_quote_is_located_in_its_sentence_with_quotes_and_dashes_folded() -> None:
+    """The model writes straight quotes where the sentence has curly ones, and
+    a hyphen for an en dash; the span still lands on the sentence's own
+    characters."""
+    text = "Saw Paylark’s role – Senior Backend Engineer – today."
+    found = compose.locate(text, "paylark's role - senior backend engineer")
+    assert found is not None
+    assert text[slice(*found)] == "Paylark’s role – Senior Backend Engineer"
+
+
+def test_a_repeated_phrase_binds_the_first_free_occurrence() -> None:
+    text = "Go at Jodo, and Go at scale."
+    first = compose.locate(text, "Go")
+    second = compose.locate(text, "Go", [first])
+    assert first == (0, 2) and second == (16, 18)
+
+
+def test_a_quote_of_the_facts_words_falls_back_to_the_words_both_share() -> None:
+    """What llama3.1:8b actually wrote: it quoted the fact, not its sentence.
+    The run the two share is what the fact supports."""
+    text = "I noticed Adalat AI is hiring a Lead Product Designer."
+    quote = "Adalat AI is hiring a Lead Product Designer (IN / Remote (IN)), listed on its job page"
+    span = compose.common_run(text, quote)
+    assert span is not None
+    assert text[slice(*span)] == "Adalat AI is hiring a Lead Product Designer"
+
+
+def test_a_shared_run_of_stopwords_or_one_word_binds_nothing() -> None:
+    assert compose.common_run("It is in the plan.", "it is in the") is None
+    assert compose.common_run("Saw Jodo today.", "Jodo raised") is None
+
+
+def test_parse_refuses_a_quote_that_shares_nothing_with_its_sentence() -> None:
+    with pytest.raises(Unusable, match="not in its own text"):
+        parse(
+            _cited("Saw the role.", {"ref": "F1", "quote": "Series B led by Accel"}),
+            model="m@1",
+            allowed_facts=[FACT_A],
+        )
+
+
+def test_parse_resolves_refs_case_insensitively_and_refuses_one_out_of_range() -> None:
+    ok = parse(
+        _cited("Saw the backend role.", {"ref": "f2", "quote": "backend role"}),
+        model="m@1",
+        allowed_facts=[FACT_A, FACT_B],
+    )
+    assert ok.sentences[0].bindings[0].fact_id == FACT_B
+    with pytest.raises(Unusable, match="was not in the brief"):
+        parse(
+            _cited("Saw the backend role.", {"ref": "F3", "quote": "backend role"}),
+            model="m@1",
+            allowed_facts=[FACT_A, FACT_B],
+        )
+
+
+def test_two_cites_of_the_same_words_are_refused_as_overlapping() -> None:
+    with pytest.raises(Unusable, match="overlapping"):
+        parse(
+            _cited(
+                "Saw the backend role.",
+                {"ref": "F1", "quote": "the backend role"},
+                {"ref": "F2", "quote": "backend role"},
+            ),
+            model="m@1",
+            allowed_facts=[FACT_A, FACT_B],
+        )
+
+
+def test_an_empty_uncited_line_is_dropped_but_an_all_empty_letter_is_refused() -> None:
+    """A model told there is no sign-off wrote an empty one. Dropping it
+    changes no claim; a letter that is nothing but empty lines is no letter."""
+    parsed = parse(
+        _cited("Saw the backend role.", extra=[{"text": "", "cites": []}]),
+        model="m@1",
+        allowed_facts=[FACT_A],
+    )
+    assert [s.text for s in parsed.sentences] == ["Saw the backend role."]
+    with pytest.raises(Unusable, match="empty"):
+        parse(
+            json.dumps({"subject": "x", "sentences": [{"text": " ", "cites": []}]}),
+            model="m@1",
+            allowed_facts=[FACT_A],
+        )
+    with pytest.raises(Unusable, match="no text"):
+        parse(
+            json.dumps({"subject": "x", "sentences": [{"text": "", "cites": [{"ref": "F1", "quote": "x"}]}]}),
+            model="m@1",
+            allowed_facts=[FACT_A],
+        )
+
+
+def _one(text: str, span: tuple[int, int]) -> compose.Composition:
+    return compose.Composition(
+        subject="s",
+        sentences=(compose.Sentence(text=text, bindings=(compose.Binding(fact_id=FACT_A, span=span),)),),
+        model="m@1",
+    )
+
+
+def test_widen_extends_a_short_quote_over_the_facts_own_words() -> None:
+    """G7 found "for Evals & Data in Bengaluru" outside every span: an uncited
+    claim that the fact in fact supports."""
+    text = "Saw you're hiring a Senior ML Engineer for Evals & Data in Bengaluru."
+    start = text.index("Senior")
+    fact = "Senior ML Engineer, Evals & Data (Bengaluru)"
+    out = compose.widen(_one(text, (start, start + len("Senior ML Engineer"))), {FACT_A: fact})
+    (b,) = out.sentences[0].bindings
+    assert text[slice(*b.span)] == "Senior ML Engineer for Evals & Data in Bengaluru"
+
+
+def test_widen_stops_at_a_word_the_fact_does_not_contain() -> None:
+    """An embellishment stays outside the span, so G7 still sees it."""
+    text = "Saw the Backend Engineer role at fast-growing Jodo."
+    start = text.index("Backend")
+    out = compose.widen(_one(text, (start, start + len("Backend Engineer"))), {FACT_A: "Backend Engineer at Jodo"})
+    (b,) = out.sentences[0].bindings
+    assert text[slice(*b.span)] == "Backend Engineer", "'role' is not in the fact"
+
+
+def test_widen_never_crosses_a_full_stop() -> None:
+    text = "Saw the Backend Engineer post. Jodo is growing."
+    start = text.index("Backend")
+    out = compose.widen(_one(text, (start, start + 7)), {FACT_A: "Backend Engineer post Jodo"})
+    (b,) = out.sentences[0].bindings
+    assert text[slice(*b.span)] == "Backend Engineer post"
+
+
+def test_the_output_schema_makes_an_unoffered_ref_unwritable() -> None:
+    schema = compose.output_schema(3)
+    cite = schema["properties"]["sentences"]["items"]["properties"]["cites"]["items"]
+    assert cite["properties"]["ref"]["enum"] == ["F1", "F2", "F3"]
+    assert schema["properties"]["sentences"]["maxItems"] == MAX_SENTENCES
+
+
+def test_the_ollama_payload_carries_the_schema_the_context_and_keep_alive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The measured settings: an 8 GB laptop GPU ran out of memory at the
+    model's default context (a 3.7 GB KV cache), and a cold load took longer
+    than the old 60 s timeout."""
+    monkeypatch.delenv("OLLAMA_NUM_CTX", raising=False)
+    monkeypatch.delenv("OLLAMA_KEEP_ALIVE", raising=False)
+    monkeypatch.setenv("OLLAMA_MODEL", "llama3.1:8b")
+    composer = compose.OllamaComposer()
+    payload = composer._payload(_brief(_candidate(FACT_A, "backend engineer")))
+    assert composer.name == "ollama/llama3.1:8b"
+    assert payload["format"] == compose.output_schema(1)
+    assert payload["stream"] is False
+    assert payload["keep_alive"] == compose.OLLAMA_KEEP_ALIVE_DEFAULT
+    assert payload["options"]["num_ctx"] == compose.OLLAMA_NUM_CTX_DEFAULT
+    assert composer.timeout >= 180
+
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "lots")
+    with pytest.raises(RuntimeError, match="OLLAMA_NUM_CTX"):
+        compose.OllamaComposer()
+
+
+def test_the_ollama_composer_widens_what_it_parses(monkeypatch: pytest.MonkeyPatch) -> None:
+    """End to end through the HTTP path, with the network faked (§13)."""
+    import io
+
+    reply = {
+        "message": {
+            "content": _cited(
+                "Saw Jodo is hiring a backend engineer in Pune.",
+                {"ref": "F1", "quote": "backend engineer"},
+            )
+        },
+        "prompt_eval_count": 400,
+        "eval_count": 80,
+    }
+    monkeypatch.setattr(
+        compose.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(json.dumps(reply).encode())
+    )
+    out = compose.OllamaComposer().compose(_brief(_candidate(FACT_A, "backend engineer in Pune")))
+    (b,) = out.sentences[0].bindings
+    assert out.sentences[0].text[slice(*b.span)] == "backend engineer in Pune"
+    assert out.tokens == 480
+
+
+def test_the_brief_carries_no_sign_off_and_no_null_name() -> None:
+    """The model no longer signs the letter; `sign` does. A `"sign_off": null`
+    was copied into letters as "None", and a `"no_sign_off"` field was copied
+    whole: "the sender has no name on file: end with the ask" was the last
+    line of five real letters in seven."""
+    from margin.generate.sender import Sender
+
+    bare = compose.Brief(
+        recipient_name="Aditi Rao", recipient_role="Founder", company_name="Jodo",
+        facts=(_candidate(FACT_A, "x"),), sender_name="", sender=Sender(name=None),
+    )  # fmt: skip
+    prompt = compose.user_prompt(bare)
+    head = json.loads(prompt.split("\n\n")[0])
+    assert "sign_off" not in head and "no_sign_off" not in head
+    assert "name" not in head["sender"]
+    assert "no name on file" not in prompt
+    # The budget leaves room for the line `sign` appends.
+    assert head["constraints"]["max_sentences"] == compose.MAX_SENTENCES - 1
+    assert head["constraints"]["max_words"] == compose.MAX_WORDS
+    signed = compose.user_prompt(_brief(_candidate(FACT_A, "x"), signature="Aarti Shah"))
+    assert json.loads(signed.split("\n\n")[0])["constraints"]["max_words"] == (
+        compose.MAX_WORDS - 2
+    )
+    assert "sign_off" not in compose.SYSTEM_PROMPT.split("An example of the shape")[1]
+
+
+def _letter(*lines: str | Sentence) -> compose.Composition:
+    return compose.Composition(
+        subject="the role",
+        sentences=tuple(x if isinstance(x, Sentence) else Sentence(text=x) for x in lines),
+        model="test",
+    )
+
+
+@pytest.mark.parametrize(
+    "closing",
+    [
+        "Aarti",
+        "aarti.",
+        "Best, Aarti",
+        "Best regards,\nAarti",
+        "Thanks!",
+        "Cheers",
+        "\u2014 Aarti",
+        "Best, Alex",
+        "Aditi",
+        "Aarti Shah",
+    ],
+)
+def test_sign_drops_the_models_closing_and_appends_the_real_one(closing: str) -> None:
+    """Whatever the model signed with, the sender's own, a closing word, an
+    impostor or the recipient, the letter ends with the real sign-off once."""
+    out = compose.sign(_letter("Hi Aditi,", "Could I show you?", closing), "Aarti")
+    assert [s.text for s in out.sentences] == ["Hi Aditi,", "Could I show you?", "Aarti"]
+
+
+def test_with_no_name_on_file_the_letter_ends_at_the_ask() -> None:
+    out = compose.sign(_letter("Hi Aditi,", "Could I show you?", "Best,", "Aditi"), None)
+    assert [s.text for s in out.sentences] == ["Hi Aditi,", "Could I show you?"]
+
+
+def test_sign_never_drops_the_greeting_a_cited_line_or_a_line_of_the_letter() -> None:
+    cited = Sentence(text="Jodo Pay", bindings=(Binding(fact_id=FACT_A, span=(0, 8)),))
+    lines = ("Hi Aditi,", "Happy to share the code.", "Let me know.")
+    out = compose.sign(_letter(*lines), None)
+    assert [s.text for s in out.sentences] == list(lines)
+    # Two capitalised words, but they cite a fact: a claim, not a sign-off.
+    assert compose.sign(_letter("Hi Aditi,", cited), None).sentences[-1] == cited
+    # The greeting is never taken for one, even alone.
+    assert [s.text for s in compose.sign(_letter("Hi Aditi,"), "Aarti").sentences] == [
+        "Hi Aditi,",
+        "Aarti",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("line", "closing"),
+    [
+        ("Rohan Mehta", True),
+        ("thanks!", True),
+        ("Warm regards, Rohan", True),
+        ("Could we talk this week?", False),
+        ("Thanks for reading.", False),
+        ("I built Ledger 2", False),
+        ("Happy to share more.", False),
+        ("", False),
+    ],
+)
+def test_what_counts_as_a_closing(line: str, closing: bool) -> None:
+    assert compose.is_closing(line) is closing
+
+
+def test_a_letter_that_repeats_the_instructions_is_refused() -> None:
+    """Defence in depth for the leak `sign` closes: the next field like
+    `no_sign_off`, wherever it comes from, is refused before a founder reads
+    it, and the retry is told why."""
+    brief = _brief(_candidate(FACT_A, "x"), voice_lines=("sentences average 9 words",))
+    told = compose.instructions(brief)
+    leak = _letter("Hi Aditi,", "Stop after the ask. No closing line, no name.")
+    with pytest.raises(Unusable, match="repeats the instructions"):
+        compose.refuse_echoes(leak, told)
+    header = _letter("Hi Aditi,", "The sender's own writing, measured from their samples.")
+    with pytest.raises(Unusable, match="repeats the instructions"):
+        compose.refuse_echoes(header, told)
+    # Borrowing the example's ask, or five words of the rules, is style, not a leak.
+    fine = _letter(
+        "Hi Aditi,",
+        "Could I walk you through it on a call?",
+        "Could you take a look at a project I built?",
+    )
+    assert compose.refuse_echoes(fine, told) is fine
+
+
+def test_a_retry_may_keep_the_words_its_feedback_quotes() -> None:
+    """Feedback quotes the rejected sentence, and a retry told to "change
+    nothing else" keeps most of it. That is the retry working, not an echo."""
+    claim = "I built ledger-sync in Go and Postgres for payments."
+    feedback = json.dumps({"sentence": 2, "claim": claim, "fix": "remove Postgres"})
+    brief = _brief(_candidate(FACT_A, "x"), feedback=(feedback,))
+    retry = _letter("Hi Aditi,", "I built ledger-sync in Go for payments work.")
+    assert compose.refuse_echoes(retry, compose.instructions(brief)) is retry
+
+
+def test_the_http_composer_signs_the_letter_itself(monkeypatch: pytest.MonkeyPatch) -> None:
+    """End to end: a model that signs with the recipient's name sends a letter
+    signed with the sender's."""
+    import io
+
+    content = json.dumps(
+        {
+            "subject": "the role",
+            "sentences": [
+                {"text": "Hi Aditi,", "cites": []},
+                {
+                    "text": "Saw Jodo is hiring a backend engineer in Pune.",
+                    "cites": [{"ref": "F1", "quote": "backend engineer in Pune"}],
+                },
+                {"text": "Could I show you what I built?", "cites": []},
+                {"text": "Best, Aditi", "cites": []},
+            ],
+        }
+    )
+    reply = {"message": {"content": content}, "prompt_eval_count": 1, "eval_count": 1}
+    monkeypatch.setattr(
+        compose.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(json.dumps(reply).encode())
+    )
+    out = compose.OllamaComposer().compose(_brief(_candidate(FACT_A, "backend engineer in Pune")))
+    assert [s.text for s in out.sentences][-2:] == ["Could I show you what I built?", "Aarti"]
+
+
+def test_widen_crosses_or_between_two_places_the_fact_names() -> None:
+    """From a real letter: the fact lists "New Delhi, DL, IN / Gurugram", the
+    model wrote "New Delhi or Gurugram", and the span stopped at "or"."""
+    text = "Saw you're hiring a Founding Engineer in New Delhi or Gurugram."
+    fact = (
+        "Optifye.ai is hiring a Founding Engineer (New Delhi, DL, IN / Gurugram, "
+        "HR, IN), listed on its Y Combinator job page."
+    )
+    start = text.index("Founding Engineer")
+    letter = compose.Composition(
+        subject="the role",
+        sentences=(
+            Sentence(
+                text=text,
+                bindings=(Binding(fact_id=FACT_A, span=(start, start + len("Founding Engineer"))),),
+            ),
+        ),
+        model="test",
+    )
+    (sentence,) = compose.widen(letter, {FACT_A: fact}).sentences
+    (b,) = sentence.bindings
+    assert text[slice(*b.span)] == "hiring a Founding Engineer in New Delhi or Gurugram"
+    # "or" before a word the fact does not have is still not crossed.
+    other = text.replace("Gurugram", "Mumbai")
+    letter = dataclasses.replace(
+        letter, sentences=(Sentence(text=other, bindings=(Binding(fact_id=FACT_A, span=(start, start + 17)),)),)
+    )
+    (sentence,) = compose.widen(letter, {FACT_A: fact}).sentences
+    assert other[slice(*sentence.bindings[0].span)] == "hiring a Founding Engineer in New Delhi"
+
+
+def test_a_cite_that_binds_nothing_is_dropped_when_the_sentence_keeps_another() -> None:
+    """From a real letter: the model cited the role it wrote about, and beside
+    it the founder's own fact, quoting that fact's text, which is not in the
+    sentence. Refusing the letter for it cost all three attempts."""
+    text = "Saw you're hiring a backend engineer in Pune."
+    raw = _cited(
+        text,
+        {"ref": "F1", "quote": "backend engineer in Pune"},
+        {"ref": "F2", "quote": "Aditi Rao - Founder - named as a founder"},
+        {"ref": "F2", "quote": ""},
+    )
+    out = parse(raw, model="test", allowed_facts=[FACT_A, FACT_B])
+    (b,) = out.sentences[0].bindings
+    assert b.fact_id == FACT_A and text[slice(*b.span)] == "backend engineer in Pune"
+
+
+def test_a_sentence_whose_only_cite_binds_nothing_is_still_refused() -> None:
+    raw = _cited(
+        "Saw you're hiring a backend engineer in Pune.",
+        {"ref": "F2", "quote": "Aditi Rao - Founder - named as a founder"},
+    )
+    with pytest.raises(Unusable, match="not in its own text"):
+        parse(raw, model="test", allowed_facts=[FACT_A, FACT_B])
+    # A ref that was never offered is an invented citation, and always refused.
+    raw = _cited(
+        "Saw you're hiring a backend engineer in Pune.",
+        {"ref": "F1", "quote": "backend engineer"},
+        {"ref": "F9", "quote": "Pune"},
+    )
+    with pytest.raises(Unusable, match="not in the brief"):
+        parse(raw, model="test", allowed_facts=[FACT_A, FACT_B])

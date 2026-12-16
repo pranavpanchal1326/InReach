@@ -220,6 +220,14 @@ def normalise_skill(raw: str | None) -> str:
         return ""
     s = raw.strip().strip("•·-–—:").strip()
     s = re.sub(r"\s+", " ", s).casefold()
+    # "Tools & Cloud: Docker": the label of a second list, left on its first
+    # value where a PDF's text put two labelled lists on one line, past the
+    # line-start label `extract._skills` drops. No skill's name holds ": ",
+    # so what comes before it is the label. Read-side, so a résumé already
+    # stored is repaired without a re-upload.
+    label, sep, rest = s.rpartition(": ")
+    if sep and len(label) <= 28 and rest.strip():
+        s = rest.strip()
     # Twice: `python (advanced) 3.11` has two trailing groups.
     for _ in range(2):
         s = _TRAILING.sub("", s).strip()

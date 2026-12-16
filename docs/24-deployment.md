@@ -107,8 +107,11 @@ It is fixed, and more usefully it is now checked.
 executes and compares that against what `pyproject.toml` declares — it fails
 with exactly this diagnostic when the bug is reintroduced. It also guards the
 inverse: the optional embedding providers (`torch`, `transformers`,
-`sentence_transformers`, `numpy`) must stay out of module scope, or
-`pip install margin-api` stops producing a working control plane.
+`sentence_transformers`) must stay out of module scope, or
+`pip install margin-api` stops producing a working control plane. `numpy` is
+held to the same rule though it is now declared, for G8's scorer
+(`generate/gpt2.py`): it is imported only when `PERPLEXITY_PROVIDER=gpt2`, so
+a default checkout never pays for it.
 `api/tests/test_m11_deployment.py` holds the manifests to the decisions listed
 above, and — behind `MARGIN_DOCKER_TESTS=1` — imports every module inside the
 built image, which is the check that would have caught this on the first try.

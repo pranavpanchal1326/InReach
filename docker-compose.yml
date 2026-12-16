@@ -152,6 +152,17 @@ services:
       # profile: nothing calls it unless a provider above says `ollama`.
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434/api/chat}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-}
+      # G8's GPT-2 weights, mounted below. Read only when
+      # PERPLEXITY_PROVIDER=gpt2; an empty mount with that set fails the
+      # `generate` item loudly rather than letting G8 pass unmeasured.
+      GPT2_DIR: /models/gpt2
+    volumes:
+      - ${GPT2_HOST_DIR:-./.models/gpt2}:/models/gpt2:ro
+    # An Ollama on the host, as `OLLAMA_URL=http://host.docker.internal:…`.
+    # Docker Desktop resolves the name already; Linux needs this line.
+    extra_hosts: ['host.docker.internal:host-gateway']
     ports: ['${API_PORT:-8000}:8000']
 
   # The local stand-in for `.github/workflows/tick.yml`.

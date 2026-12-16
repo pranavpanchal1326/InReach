@@ -571,3 +571,102 @@ def test_providers_reports_what_is_actually_wired_up() -> None:
     assert reported["blocklist"] == BLOCKLIST_VERSION
     assert reported["gates"] == list(GATE_ORDER)
     assert reported["telemetry_only"] == list(TELEMETRY)
+
+
+# ════════════════════════════════════════════════════════════════════════
+# M11 — the sender is held to the résumé, and two bugs real letters found
+# ════════════════════════════════════════════════════════════════════════
+
+
+def _sender():
+    from margin.generate import sender as sender_mod
+
+    def field(kind: str, value: str, at: int) -> dict:
+        return {"kind": kind, "value": value, "quote": value, "span": [at, at + 1], "status": "accepted"}
+
+    profile = {
+        "facts": {
+            "fields": [
+                field("name", "Rohan Mehta", 0),
+                field("artefact", "NEMESIS Event-Sourced Platform", 10),
+                field("skill", "Go", 20),
+                field("skill", "PostgreSQL", 30),
+            ]
+        }
+    }
+    return sender_mod.from_profile(profile).addressed_to("Aditi Rao", "Jodo")
+
+
+def _with(*middle: Sentence) -> Composition:
+    good = _good().sentences
+    return _composition(*good[:3], *middle, good[3])
+
+
+def test_g1_passes_a_true_sentence_about_the_sender_and_refuses_an_invented_one() -> None:
+    """Without a sender, "I built NEMESIS" was an unbound claim (a proper noun)
+    and the letter was refused for telling the truth about its author."""
+    true = _with(_sentence("I built NEMESIS, an event-sourced platform, and I work in Go."))
+    assert gates.g1_structural(true, sender=_sender()).outcome == "pass"
+    assert gates.g1_structural(true).outcome == "reject", "§7.8's rule alone, as before"
+
+    # Every word true, the claim not: the résumé never says NEMESIS is in Go.
+    tied = _with(_sentence("I built NEMESIS, an event-sourced platform, in Go."))
+    verdict = gates.g1_structural(tied, sender=_sender())
+    assert verdict.outcome == "reject"
+    assert verdict.detail["why"] == "a project or job tied to a skill the résumé never ties to it"
+    assert verdict.detail["unsupported"] == ["go (with NEMESIS Event-Sourced Platform)"]
+    assert "a clause of their own" in verdict.detail["fix"]
+
+    invented = _with(_sentence("I have run kubernetes at Stripe for 6 years."))
+    verdict = gates.g1_structural(invented, sender=_sender())
+    assert verdict.outcome == "reject"
+    assert verdict.detail["why"] == "a claim about the sender that the résumé does not support"
+    assert {"Stripe", "6", "kubernetes"} <= set(verdict.detail["unsupported"])
+    assert "remove" in verdict.detail["fix"], "the retry is told what to drop"
+
+
+def test_g1_refuses_a_letter_signed_with_someone_elses_name() -> None:
+    """"Best, Alex" and the recipient's own name, both from real letters."""
+    for line in ("Best, Alex", "Aditi"):
+        verdict = gates.g1_structural(_composition(*_good().sentences, _sentence(line)), sender=_sender())
+        assert verdict.outcome == "reject", line
+        assert verdict.detail["why"] == "signed with a name that is not the sender's"
+    own = _composition(*_good().sentences, _sentence("Rohan"))
+    assert gates.g1_structural(own, sender=_sender()).outcome == "pass"
+
+
+def test_g1_counts_one_https_www_address_as_one_link() -> None:
+    """The alternation counted `https://` and `www.` separately, so every
+    template letter citing a YC page was refused for having two links."""
+    one = _with(_sentence("The post is at https://www.ycombinator.com/companies/jodo/jobs"))
+    assert gates.g1_structural(one).outcome == "pass"
+    two = _with(_sentence("See https://www.jodo.in and www.jodo.in/careers"))
+    verdict = gates.g1_structural(two)
+    assert verdict.outcome == "reject" and verdict.detail["links"] == 2
+
+
+def test_g7_does_not_count_redaction_scaffolding_as_a_claim() -> None:
+    """"I saw you're hiring a backend engineer" with the role cited redacts to
+    "I saw you're", which `makes_claim` reads as second person and three
+    words, and nothing is asserted."""
+    text = "I saw you're hiring a backend engineer."
+    start = text.index("hiring")
+    draft = _composition(
+        _sentence("Hi Aditi —"),
+        _sentence(text, (FACT_A, start, len(text) - 1)),
+        _sentence("Worth fifteen minutes this week?"),
+    )
+    assert gates.g7_swap(draft).outcome == "pass"
+
+
+def test_g7_lets_a_supported_sentence_about_the_sender_survive_redaction() -> None:
+    draft = _with(_sentence("I built NEMESIS, an event-sourced platform, in Go."))
+    assert gates.g7_swap(draft).outcome == "reject", "without the sender it reads as uncited"
+    assert gates.g7_swap(draft, sender=_sender()).outcome == "pass"
+
+
+def test_run_passes_the_sender_to_g1_and_g7() -> None:
+    draft = _with(_sentence("I built NEMESIS, an event-sourced platform, and I work in Go."))
+    report = gates.run(draft, facts=FACTS, today=TODAY, sender=_sender())
+    by_gate = {v.gate: v.outcome for v in report.verdicts}
+    assert by_gate["G1"] == "pass" and by_gate["G7"] == "pass"

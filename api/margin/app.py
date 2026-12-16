@@ -50,6 +50,7 @@ from fastapi import Depends, FastAPI, Header, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from starlette.concurrency import run_in_threadpool
 
 from margin import corpus, er, facts, perimeter, quota, rank, schedule, work
 from margin.account import consent, crypto
@@ -321,7 +322,15 @@ async def tick(
     """
     requested = await _requested_budget(request, budget_ms)
     try:
-        summary = run_tick(budget_ms=requested, trace_id=request.state.trace_id)
+        # In a worker thread, not on the event loop. `run_tick` is synchronous
+        # and a tick that writes a letter with a real model takes seconds (a
+        # cold model load, a minute); on the loop, the API's one worker
+        # answered nothing else for that long, and every screen hung. §7.11's
+        # leasing is what makes this safe: two ticks in one process claim
+        # disjoint rows, as two processes do.
+        summary = await run_in_threadpool(
+            run_tick, budget_ms=requested, trace_id=request.state.trace_id
+        )
     except Exception as exc:  # noqa: BLE001 - the tick itself failed, not an item
         log.exception("tick failed", extra={"trace": request.state.trace_id})
         return problem(

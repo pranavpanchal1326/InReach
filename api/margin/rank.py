@@ -375,12 +375,7 @@ def capability_fit(
     union of a designer's, an analyst's and an ML engineer's needs — so the
     more a company hired, the worse every applicant would fit it.
     """
-    mine = {
-        f["value"]
-        for f in profile_store.live_fields(profile, kind="skill")
-        if f.get("status") != "unsure"
-    }
-    mine = {s for s in (skills_mod.normalise_skill(x) for x in mine) if s}
+    mine = _sender_skills(profile)
     if not mine:
         return AxisScore(None, (), note="the profile names no skills")
 
@@ -400,13 +395,7 @@ def capability_fit(
 
     for skill in skills_mod.skill_set((company or {}).get("tech_csv")):
         add(skill, None)
-    # The lines of work the résumé's own titles are in. Empty when it names
-    # none we can classify, and then no role is excluded for its family.
-    wanted = {
-        fam
-        for f in profile_store.live_fields(profile, kind="role")
-        if (fam := role_family(str(f.get("value") or "")))
-    }
+    wanted = _sender_lines(profile)
     roles: list[tuple[dict[str, Any], frozenset[str]]] = []
     elsewhere = 0
     for fact in facts:
@@ -495,10 +484,7 @@ def capability_fit(
         reasons.append(
             Reason(
                 axis="fit",
-                text=(
-                    f"They are hiring {hiring_phrase(title)}, and {_and(shared)} "
-                    f"{'is' if len(shared) == 1 else 'are'} on your résumé."
-                )[:300],
+                text=_fit_sentence(title, shared),
                 fact_id=fact["fact_id"],
                 weight=round(role_value, 4),
             )
@@ -508,6 +494,103 @@ def capability_fit(
     if value == 0.0:
         return AxisScore(0.0, (), note="no shared technology")
     return AxisScore(min(1.0, value), tuple(reasons), note=note)
+
+
+def _sender_skills(profile: dict[str, Any] | None) -> set[str]:
+    """The résumé's skills, canonical, without the ones S1 marked unsure."""
+    raw = {
+        f["value"]
+        for f in profile_store.live_fields(profile, kind="skill")
+        if f.get("status") != "unsure"
+    }
+    return {s for s in (skills_mod.normalise_skill(x) for x in raw) if s}
+
+
+def _sender_lines(profile: dict[str, Any] | None) -> set[str]:
+    """The lines of work the résumé's own titles are in. Empty when it names
+    none we can classify, and then no role is excluded for its family."""
+    return {
+        fam
+        for f in profile_store.live_fields(profile, kind="role")
+        if (fam := role_family(str(f.get("value") or "")))
+    }
+
+
+def _fit_sentence(title: str, shared: Sequence[str]) -> str:
+    return (
+        f"They are hiring {hiring_phrase(title)}, and {_and(list(shared))} "
+        f"{'is' if len(shared) == 1 else 'are'} on your résumé."
+    )[:300]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RoleFit:
+    """How one open role fits the sender, read the way `capability_fit` reads
+    every role, and kept per role rather than reduced to the best one."""
+
+    fact_id: str
+    title: str
+    #: The résumé's skills the role asks for, sorted.
+    shared: tuple[str, ...]
+    #: `len(shared) / len(need)`: 0.0 when they share nothing.
+    share: float
+    #: False for a role in another line of work than the résumé's titles.
+    in_line: bool
+
+    @property
+    def fits(self) -> bool:
+        return self.in_line and bool(self.shared)
+
+    @property
+    def order(self) -> float:
+        """For choosing between roles: fitting ones by share (ties to the role
+        that asks more of the résumé, as `capability_fit` breaks them), then
+        the ones in the sender's line of work, then the rest."""
+        if self.fits:
+            return 1.0 + self.share + 0.001 * len(self.shared)
+        return 0.0 if self.in_line else -1.0
+
+    @property
+    def sentence(self) -> str | None:
+        return _fit_sentence(self.title, self.shared) if self.fits else None
+
+
+def role_fits(
+    profile: dict[str, Any] | None, facts: Sequence[dict[str, Any]]
+) -> dict[str, RoleFit]:
+    """Each open role's fit to the sender, by `fact_id`, for `evidence.select`.
+
+    `capability_fit` scores a company by its best role, which is right for
+    ranking and loses what a letter needs: *which* of a company's roles to
+    write about. A letter has room for two, every role scores the same in
+    evidence selection, and on the first real letters the two that survived
+    were whichever came first: "UPSC Educator" and an internship at a company
+    also hiring a Senior Backend Engineer (Fullstack), and "Lead Product
+    Designer" at one also hiring a Lead AI Engineer, both for an ML engineer.
+    Roles the ranker would not read as roles are left out.
+    """
+    mine = _sender_skills(profile)
+    wanted = _sender_lines(profile)
+    out: dict[str, RoleFit] = {}
+    for fact in facts:
+        if fact["predicate"] != "has_open_role":
+            continue
+        obj = _as_object(fact.get("object_json"))
+        title = str(obj.get("title") or "")
+        if not is_a_role(title):
+            continue
+        family = role_family(title)
+        in_line = not (wanted and family and family not in wanted)
+        need = _role_need(obj)
+        shared = tuple(sorted(need & mine)) if in_line else ()
+        out[fact["fact_id"]] = RoleFit(
+            fact_id=fact["fact_id"],
+            title=_object_text(fact["predicate"], fact.get("object_json")),
+            shared=shared,
+            share=len(shared) / len(need) if shared else 0.0,
+            in_line=bool(in_line),
+        )
+    return out
 
 
 def _object_tokens(obj: Any) -> list[str]:

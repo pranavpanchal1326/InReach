@@ -315,3 +315,65 @@ def test_tick_defers_a_kind_the_quota_will_not_admit(session, make_user, monkeyp
     assert session.execute(
         text("SELECT state FROM work_item WHERE kind = 'generate'")
     ).scalar_one() == "ready"
+
+
+def test_a_long_tick_does_not_freeze_the_api(session, monkeypatch):
+    """M11. `/tick` is an `async` route and `run_tick` is synchronous, so it
+    ran on the event loop: while a tick worked, the API's one worker answered
+    nothing else. With the template composer a tick took milliseconds and
+    nobody noticed; with a real model one letter takes seconds (a cold load,
+    a minute), and the person page sat on "Opening" for the whole tick.
+
+    The tick now runs in a worker thread. §7.11's leasing is what makes that
+    safe: two ticks in one process claim disjoint rows, exactly as two
+    processes do (`test_overlapping_ticks_never_double_process`).
+    """
+    import asyncio
+    import threading
+
+    import httpx
+
+    from margin import app as app_mod
+    from tests.conftest import TEST_TOKEN
+
+    started, release = threading.Event(), threading.Event()
+
+    class Summary:
+        def as_dict(self) -> dict:
+            return {"claimed": 0}
+
+    began: list[float] = []
+
+    def slow_tick(**_kw):
+        began.append(time.perf_counter())
+        started.set()
+        release.wait(5)
+        return Summary()
+
+    monkeypatch.setattr(app_mod, "run_tick", slow_tick)
+
+    async def scenario() -> float:
+        transport = httpx.ASGITransport(app=app_mod.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            tick = asyncio.create_task(
+                client.post("/tick", headers={"Authorization": f"Bearer {TEST_TOKEN}"})
+            )
+            for _ in range(200):
+                if started.is_set():
+                    break
+                await asyncio.sleep(0.01)
+            assert started.is_set(), "the tick never started"
+            # Measured from the tick's start, not from here: on a frozen loop
+            # this coroutine itself does not run until the tick is over.
+            health = await client.get("/health")
+            elapsed = time.perf_counter() - began[0]
+            release.set()
+            assert (await tick).status_code == 200
+            assert health.status_code in (200, 503)
+            return elapsed
+
+    try:
+        elapsed = asyncio.run(scenario())
+    finally:
+        release.set()
+    assert elapsed < 2.0, f"/health waited {elapsed:.1f}s for a tick to finish"
