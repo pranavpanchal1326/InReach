@@ -227,6 +227,29 @@ def test_every_pin_is_an_exact_version() -> None:
     assert not loose, "unpinned requirement lines:\n  " + "\n  ".join(loose)
 
 
+def test_the_image_installs_the_lock_without_resolving_it() -> None:
+    """The lock is the resolution only if pip is not allowed to resolve it.
+
+    This file's tests assumed `--no-deps` on the lock install, and the
+    Dockerfile did not pass it: pip resolved the lock and filled every gap at
+    the day's newest version. `opentelemetry-api` shipped unpinned that way
+    until `tools/m11.py` compared the built image with the lock. `pip check`
+    after a `--no-deps` install is what turns a gap into a failed build.
+    """
+    dockerfile = (API / "Dockerfile").read_text(encoding="utf-8")
+    joined = " ".join(
+        line.strip().rstrip("\\") for line in dockerfile.splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    installs = [
+        part.strip() for part in joined.split("&&")
+        if "pip install" in part and "requirements.lock.txt" in part
+    ]
+    assert installs, "the Dockerfile no longer installs requirements.lock.txt"
+    assert all("--no-deps" in p for p in installs), installs
+    assert "pip check" in joined, "a --no-deps install needs `pip check` to catch a gap"
+
+
 def test_the_dev_file_does_not_restate_a_runtime_pin() -> None:
     """Two pins for one package is two things to forget to bump.
 

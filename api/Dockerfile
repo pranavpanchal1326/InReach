@@ -36,8 +36,14 @@ RUN apt-get update -qq \
 # layer. This is the one ordering decision in the file and it is worth about
 # ninety seconds a build.
 COPY api/requirements.lock.txt ./
+#
+# `--no-deps` here too, then `pip check`. Without them pip resolved the lock
+# and quietly installed anything it left out at that day's newest version —
+# `opentelemetry-api` shipped that way, unpinned, until M11's exit test
+# compared the image with this file. Now a gap in the lock fails the build.
 RUN python -m venv /opt/venv \
- && /opt/venv/bin/pip install -r requirements.lock.txt
+ && /opt/venv/bin/pip install --no-deps -r requirements.lock.txt \
+ && /opt/venv/bin/pip check
 
 COPY api/pyproject.toml ./
 COPY api/margin ./margin
