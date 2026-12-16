@@ -11,6 +11,27 @@ there are no version numbers to give — the deployed version is `main`
 (`docs/24-deployment.md` says what "deployable" currently means and what it
 does not).
 
+## 2026-12-16 — One human, two person rows (P3.5)
+
+Narrows `docs/23` P3.5 without merging anybody. Tests:
+`api/tests/test_person_identity.py`.
+
+- **A respelling at the same company is the same person.** People were
+  matched on `lower(name)`, so "Dr. Rahul Sharma." and "Rahul Sharma" at one
+  company were two rows with two lifetime budgets. `normalize.person_key`
+  folds accents, case, punctuation, spacing and leading titles — not initials,
+  and not "Sri", which is usually a given name — and one matcher,
+  `corpus.find_person_at_company`, now serves both writers of `person`.
+  Across companies nothing changes: two "Vivek Kumar"s stay two people.
+- **An erasure refuses the respelling too.** The tombstone is keyed on the
+  same `person_key`. Tombstones already written with `lower(name)` cannot be
+  re-keyed, so the check reads both; one erasure is still one row.
+- **§11.7's cap counts per inbox as well as per person.** The dev corpus holds
+  14 guessed addresses shared by co-founders with one surname (`choraria@…`).
+  They are different people and stay separate, but the mailbox is one, so two
+  unanswered letters to an address now stop a third whichever person it names.
+  A reply from that address, or from the person being written to, lifts it.
+
 ## 2026-12-16 — M11, Perimeter & deploy
 
 CORS for the credentialed case, rate limits, CSRF double submit, §11.7's

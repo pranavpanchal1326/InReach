@@ -176,6 +176,47 @@ def norm_name(raw: str | None) -> str:
     return _SPACE.sub(" ", s).strip()
 
 
+#: Titles `person_key` drops when one leads a name. Deliberately short.
+#:
+#: **"Sri" is not here**, and that is the decision this list most needs to get
+#: right: it is a given name in this corpus far more often than it is a title
+#: ("Sri Harsha Reddy"), and dropping it would make two different people at one
+#: company share a key — the over-merge 03-data-model calls the worse error.
+#: "Shri" and "Smt" are the forms DPIIT and MCA filings use as titles.
+_PERSON_TITLES: Final[frozenset[str]] = frozenset(
+    {"mr", "mrs", "ms", "miss", "dr", "prof", "shri", "smt"}
+)
+
+
+def person_key(raw: str | None) -> str:
+    """The comparison form of a **person's** name, within one company.
+
+    P3.5: `corpus._land_person` matched on `lower(name)`, so "Rahul Sharma" and
+    "Dr. Rahul Sharma." at the same company became two people — two lifetime
+    budgets under §11.7, and an erasure of one that did not refuse the other.
+    This folds what a respelling changes and nothing that tells two people
+    apart: accents, case, punctuation, spacing, and leading titles.
+
+    Not folded, on purpose: initials ("R. Sharma" may be Rahul or Ritu), token
+    order, nicknames, transliterations. Each would merge some pairs that are
+    really one person, and also some that are really two, and a merge here
+    carries an erasure and a reply across to someone who asked for neither.
+
+    Idempotent, and never strips a name to nothing: "Dr" alone stays "dr".
+    Not `norm_name`, which is for companies and removes "& co"-style suffixes.
+    """
+    if not raw:
+        return ""
+    s = strip_accents(str(raw)).casefold()
+    s = _PUNCT.sub(" ", s)
+    tokens = _SPACE.sub(" ", s).strip().split(" ")
+    # Every leading title, not one: "Dr. Prof. X" stripped once would leave
+    # "prof x", and the key would then change on a second pass.
+    while len(tokens) > 1 and tokens[0] in _PERSON_TITLES:
+        tokens = tokens[1:]
+    return " ".join(t for t in tokens if t)
+
+
 def first_token(raw: str | None) -> str:
     """The first word of the normalised name, or `""`.
 

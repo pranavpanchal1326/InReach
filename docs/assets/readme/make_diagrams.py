@@ -730,7 +730,7 @@ def gates(c):
 
 NUMBERS = [
     ("12", "milestones closed", "M0–M11, each with an exit report"),
-    ("1,493", "backend tests", "against a real Postgres, no DB mocks"),
+    ("1,776", "backend tests", "against a real Postgres, no DB mocks"),
     ("128", "client tests", "plus a five-rule design gate"),
     ("38", "tables", "13 forward-only migrations, frozen"),
     ("8", "generation gates", "a gate may refuse; none may rewrite"),

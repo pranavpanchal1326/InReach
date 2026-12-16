@@ -69,8 +69,8 @@ from typing import Any, Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from margin import corpus, work
 from margin import facts as facts_mod
-from margin import work
 from margin.ops import erase
 from margin.replies.classify import Label
 
@@ -509,15 +509,6 @@ _COMPANY_OF_PERSON = text(
     """
 )
 
-_FIND_PERSON_AT_COMPANY = text(
-    """
-    SELECT p.person_id, p.entity_id
-      FROM person p
-      JOIN affiliation a ON a.person_id = p.person_id
-     WHERE a.company_id = CAST(:cid AS uuid) AND lower(p.name) = lower(:name)
-     LIMIT 1
-    """
-)
 
 
 def chain(session: Session, *, ctx: dict[str, Any], label: Label) -> Chained:
@@ -562,10 +553,10 @@ def chain(session: Session, *, ctx: dict[str, Any], label: Label) -> Chained:
             refused="the referred person has been erased (§9.6 tombstone)",
         )
 
-    # ── 1. the person, scoped to the company (G7: no person-level ER) ───
-    existing = session.execute(
-        _FIND_PERSON_AT_COMPANY, {"cid": company_id, "name": found.name}
-    ).first()
+    # ── 1. the person, scoped to the company (G7: no cross-company ER) ──
+    # `corpus.find_person_at_company`, the matcher the ingest path uses, so a
+    # colleague's "Dr. Rahul Sharma" is the founder already on file (P3.5).
+    existing = corpus.find_person_at_company(session, company_id, found.name)
     if existing is None:
         entity_id = str(
             session.execute(

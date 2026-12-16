@@ -78,13 +78,19 @@ cascade acquires a 500 three milestones later.
 
 ## 5. What the tombstone cannot do, stated here as well as in the migration
 
-The guard is exact on `sha256(company_id || lower(name))`, because that is the
-identity `corpus._land_person` resolves on. A source that re-lands the same
-founder under a different spelling creates a different identity and is not
-refused. Fixing that means fuzzy person matching inside a privacy guarantee,
-where a false positive deletes a different person's row — so the narrow guard
-that can be stated exactly is the one that ships, and the gap is in the exit
-report rather than in a docstring nobody reads.
+The guard is exact on `sha256(company_id || person_key(name))`, because that is
+the identity `corpus.find_person_at_company` resolves on. Until P3.5 both were
+`lower(name)`, so "Aditi Rao." re-landed an erased "Aditi Rao"; now the writer
+and the guard fold the same respellings — accents, case, punctuation, spacing,
+leading titles — and no more. Tombstones written before that hold the old key
+and cannot be rewritten (they are hashes), so `is_tombstoned` reads both.
+
+What it still cannot do: refuse the same founder **at another company**, or
+under an initial or a transliteration. Those need person matching that is
+fuzzy, inside a privacy guarantee, where a false positive refuses — or, in the
+merge direction, erases — somebody else. The suppression row keyed on the
+**address** hash is what bounds that remainder: a re-landed person reached at
+an erased address is still unsendable.
 """
 
 from __future__ import annotations
@@ -97,6 +103,8 @@ from typing import Any, Final
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from margin import normalize
 
 log = logging.getLogger("margin.ops.erase")
 
@@ -117,15 +125,25 @@ _SEP: Final = "\x1f"
 
 
 def identity_hash(company_id: str, name: str) -> str:
-    """The tombstone key: `sha256(company_id || 0x1f || lower(name))`.
+    """The tombstone key: `sha256(company_id || 0x1f || person_key(name))`.
 
-    Must match `corpus._land_person`'s resolution exactly — it resolves on
-    `a.company_id = … AND lower(p.name) = lower(…)` — because a guard that
-    normalises differently from the writer it guards is not a guard. Hence
-    `strip().lower()` and nothing else: no accent folding, no punctuation
-    stripping, no `normalize.norm_name`. Those would each erase a wider set
-    than the landing path can produce, which in this direction means refusing
-    to land a person nobody asked to erase.
+    Must match `corpus.find_person_at_company`'s resolution exactly, because a
+    guard that normalises differently from the writer it guards is not a
+    guard: narrower, and a respelling lands past it (P3.5, the bug this fixed);
+    wider, and it refuses a person the writer would have kept apart. So
+    `normalize.person_key` and nothing else — not `norm_name`, which is for
+    companies.
+    """
+    message = f"{str(company_id).strip()}{_SEP}{normalize.person_key(name)}"
+    return hashlib.sha256(message.encode()).hexdigest()
+
+
+def legacy_identity_hash(company_id: str, name: str) -> str:
+    """The key tombstones were written with before P3.5: `lower(name)`.
+
+    Read, never written. A tombstone is a hash, so the ones already on disk
+    cannot be re-keyed, and dropping this would quietly un-erase everybody
+    whose name has a full stop, an accent or a double space in it.
     """
     message = f"{str(company_id).strip()}{_SEP}{(name or '').strip().lower()}"
     return hashlib.sha256(message.encode()).hexdigest()
@@ -416,10 +434,11 @@ def is_tombstoned(session: Session, company_id: str, name: str) -> bool:
     writes `entity`, `company`, `person`, `affiliation`"), and both are reached
     without a human in the loop.
     """
+    keys = sorted({identity_hash(company_id, name), legacy_identity_hash(company_id, name)})
     return (
         session.execute(
-            text("SELECT 1 FROM person_tombstone WHERE identity_sha256 = :h"),
-            {"h": identity_hash(company_id, name)},
+            text("SELECT 1 FROM person_tombstone WHERE identity_sha256 = ANY(:h)"),
+            {"h": keys},
         ).first()
         is not None
     )

@@ -467,6 +467,46 @@ def land_many(
     }
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class FoundPerson:
+    person_id: str
+    entity_id: str
+
+
+_PEOPLE_AT_COMPANY = text(
+    """
+    SELECT p.person_id, p.entity_id, p.name
+      FROM person p
+      JOIN affiliation a ON a.person_id = p.person_id
+     WHERE a.company_id = CAST(:cid AS uuid)
+     ORDER BY (lower(p.name) = lower(:name)) DESC, p.person_id
+    """
+)
+
+
+def find_person_at_company(session: Session, company_id: str, name: str) -> FoundPerson | None:
+    """The person at this company whose name has `normalize.person_key(name)`.
+
+    The one matcher for both writers of `person` — this module's landing path
+    and `replies.referral.chain` — and the identity `ops.erase.identity_hash`
+    keys its tombstone on. Three places that must agree, so one function.
+
+    Scoped to one company, as before: P3.5 widens *what counts as the same
+    spelling*, not *where a person is looked for*. Two "Vivek Kumar"s at two
+    companies stay two people. The key is compared in Python because a company
+    has a handful of people and `person_key`'s accent fold has no exact SQL
+    twin; an exact `lower(name)` match is still preferred when there is one, so
+    a company that already holds two rows with one key resolves the way it did.
+    """
+    key = normalize.person_key(name)
+    if not key:
+        return None
+    for row in session.execute(_PEOPLE_AT_COMPANY, {"cid": company_id, "name": name}).all():
+        if normalize.person_key(row.name) == key:
+            return FoundPerson(person_id=str(row.person_id), entity_id=str(row.entity_id))
+    return None
+
+
 def _land_person(
     session: Session,
     company_id: str,
@@ -476,28 +516,19 @@ def _land_person(
 ) -> int:
     """One person, their entity, and their affiliation to a company.
 
-    Person-level resolution is **not** attempted: G7 records it as open, and a
-    name-only match across companies would merge every Rahul Sharma in the
-    register into one person. So a person named by a source gets a person row
-    scoped to that company's affiliation, and duplicates across companies are
-    left as duplicates — visible, countable, and not silently fused.
+    Within a company a person is matched on `normalize.person_key`, so a
+    respelling ("Dr. Rahul Sharma.") is the same person (P3.5). Across
+    companies resolution is **not** attempted: a name-only match there would
+    merge every Rahul Sharma in the register into one person. So duplicates
+    across companies are left as duplicates — visible, countable, and not
+    silently fused — and §11.7's cap also counts per inbox, which is what
+    bounds a human reachable through two rows at one address.
     """
     name = (person.name or "").strip()
     if not name:
         return 0
     role = (person.public_role or "founder").strip()[:120]
-    existing = session.execute(
-        text(
-            """
-            SELECT p.person_id, p.entity_id
-              FROM person p
-              JOIN affiliation a ON a.person_id = p.person_id
-             WHERE a.company_id = CAST(:cid AS uuid) AND lower(p.name) = lower(:name)
-             LIMIT 1
-            """
-        ),
-        {"cid": company_id, "name": name[:300]},
-    ).first()
+    existing = find_person_at_company(session, company_id, name[:300])
     if existing is None:
         entity_id = str(
             session.execute(_INSERT_ENTITY, {"kind": "person", "name": name[:300]}).scalar_one()

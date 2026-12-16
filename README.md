@@ -52,7 +52,7 @@ isn't written.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/numbers-dark.svg">
-  <img alt="At a glance: 11 milestones closed, 1,538 backend tests against a real Postgres, 128 client tests, 38 tables over 14 forward-only migrations, 8 generation gates, 7 of 9 screens built, 5 public sources, and 0 emails ever sent." src="docs/assets/readme/numbers-light.svg" width="100%">
+  <img alt="At a glance: 11 milestones closed, 1,776 backend tests against a real Postgres, 128 client tests, 38 tables over 14 forward-only migrations, 8 generation gates, 7 of 9 screens built, 5 public sources, and 0 emails ever sent." src="docs/assets/readme/numbers-light.svg" width="100%">
 </picture>
 
 ---
@@ -828,8 +828,8 @@ Every change runs all of these. They mean something only together:
 
 ```text
 All checks passed!                                            (ruff)
-Success: no issues found in 102 source files                  (mypy)
-1538 passed, 1 skipped                                        (pytest, with a database)
+Success: no issues found in 105 source files                  (mypy)
+1776 passed, 1 skipped                                        (pytest, with a database)
 No new upgrade operations detected.                           (alembic check)
 ok  Appendix B and appendix_b.lock.json match
     `alembic upgrade head` (38 tables)                        (schema_summary)
