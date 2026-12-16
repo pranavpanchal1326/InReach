@@ -871,14 +871,14 @@ to it, and checks that the film and every legal page are in the build.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/milestones-dark.svg">
-  <img alt="A timeline of milestones M0 to M11. M0, M5 and M9 pass. M1, M2, M4 and M10 pass with a limit stated. M3, M6 and M7 have a clause unrun, not passed. M8 reports pass false. M11 is in progress." src="docs/assets/readme/milestones-light.svg" width="100%">
+  <img alt="A timeline of milestones M0 to M11. M0, M5 and M9 pass. M1, M2, M4 and M10 pass with a limit stated. M3, M6 and M7 have a clause unrun, not passed. M8 reports pass false. M11 passes with a limit stated." src="docs/assets/readme/milestones-light.svg" width="100%">
 </picture>
 
-**Eleven milestones are closed** (M0 to M10). Each has an exit test that someone
+**Twelve milestones are closed** (M0 to M11). Each has an exit test that someone
 other than its author can run, and an exit report that records what was measured
-**and what the measurement leaves out**. **M11**, which covers the security
-perimeter and deployment, is in code but not finished. It has no exit report,
-and nothing below claims otherwise.
+**and what the measurement leaves out**. Closing M11, the security perimeter and
+the image, did not deploy anything: the product is deployable and **has not been
+deployed**.
 
 | | Milestone | Exit test | |
 |---|---|---|---|
@@ -893,7 +893,7 @@ and nothing below claims otherwise.
 | **M8** | Delivery | 20 messages, 0 duplicates, 0 uncertain · SPF/DKIM/DMARC · one-click unsubscribe from a real client · bounce taxonomy | **[report](docs/milestones/m8-exit-report.md)** |
 | **M9** | Replies | a reply ingested, classified, and a referral chained into a new warranted draft · out-of-office correctly not counted | **[report](docs/milestones/m9-exit-report.md)** |
 | **M10** | Operate | 14 days unattended · the six-number dashboard and four alerts · retention running · DPDP erasure with tombstones · the four legal documents | **[report](docs/milestones/m10-exit-report.md)** |
-| **M11** | Perimeter & deploy | CORS for the credentialed case · rate limits · CSRF double submit · the lifetime cap · a lockfile and an image that boots · S0, S1 and S8 | *in progress* |
+| **M11** | Perimeter & deploy | CORS for the credentialed case · rate limits · CSRF double submit · the lifetime cap · a lockfile and an image that boots · S0, S1 and S8 | **[report](docs/milestones/m11-exit-report.md)** |
 
 Each report opens with what it could **not** establish, because that's the part
 worth reading:
@@ -937,10 +937,13 @@ worth reading:
   reading `.eml` files from a directory. And the classifier has no accuracy
   figure, because the ~200 labelled replies it needs can't exist until real
   mail arrives.
-- **M11** has no report yet. What it changed is in the
-  [changelog](CHANGELOG.md) and checked by
-  [`docs/24-deployment.md`](docs/24-deployment.md), whose first line says the
-  product **is deployable and has not been deployed**.
+- **M11** passes all six clauses against an image built from the commit under
+  test, and its first run found that the image did not install what the lock
+  said: pip filled a gap in the lock with an unpinned package. That is fixed,
+  and a test keeps it fixed. What it cannot establish is a deployment: no TLS,
+  no proxy, no `COOKIE_SECURE=true`, no mailer for sign-in links has ever been
+  run. And the lifetime cap's check on live data covers nobody, because
+  nothing has been sent.
 
 </details>
 

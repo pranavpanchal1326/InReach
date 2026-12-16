@@ -3470,6 +3470,14 @@ report, not only in prose.
 | **M8** | Delivery | 20 messages to self-addresses, 0 duplicates, 0 uncertain rows · SPF/DKIM/DMARC · **one-click unsubscribe works from a real client** · bounce taxonomy feeding the pattern table |
 | **M9** | **Replies** | a reply ingested, classified, and a **referral chained into a new warranted draft** · out-of-office correctly not counted |
 | **M10** | Operate | 14 days unattended with no manual intervention · the six-number dashboard and four alerts · retention job running · DPDP erasure with tombstones · the four legal documents published |
+| **M11** | Perimeter & deploy | CORS for the credentialed case · rate limits · CSRF double submit · the lifetime cap · a lockfile and an image that boots · S0, S1 and S8 |
+
+**M11 is a twelfth row, and its criterion was not written here first.** It was
+stated in the README's status table on 2026-12-09 (`a5409c6`), while the work
+was in progress, and is copied into this table verbatim at close rather than
+restated — the substitution described above is exactly what restating it at
+close would invite. M11 does not deploy anything, and its exit report carries
+"a deployment on real infrastructure" as unrun.
 
 **M4 moves early on purpose.** Every table after it needs `user_id`, and
 retrofitting an owner column across a live schema is the most expensive

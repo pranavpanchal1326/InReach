@@ -118,3 +118,15 @@ builds of the same corpus, and keeps the raw id beside it for inspection.
 The flag was checked against a deliberate perturbation (`MAX_PER_PREDICATE`
 2 → 1): 7 binding differences, 18 selection differences, `FAIL`. An eval that
 cannot fail is not an eval.
+
+## M11 — the perimeter and the image
+
+| File | What it is |
+| --- | --- |
+| `m11_20261216T070058Z.json` | **The exit test.** `tools/m11.py exit-test --test-db … --web` on `7949935` with no uncommitted tracked changes: a freshly built image, booted beside the compose database, probed over HTTP. 6/6 clauses, suites green. `docs/milestones/m11-exit-report.md` reads from this one. |
+| `m11_20261216T064629Z.json` | The first run, on `ee65ff5`. Every clause passed, and it is kept because of what passing hid: its lockfile section lists `opentelemetry-api` under `installed_but_not_pinned`, which the drill did not yet count as a failure. The report's §5.1 is this file. |
+| `m11_20261216T065509Z.json` | The fix, run before it was committed (`tracked_changes_uncommitted: true`): the lock install now `--no-deps` with `pip check`, nothing unpinned, and the Docker test running instead of skipping. |
+
+The `live` half of the lifetime-cap clause reads `people_ever_written_to: 0` in
+all three. Nothing has been sent, so it is true of nobody; the suite is the
+evidence for the cap.

@@ -68,6 +68,10 @@ httptools==0.9.0
 idna==3.21
 Mako==1.4.3
 MarkupSafe==3.0.4
+# fastapi requires it. Missing from this file until M11's exit test compared
+# the image with the lock: the Dockerfile installed the lock *with* resolution,
+# so pip filled the gap with whatever was newest on the day of the build.
+opentelemetry-api==1.46.1
 packaging==26.4
 pycparser==3.12
 pydantic_core==2.50.5

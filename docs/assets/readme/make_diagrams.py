@@ -729,7 +729,7 @@ def gates(c):
 # --------------------------------------------------------------------------- 5 · numbers
 
 NUMBERS = [
-    ("11", "milestones closed", "M0–M10, each with an exit report"),
+    ("12", "milestones closed", "M0–M11, each with an exit report"),
     ("1,493", "backend tests", "against a real Postgres, no DB mocks"),
     ("128", "client tests", "plus a five-rule design gate"),
     ("38", "tables", "13 forward-only migrations, frozen"),
@@ -786,7 +786,7 @@ def marker(x, y, r, st, c):
 
 def milestones(c):
     W, H = 1280, 360
-    b = heading(("eleven milestones closed, one open",
+    b = heading(("twelve milestones closed",
                  "Each exit report leads with what it could not establish."), c)
     ms = [
         ("M0", "Foundations", "", "pass"), ("M1", "Data", "", "limit"),
@@ -794,14 +794,17 @@ def milestones(c):
         ("M4", "Account", "layer", "limit"), ("M5", "Profile", "intake", "pass"),
         ("M6", "Generation", "", "unrun"), ("M7", "Review", "interface", "unrun"),
         ("M8", "Delivery", "", "false"), ("M9", "Replies", "", "pass"),
-        ("M10", "Operate", "", "limit"), ("M11", "Perimeter", "& deploy", "open"),
+        ("M10", "Operate", "", "limit"), ("M11", "Perimeter", "& deploy", "limit"),
     ]
     x0, x1, y = 104, W - 104, 176
     step = (x1 - x0) / (len(ms) - 1)
-    b.append(line(x0, y, x1 - step, y, c["border2"], sw=2, draw=True, cls="draw",
+    # The last segment is dashed only while the last milestone is still open.
+    solid_to = x1 - step if ms[-1][3] == "open" else x1
+    b.append(line(x0, y, solid_to, y, c["border2"], sw=2, draw=True, cls="draw",
                   style="animation-duration:2.2s;" + delay(.2)))
-    b.append(line(x1 - step, y, x1, y, c["border2"], sw=2, dash="3 5", cls="fade",
-                  style=delay(2.2)))
+    if solid_to < x1:
+        b.append(line(solid_to, y, x1, y, c["border2"], sw=2, dash="3 5", cls="fade",
+                      style=delay(2.2)))
     for i, (code, name, sub, st) in enumerate(ms):
         x = x0 + i * step
         b.append(g(marker(x, y, 10, st, c), cls="pop", style=delay(.25 + i * .18)))

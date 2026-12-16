@@ -11,9 +11,27 @@ there are no version numbers to give — the deployed version is `main`
 (`docs/24-deployment.md` says what "deployable" currently means and what it
 does not).
 
-## Unreleased — M11, hardening and deployability
+## 2026-12-16 — M11, Perimeter & deploy
 
-In progress. No exit report yet, so nothing here is closed.
+CORS for the credentialed case, rate limits, CSRF double submit, §11.7's
+lifetime cap, a lockfile and an image that boots, and S0, S1 and S8.
+[Report](docs/milestones/m11-exit-report.md). Nothing was deployed: the report
+carries "a deployment on real infrastructure" as unrun.
+
+- **An exit test that builds its own image.** `api/tools/m11.py` builds
+  `api/Dockerfile` from the commit it runs on, boots it beside the compose
+  database and checks each clause over HTTP. It signs in as an `.invalid`
+  address and ends by deleting that account through `DELETE /me`, which is
+  also the positive half of the CSRF check.
+- **The image installs exactly the lock.** The exit test's first run found
+  `opentelemetry-api` in the image and not in the lock: the Dockerfile
+  installed the lock with resolution, so pip added what the lock left out at
+  that day's newest version. Pinned, installed `--no-deps` and followed by
+  `pip check`, so a gap now fails the build; a packaging test reads the
+  Dockerfile to keep both flags.
+- **The Docker test runs.** `test_m11_deployment.py`'s import check inside the
+  image used to skip unless someone built `inreach-api:local` by hand; the exit
+  test builds that tag and runs it.
 
 - **A real PDF résumé, end to end, and what it broke.** Uploaded through S1
   on 2026-12-16 on the compose stack (llama3.1:8b, G8 on, nothing sent):
