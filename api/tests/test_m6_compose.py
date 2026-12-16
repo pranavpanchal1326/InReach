@@ -775,3 +775,31 @@ def test_a_sentence_whose_only_cite_binds_nothing_is_still_refused() -> None:
     )
     with pytest.raises(Unusable, match="not in the brief"):
         parse(raw, model="test", allowed_facts=[FACT_A, FACT_B])
+
+
+def _sender_with(*spelled: tuple[str, str]) -> compose.Sender:
+    return compose.Sender(name="Meera Iyer", skills=tuple(c for c, _ in spelled), spellings=spelled)
+
+
+def test_a_run_of_the_senders_skills_is_written_as_a_list() -> None:
+    """llama3.1:8b, given "I work in Go and Postgres" as the shape, wrote
+    "I work in Python and TypeScript and SQL and LLMs" in a real letter."""
+    sender = _sender_with(("python", "Python"), ("typescript", "TypeScript"), ("sql", "SQL"), ("llm", "LLMs"))
+    letter = _letter("Hi Aditi,", "I built ledger-sync, and I work in Python and TypeScript and SQL and LLMs.")
+    out = compose.serial_lists(letter, sender)
+    assert out.sentences[1].text == "I built ledger-sync, and I work in Python, TypeScript, SQL and LLMs."
+    # Two is already a list, and an "and" between things that are not the
+    # sender's skills is prose.
+    for kept in ("I work in Python and SQL.", "I shipped ledger-sync and wrote docs and tests for Python."):
+        same = _letter("Hi Aditi,", kept)
+        assert compose.serial_lists(same, sender) is same
+
+
+def test_a_sentence_that_cites_a_fact_is_never_rewritten() -> None:
+    """A binding's span is an offset into its sentence; moving a comma in
+    would point the citation at the wrong words."""
+    sender = _sender_with(("python", "Python"), ("go", "Go"), ("sql", "SQL"))
+    text = "Saw you use Python and Go and SQL."
+    bound = compose.Sentence(text=text, bindings=(compose.Binding(fact_id="f1", span=(12, 33)),))
+    letter = compose.Composition(sentences=(compose.Sentence(text="Hi Aditi,"), bound), subject="s", model="m")
+    assert compose.serial_lists(letter, sender).sentences[1] == bound

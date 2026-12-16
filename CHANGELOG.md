@@ -15,6 +15,47 @@ does not).
 
 In progress. No exit report yet, so nothing here is closed.
 
+- **A real PDF résumé, end to end, and what it broke.** Uploaded through S1
+  on 2026-12-16 on the compose stack (llama3.1:8b, G8 on, nothing sent):
+  sign-in, upload, profile, 120 founders scored, a letter drafted, rewritten
+  and refused for approval. Seven defects found are fixed here, each with a
+  test that fails without its fix.
+  - *Right-hand dates go back under their rows* (`profile/document.py`).
+    pdfminer boxes a right-aligned date apart from its row and orders it
+    after the left column, so two schools read as two schools then two date
+    ranges, four achievements then four `2026`s, and a project's `[GitHub]`
+    landed under the next section's heading. A fragment is moved only when it
+    is short, dated or a link label, right-aligned with another fragment
+    (same right edge, different left edge — a sidebar shares its left edge),
+    and shares a row with a line to its left. It goes **below** that line,
+    never beside it: the degree pattern would have read the location into
+    the degree. Words unchanged; E5 unchanged at F1 1.0.
+  - *A title ending in a full stop keeps its employer and role*
+    (`profile/extract.py`). `… Pvt. Ltd. | Python Development Intern.` over
+    its dates failed the title test, and the dates were read as a position of
+    their own. `from_profile` pairs the n-th role with the n-th employer, so
+    a later job would have been mis-paired in the letter's brief.
+  - *A link label is not a project.* `[GitHub]` was extracted as an artefact
+    a letter could cite.
+  - *Reasons name skills as the résumé writes them* (`GET /list`,
+    `GET /person`). S2 showed "aws, backend, fullstack, google cloud,
+    node.js and postgresql are on your résumé". Respelled for display with
+    `Sender.respell`, which the letter's brief already used; `rank` still
+    writes canonical names, so matching and `skills_in_reasons` are untouched.
+    "LLMs is on your résumé" now agrees.
+  - *A name set in capitals is signed in title case.* The letter ended
+    "PRANAV". Only a name with no lower-case letter at all; "AJ" and
+    "McKenzie" are left as written.
+  - *Three or more skills joined by "and" are written as a list*, in an
+    unbound sentence only: a binding's span is an offset into its sentence.
+  - *A rewritten letter is replaced, not kept beside its rewrite.* "Rewrite
+    letter" left the original in review, both could be approved, and two is
+    §11.7's lifetime cap per founder. The queue hides the original once the
+    rewrite is a usable letter (a refused rewrite hides nothing), and
+    `approve` refuses it with 409 "Replaced by a newer draft".
+  - Not changed, on purpose: the lowercase subject (docs/06's rule), and a
+    degree on its own line reading `unsure` (S1 asks the person).
+
 - **Letters are written by a local model, about the person sending them,
   and G8 runs.** Until now every letter came from the `template` composer,
   the sender was a name and nothing else, and G8 abstained on every draft

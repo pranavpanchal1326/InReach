@@ -478,6 +478,20 @@ async def approve(
                     title="A gate refused this draft",
                     detail=f"{failed} rejected it. Regenerate, or pull a fact in by hand.",
                 )
+            # A letter the person had rewritten. The queue no longer lists it,
+            # and this is what stops it going out anyway beside its rewrite: two
+            # letters to one founder are the whole of §11.7's lifetime cap.
+            newer = draft_store.superseded_by(scoped, draft_id)
+            if newer is not None:
+                return problem(
+                    request,
+                    code=status.HTTP_409_CONFLICT,
+                    title="Replaced by a newer draft",
+                    detail=(
+                        f"This letter was rewritten, and draft {newer} replaces it. "
+                        "Approve that one instead."
+                    ),
+                )
             current = _profile_head(scoped, principal.user_id)
             if current and str(current["profile_id"]) != stored["profile_id"]:
                 return problem(
@@ -804,7 +818,12 @@ async def get_person(request: Request, person_id: str) -> JSONResponse:
         from margin import rank
 
         if profile is not None:
-            scored = rank.score_person(s, profile=profile, person_id=person_id).as_dict()
+            from margin.generate import sender as sender_mod
+
+            scored = sender_mod.respell_reasons(
+                rank.score_person(s, profile=profile, person_id=person_id).as_dict(),
+                sender_mod.from_profile(profile).respell,
+            )
             yours = rank.employment(profile)
         with rls.as_user(s, principal.user_id, role=principal.role) as scoped:
             latest = scoped.execute(_LATEST_DRAFT, {"person_id": person_id}).mappings().first()

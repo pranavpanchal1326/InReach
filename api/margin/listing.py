@@ -51,6 +51,7 @@ from margin import rank
 from margin.account import rls, web
 from margin.db import session as db_session
 from margin.deliver import guard
+from margin.generate import sender as sender_mod
 from margin.problem import problem
 
 log = logging.getLogger("margin.listing")
@@ -272,6 +273,9 @@ async def get_list(
             )
 
     by_person = {s_.person_id: s_ for s_ in scored}
+    # The reasons as the person's résumé spells its skills: built once for the
+    # page, not once a row. See `sender.respell_reasons`.
+    spell = sender_mod.from_profile(profile).respell
     assembled: list[dict[str, Any]] = []
     counts = dict.fromkeys(TIERS, 0)
     for row in rows:
@@ -301,14 +305,17 @@ async def get_list(
                 # (§7.7). `blended` is present because it is the sort key and a
                 # client that re-sorted without it would re-sort differently;
                 # §5.2's row renders the three bars, not this.
-                "axes": {
-                    "fit": s_.fit.as_dict(),
-                    "warrant": s_.warrant.as_dict(),
-                    "receptivity": s_.receptivity.as_dict(),
-                },
+                "axes": sender_mod.respell_reasons(
+                    {
+                        "fit": s_.fit.as_dict(),
+                        "warrant": s_.warrant.as_dict(),
+                        "receptivity": s_.receptivity.as_dict(),
+                    },
+                    spell,
+                ),
                 "blended": round(s_.blended, 4),
                 "abstentions": list(s_.abstentions),
-                "reasons": [r.as_dict() for r in s_.reasons],
+                "reasons": sender_mod.respell_reasons([r.as_dict() for r in s_.reasons], spell),
                 "signal": [a + b for a, b in zip(company_series, person_series, strict=True)],
                 "address_status": row["address_status"],
                 "has_address": bool(row["has_address"]),

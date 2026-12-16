@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Final
 
 from margin.profile import skills as skills_mod
@@ -232,8 +232,23 @@ class Sender:
 
     @property
     def first_name(self) -> str | None:
+        """The name's first word, as a person signs it.
+
+        A résumé that sets the whole name in capitals ("PRANAV SANTOSH
+        PANCHAL") is a heading style, not a spelling, and a letter signed
+        "PRANAV" shouts its last word. So a name with no lower-case letter in
+        it is read in title case. A short all-capital word ("AJ") is left as
+        written, since that is more likely initials than a heading; a name
+        with any lower-case letter is the person's own spelling ("McKenzie",
+        "DeSouza") and is never touched.
+        """
         name = (self.name or "").strip()
-        return name.split()[0] if name else None
+        if not name:
+            return None
+        first = name.split()[0]
+        if not any(ch.islower() for ch in name) and len(first) > 2:
+            first = "-".join(part[:1] + part[1:].lower() for part in first.split("-"))
+        return first
 
     @property
     def empty(self) -> bool:
@@ -274,7 +289,17 @@ class Sender:
             return text
         names = "|".join(re.escape(c) for c in sorted(pairs, key=len, reverse=True))
         pattern = re.compile(r"(?<![\w.+#-])(" + names + r")(?![\w+#-]|\.\w)")
-        return pattern.sub(lambda m: pairs[m.group(1)], text)
+        out = pattern.sub(lambda m: pairs[m.group(1)], text)
+        # `rank` chose "is" for one canonical name, and a résumé that writes it
+        # as a plural ("llm" as "LLMs") makes that "LLMs is on your résumé".
+        # Only a spelling that *adds* the s: "Pandas" was singular all along.
+        plural = sorted({w for c, w in pairs.items() if w.casefold() == f"{c}s"}, key=len, reverse=True)
+        if plural:
+            alternation = "|".join(re.escape(w) for w in plural)
+            out = re.sub(
+                r"(?<![\w.+#-])(" + alternation + r") is on your résumé", r"\1 are on your résumé", out
+            )
+        return out
 
     # ── grounding ────────────────────────────────────────────────────
 
@@ -616,6 +641,28 @@ def skills_in_reasons(reasons: Iterable[str | None]) -> list[str]:
                 value = skills_mod.normalise_skill(part)
                 if value and value not in out:
                     out.append(value)
+    return out
+
+
+def respell_reasons(value: Any, spell: Callable[[str], str]) -> Any:
+    """`value` with the `text` of every ranking reason in it passed through
+    `spell`, wherever it sits: a list row's `reasons`, and the same reasons
+    again under each of its `axes`.
+
+    For **display only**. `rank` writes canonical names because they are what
+    matching and `skills_in_reasons` read back, and they are lower-case and
+    read as such: S2 showed "aws, backend, fullstack, google cloud, node.js
+    and postgresql are on your résumé" to the person whose résumé says AWS,
+    Node.js and PostgreSQL. The letter's brief has been respelled since
+    `Sender.respell` was written; the list a person chooses from was not.
+    """
+    if isinstance(value, list):
+        return [respell_reasons(v, spell) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: respell_reasons(v, spell) for k, v in value.items()}
+    if {"axis", "text", "fact_id"} <= out.keys() and isinstance(out["text"], str):
+        out["text"] = spell(out["text"])
     return out
 
 

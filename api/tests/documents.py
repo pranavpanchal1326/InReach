@@ -89,6 +89,22 @@ def make_pdf(
     return out.getvalue()
 
 
+def text_width(text: str) -> float:
+    """`text`'s width in points, in Helvetica at the 11 pt `make_pdf` uses —
+    the same metrics pdfminer measures the glyphs with. ASCII only: the table
+    is keyed by character, and an en dash is not in it under its own name."""
+    from pdfminer.fontmetrics import FONT_METRICS
+
+    widths = FONT_METRICS["Helvetica"][1]
+    return sum(widths[ch] for ch in text) * 11 / 1000
+
+
+def right_aligned(x1: float, y: float, text: str) -> Line:
+    """A `Line` whose text *ends* at `x1`, the way a résumé sets its dates.
+    `make_pdf` places text by its left edge, so it is worked out here."""
+    return (x1 - text_width(text), y, text)
+
+
 # ════════════════════════════════════════════════════════════════════════
 # Word
 # ════════════════════════════════════════════════════════════════════════

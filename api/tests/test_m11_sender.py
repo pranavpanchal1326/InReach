@@ -385,3 +385,63 @@ def test_a_number_word_opening_a_sentence_is_still_a_claim(rohan: Sender) -> Non
 def test_a_skill_spelled_like_a_template_word_is_not_respelled() -> None:
     s = Sender(name=None, spellings=(("it", "IT"), ("aws", "AWS")))
     assert s.respell("Their Support role asks for it and aws.") == "Their Support role asks for it and AWS."
+
+
+def test_a_plural_spelling_of_one_skill_takes_are() -> None:
+    """`rank` writes "llm is on your résumé" for one canonical name, and the
+    résumé's "LLMs" made that "LLMs is". Only a spelling that adds the s:
+    "Pandas" is one library and keeps its "is"."""
+    s = Sender(name=None, spellings=(("llm", "LLMs"), ("pandas", "Pandas"), ("aws", "AWS")))
+    assert s.respell("They are hiring an AI Engineer, and llm is on your résumé.") == (
+        "They are hiring an AI Engineer, and LLMs are on your résumé."
+    )
+    assert s.respell("They are hiring a Data Engineer, and pandas is on your résumé.") == (
+        "They are hiring a Data Engineer, and Pandas is on your résumé."
+    )
+    assert s.respell("…, and aws and llm are on your résumé.") == "…, and AWS and LLMs are on your résumé."
+
+
+def test_every_reason_in_a_payload_is_respelled_and_nothing_else_is() -> None:
+    """S2's row carries its reasons twice, flat and under each axis; both are
+    shown, so both are respelled. A `text` that is not a reason's is not."""
+    s = Sender(name=None, spellings=(("aws", "AWS"), ("postgresql", "PostgreSQL")))
+    reason = {"axis": "fit", "text": "…, and aws and postgresql are on your résumé.", "fact_id": "f1", "weight": 0.5}
+    payload = {
+        "reasons": [reason],
+        "axes": {"fit": {"value": 0.5, "reasons": [reason], "note": "aws"}},
+        "company": {"name": "aws", "text": "aws"},
+    }
+    out = sender_mod.respell_reasons(payload, s.respell)
+    spelled = "…, and AWS and PostgreSQL are on your résumé."
+    assert out["reasons"][0]["text"] == spelled
+    assert out["axes"]["fit"]["reasons"][0]["text"] == spelled
+    assert out["axes"]["fit"]["note"] == "aws" and out["company"] == {"name": "aws", "text": "aws"}
+    # The scoring payload itself is left as `rank` wrote it.
+    assert reason["text"] == "…, and aws and postgresql are on your résumé."
+    # And what the letter path parses back out is the same either way.
+    assert sender_mod.skills_in_reasons([spelled]) == sender_mod.skills_in_reasons([reason["text"]])
+
+
+@pytest.mark.parametrize(
+    ("name", "signed"),
+    [
+        # A résumé heading in capitals signed a real letter "PRANAV".
+        ("MEERA SANTOSH KULKARNI", "Meera"),
+        ("ANNE-MARIE D'SOUZA", "Anne-Marie"),
+        # Initials, not a heading: left as written.
+        ("AJ RAO", "AJ"),
+        # Any lower-case letter is the person's own spelling.
+        ("McKenzie Rao", "McKenzie"),
+        ("ADITI rao", "ADITI"),
+    ],
+)
+def test_a_name_set_in_capitals_is_signed_in_title_case(name: str, signed: str) -> None:
+    # The vocabulary `from_profile` gives every sender: the name's own words.
+    s = Sender(name=name, vocabulary=frozenset(sender_mod.words_of(name)))
+    assert s.first_name == signed and s.sign_off == signed
+    # Whatever the casing, the sign-off is still recognised as the sender's.
+    assert s.signs_as_someone_else(signed) == []
+
+
+def test_a_set_signature_is_used_as_written() -> None:
+    assert Sender(name="MEERA KULKARNI", signature="MEERA K.").sign_off == "MEERA K."

@@ -495,3 +495,23 @@ def test_the_list_is_scoped_to_the_signed_in_user(client, session: Session) -> N
 
     assert client.get("/list").json()["scored"] == 0
     assert session.execute(text("SELECT count(*) FROM candidate_score")).scalar_one() == 1
+
+
+def test_a_reason_names_skills_as_the_resume_writes_them(signed_in, session: Session) -> None:
+    """The ranker matches on canonical names, which are lower-case, and S2
+    showed them that way: "and kubernetes is on your résumé" to a person
+    whose résumé says Kubernetes. Both copies of every reason are shown, flat
+    and under its axis, so both are respelled."""
+    client, user_id = signed_in
+    _profile(client)
+    _scored(session, user_id, fit=0.8, warrant=0.7, receptivity=0.6)
+
+    row = client.get("/list").json()["rows"][0]
+    flat = [r["text"] for r in row["reasons"]]
+    nested = [r["text"] for axis in row["axes"].values() for r in axis["reasons"]]
+    fits = [t for t in flat if t.endswith("on your résumé.")]
+    assert fits, flat
+    # The world's best-covered role is "Platform engineer", tagged kubernetes.
+    assert any("and Kubernetes is on your résumé" in t for t in fits), fits
+    assert not any("kubernetes" in t for t in flat + nested), flat + nested
+    assert sorted(flat) == sorted(nested)

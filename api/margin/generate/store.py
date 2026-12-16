@@ -458,6 +458,17 @@ _QUEUE = text(
               WHERE later.user_id = d.user_id
                 AND later.person_id = d.person_id
                 AND later.created_at > d.created_at))
+       -- A letter the person asked to have rewritten, once the rewrite is a
+       -- letter too. S4 listed both, and both could be approved: two near-
+       -- identical letters to one founder, spending the whole of §11.7's
+       -- lifetime cap of two. A rewrite the gates refused does not hide it,
+       -- so a person never loses the letter they had. See `SUPERSEDED`.
+       AND NOT (d.state IN ('review','held') AND EXISTS (
+             SELECT 1 FROM draft later
+              WHERE later.user_id = d.user_id
+                AND later.person_id = d.person_id
+                AND later.created_at > d.created_at
+                AND later.state IN ('review','held','approved','sent')))
      ORDER BY d.created_at DESC, d.draft_id
      LIMIT :limit OFFSET :offset
     """
@@ -475,9 +486,39 @@ _COUNTS = text(
               WHERE later.user_id = d.user_id
                 AND later.person_id = d.person_id
                 AND later.created_at > d.created_at))
+       AND NOT (d.state IN ('review','held') AND EXISTS (
+             SELECT 1 FROM draft later
+              WHERE later.user_id = d.user_id
+                AND later.person_id = d.person_id
+                AND later.created_at > d.created_at
+                AND later.state IN ('review','held','approved','sent')))
      GROUP BY d.state
     """
 )
+
+
+#: The newer letter to the same founder that replaces this one, if there is
+#: one: `_QUEUE`'s second exclusion, as a question `approve` can ask.
+SUPERSEDED = text(
+    """
+    SELECT later.draft_id
+      FROM draft d
+      JOIN draft later
+        ON later.user_id = d.user_id
+       AND later.person_id = d.person_id
+       AND later.created_at > d.created_at
+       AND later.state IN ('review','held','approved','sent')
+     WHERE d.draft_id = CAST(:d AS uuid)
+     ORDER BY later.created_at DESC
+     LIMIT 1
+    """
+)
+
+
+def superseded_by(session: Session, draft_id: str) -> str | None:
+    """The draft that replaces `draft_id`, or None while it is the latest."""
+    row = session.execute(SUPERSEDED, {"d": draft_id}).first()
+    return str(row[0]) if row else None
 
 
 def counts(session: Session) -> dict[str, int]:

@@ -27,7 +27,17 @@ from margin.account import auth
 from margin.app import app
 from margin.profile import document
 from margin.profile.document import DocumentError, convert, sniff, tidy
-from tests.documents import link, make_docx, make_pdf, p, part, table, text_box
+from tests.documents import (
+    link,
+    make_docx,
+    make_pdf,
+    p,
+    part,
+    right_aligned,
+    table,
+    text_box,
+    text_width,
+)
 
 MAX = 200_000
 
@@ -335,6 +345,123 @@ class TestTidy:
         # "full-\nstack" and "Kuber-\nnetes" look the same; joining either is
         # a guess that rewrites the person's words.
         assert tidy("full-\nstack") == "full-\nstack"
+
+
+#: A résumé's right-hand column: each row's dates set flush right, so they
+#: start at different places and end at the same one.
+RIGHT = 560.0
+
+
+@pytest.mark.no_db
+class TestRightHandColumn:
+    """Dates and link labels set flush right go back under their own rows.
+
+    pdfminer makes the right-hand fragment of a row a box of its own and
+    orders it after the left-hand column, so a real résumé read as two
+    schools followed by two date ranges, four achievements followed by four
+    `2026`s, and a project's `[GitHub]` under the next section's heading.
+    """
+
+    @staticmethod
+    def _page(rows_gap: float) -> bytes:
+        top = 600.0
+        left = [
+            "EDUCATION",
+            "Fergusson College",
+            "B.Sc in Physics",
+            "Modern Polytechnic",
+            "Diploma in Electronics",
+        ]
+        lines = [(72.0, 720.0, NAME), (72.0, 706.0, "aarti.deshpande@example.invalid")]
+        lines += [(36.0, top - rows_gap * i, t) for i, t in enumerate(left)]
+        lines += [
+            right_aligned(RIGHT, top - rows_gap * 1, "2019 - 2022"),
+            right_aligned(RIGHT, top - rows_gap * 2, "Pune, Maharashtra"),
+            right_aligned(RIGHT, top - rows_gap * 3, "2016 - 2019"),
+            right_aligned(RIGHT, top - rows_gap * 4, "Nashik"),
+        ]
+        return make_pdf([lines])
+
+    @pytest.mark.parametrize("rows_gap", [30.0, 14.0], ids=["spread-out", "consecutive-rows"])
+    def test_each_date_follows_the_row_it_sits_on(self, rows_gap: float) -> None:
+        lines = convert(self._page(rows_gap), max_chars=MAX).text.splitlines()
+        at = lines.index("EDUCATION")
+        assert lines[at : at + 9] == [
+            "EDUCATION",
+            "Fergusson College",
+            "2019 - 2022",
+            "B.Sc in Physics",
+            "Pune, Maharashtra",
+            "Modern Polytechnic",
+            "2016 - 2019",
+            "Diploma in Electronics",
+            "Nashik",
+        ]
+
+    def test_a_year_returns_to_a_title_that_names_a_year_itself(self) -> None:
+        """`TASE-CLP | ICETCI 2026 — Accepted` is short and dated, and an
+        indented line below it happened to end where it ends, so it looked
+        like a right-aligned fragment too. It has nothing to its left and
+        cannot move, and it must still be the row its own `2026` goes back to.
+        """
+        title = "Hackfest 2026 Finalist"
+        title_end = 36.0 + text_width(title)
+        lines = [
+            (72.0, 720.0, NAME),
+            (36.0, 640.0, "ACHIEVEMENTS"),
+            (36.0, 613.0, title),
+            # Indented, and ending exactly where the title ends.
+            right_aligned(title_end, 600.0, "Won the data round."),
+            (36.0, 573.0, "Odoo Hackathon Finalist"),
+            right_aligned(RIGHT, 613.0, "2026"),
+            right_aligned(RIGHT, 573.0, "2024 - 2025"),
+        ]
+        out = convert(make_pdf([lines]), max_chars=MAX).text.splitlines()
+        at = out.index("ACHIEVEMENTS")
+        assert out[at : at + 6] == [
+            "ACHIEVEMENTS",
+            title,
+            "2026",
+            "Won the data round.",
+            "Odoo Hackathon Finalist",
+            "2024 - 2025",
+        ], out
+
+    def test_a_link_label_returns_to_its_project(self) -> None:
+        """Printed after a run of spaces at the end of the project's last
+        line, which pdfminer counts in the label's `x0`."""
+        lines = convert(
+            make_pdf(
+                [
+                    [
+                        (72, 720, NAME),
+                        (36, 660, "PROJECTS"),
+                        (36, 646, "Ledgerline | Python, FastAPI"),
+                        (54, 632, "Matched bank statements against invoices."),
+                        (300, 632, "                    [GitHub]"),
+                        (36, 610, "EXPERIENCE"),
+                        *[(36, 596 - 14 * i, t) for i, t in enumerate(EXPERIENCE[1:])],
+                    ]
+                ]
+            ),
+            max_chars=MAX,
+        ).text.splitlines()
+        at = lines.index("Matched bank statements against invoices.")
+        assert lines[at + 1] == "[GitHub]"
+        assert lines[at + 2] == "EXPERIENCE"
+
+    def test_a_right_hand_sidebar_is_left_where_it_is(self) -> None:
+        """The guard `boxes_flow` exists for, on the other side of the page.
+        A sidebar is left-aligned, so its dates share a left edge, not a right
+        one, and it reads after the main column, whole."""
+        sidebar = ["EDUCATION", "IIT Bombay", "2018 - 2022", "SKILLS", "Go, Python"]
+        main = [(40.0, 660 - 14 * i, t) for i, t in enumerate(EXPERIENCE)]
+        side = [(400.0, 660 - 14 * i, t) for i, t in enumerate(sidebar)]
+        lines = convert(make_pdf([[(72, 720, NAME), *main, *side]]), max_chars=MAX).text.splitlines()
+        main_at = [lines.index(t) for t in EXPERIENCE]
+        side_at = [lines.index(t) for t in sidebar]
+        assert main_at == list(range(main_at[0], main_at[0] + len(EXPERIENCE)))
+        assert side_at == list(range(side_at[0], side_at[0] + len(sidebar)))
 
 
 @pytest.mark.no_db

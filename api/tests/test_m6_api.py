@@ -669,3 +669,55 @@ def test_a_broken_contract_is_retried_with_the_parsers_own_words(
         {"u": user_id},
     ).all()
     assert [(r.state, r.regenerations) for r in rows][-1] == ("review", 1), rows
+
+
+def test_a_rewritten_letter_is_replaced_not_kept_beside_its_rewrite(
+    signed_in, session: Session
+) -> None:
+    """"Rewrite letter" wrote a second draft and left the first in review:
+    S4 showed two letters to one founder, and both could be approved. Two is
+    §11.7's lifetime cap, so that would have spent it on one letter twice."""
+    client, user_id = signed_in
+    body = _intake(client)
+    world = build_world(session)
+    give_address(session, world.person_id, "founder@jodo.in")
+    connect_mailbox(session, user_id, address="me@example.invalid")
+    session.commit()
+
+    def letter(state: str, minutes_ago: int) -> str:
+        draft_id = _draft_row(session, user_id, body["profile_id"], world.person_id, state)
+        session.execute(
+            text(
+                "UPDATE draft SET created_at = now() - make_interval(mins => :m) "
+                " WHERE draft_id = CAST(:d AS uuid)"
+            ),
+            {"m": minutes_ago, "d": draft_id},
+        )
+        session.execute(
+            text("INSERT INTO draft_sentence (draft_id, ordinal, text) VALUES (CAST(:d AS uuid), 1, :t)"),
+            {"d": draft_id, "t": f"You moved billing to Razorpay ({state}, {minutes_ago})."},
+        )
+        session.commit()
+        return draft_id
+
+    first = letter("review", 5)
+    # A rewrite the gates refused hides nothing: the letter they had is kept.
+    letter("rejected", 4)
+    queue = client.get("/queue").json()
+    assert first in {d["draft_id"] for d in queue["drafts"]}
+    assert queue["counts"].get("review") == 1
+
+    rewrite = letter("review", 1)
+    queue = client.get("/queue").json()
+    assert [d["draft_id"] for d in queue["drafts"] if d["state"] == "review"] == [rewrite]
+    assert queue["counts"].get("review") == 1, "the sidebar counts one letter, not two"
+    # Still readable as history, but it is not a letter that can go out.
+    assert client.get(f"/draft/{first}").status_code == 200
+    refused = client.post(f"/draft/{first}/approve", headers=KEY)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["title"] == "Replaced by a newer draft"
+    assert rewrite in refused.json()["detail"]
+
+    approved = client.post(f"/draft/{rewrite}/approve", headers={"Idempotency-Key": "approve-rewrite-1"})
+    assert approved.status_code == 200, approved.text
+    assert session.execute(text("SELECT count(*) FROM outbox")).scalar_one() == 1

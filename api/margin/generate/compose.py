@@ -957,6 +957,46 @@ def refuse_echoes(composition: Composition, told: str) -> Composition:
     return composition
 
 
+def serial_lists(composition: Composition, sender: Sender | None) -> Composition:
+    """`Python and TypeScript and SQL and LLMs` as `Python, TypeScript, SQL and
+    LLMs`.
+
+    The prompt's example names two skills ("I work in Go and Postgres"), and
+    llama3.1:8b extended its shape rather than the list: a real letter said
+    "I work in Python and TypeScript and SQL and LLMs". Only a run of three or
+    more of the sender's **own** skills is rewritten, in the spellings the
+    brief gave the model, so prose that happens to say "and" twice is not
+    touched.
+
+    Only a sentence that cites nothing. A binding's span is an offset into its
+    sentence's text, and moving a character in a bound sentence would point
+    its provenance at the wrong words. The sentence about the sender is the
+    one that cites nothing, and it is where these lists are.
+    """
+    if sender is None:
+        return composition
+    names = {w for _c, w in sender.spellings if w} | set(sender.skills)
+    names = {n for n in names if len(n) > 1}
+    if not names:
+        return composition
+    item = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    run = re.compile(
+        rf"(?<![\w.+#-])(?:{item})(?:\s+and\s+(?:{item})){{2,}}(?![\w+#-])", re.IGNORECASE
+    )
+
+    def joined(m: re.Match[str]) -> str:
+        items = re.split(r"\s+and\s+", m.group(0))
+        return f"{', '.join(items[:-1])} and {items[-1]}"
+
+    sentences = tuple(
+        s if s.bindings else dataclasses.replace(s, text=run.sub(joined, s.text))
+        for s in composition.sentences
+    )
+    if sentences == composition.sentences:
+        return composition
+    return dataclasses.replace(composition, sentences=sentences)
+
+
 # ════════════════════════════════════════════════════════════════════════
 # the offline provider
 # ════════════════════════════════════════════════════════════════════════
@@ -1169,7 +1209,8 @@ class _HttpComposer:
             ),
             {f.fact_id: f"{f.object_text} {f.evidence_span}" for f in brief.facts},
         )
-        return sign(refuse_echoes(composition, instructions(brief)), _sign_off(brief))
+        told = refuse_echoes(composition, instructions(brief))
+        return sign(serial_lists(told, brief.sender), _sign_off(brief))
 
 
 class GroqComposer(_HttpComposer):

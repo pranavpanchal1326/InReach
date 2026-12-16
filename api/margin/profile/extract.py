@@ -691,12 +691,19 @@ def _experience(text: str, section: str, a: int, b: int) -> list[Extracted]:
 
         if period is None:
             folded = stripped.casefold()
-            looks_like_a_title = (
-                any(w in folded for w in _ROLE_WORDS)
-                and len(stripped.split()) <= 12
-                and not stripped.endswith(".")
-            )
+            titled = any(w in folded for w in _ROLE_WORDS) and len(stripped.split()) <= 12
+            looks_like_a_title = titled and not stripped.endswith(".")
             paired = next_dateline(i) if looks_like_a_title else None
+            if paired is None and titled and lead == 0 and stripped.endswith("."):
+                # `Cognifyz IT Solutions Pvt. Ltd. | Python Development
+                # Intern.` over `Jun 2026 – July2026`: a full stop at the end
+                # of a title. The rule against one keeps a bullet's sentence
+                # from becoming a job, but a line that is not a bullet and has
+                # nothing but a date range under it is a title however it is
+                # punctuated. Without this the dates were read as a position
+                # of their own, and the employer and the role were lost.
+                paired = next_dateline(i)
+                looks_like_a_title = paired is not None
             single = (
                 _SINGLE_YEAR.search(bare) if looks_like_a_title and paired is None else None
             )
@@ -788,6 +795,10 @@ def _experience(text: str, section: str, a: int, b: int) -> list[Extracted]:
                 continue
             idx, piece = part
             value = piece.strip(" ,;|-–—\t")
+            if kind == "role":
+                # A title's closing full stop is punctuation, not part of the
+                # title. An employer keeps its own: `Pvt. Ltd.` ends in one.
+                value = value.rstrip(". ")
             if not value or len(value) > 80:
                 continue
             at = idx + piece.find(value)
@@ -876,6 +887,14 @@ _MINING_VOCABULARY: Final[tuple[str, ...]] = tuple(
 )
 
 
+#: The text a résumé shows where a link is — `[GitHub]`, `Demo`, `(Code)` —
+#: which names where the work lives, not the work.
+_LINK_LABEL: Final = re.compile(
+    r"[\[(]?\s*(?:github|gitlab|bitbucket|link|links|demo|live|live demo|code|"
+    r"source|source code|repo|repository|website|site|paper|video|preview|app)\s*[\])]?",
+    re.IGNORECASE,
+)
+
 #: Separators a projects line puts between the thing's name and its
 #: description or URL. Ordered longest-first so " — " is not read as "-".
 _PROJECT_SEPARATORS: Final[tuple[str, ...]] = (" — ", " – ", " -- ", " - ", " | ", ": ")
@@ -921,6 +940,12 @@ def _projects(text: str, section: str, a: int, b: int) -> list[Extracted]:
         if any(c in name for c in ".;!?@") and not re.fullmatch(r"[\w.+-]+", name):
             continue
         if _URL.search(name) or _EMAIL.search(name):
+            continue
+        if _LINK_LABEL.fullmatch(name):
+            # `[GitHub]` printed at the end of a project's last line is where
+            # the link was, not a second project. A real résumé put four of
+            # them on separate lines, and one was read as a project the
+            # letter could have cited: "I built [GitHub]".
             continue
 
         at = bare.find(name)
